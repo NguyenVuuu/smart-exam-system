@@ -18,6 +18,15 @@ export const listMaterials = async (req: Request, res: Response) =>
     ),
   );
 
+export const listRecentUploadedFiles = async (req: Request, res: Response) =>
+  send(
+    res,
+    await service.listRecentUploadedFiles(
+      req.user!.profileId,
+      aiMaterialsQuerySchema.parse(req.query).subjectId,
+    ),
+  );
+
 export const listHistories = async (req: Request, res: Response) =>
   send(res, await service.listHistories(req.user!.profileId));
 

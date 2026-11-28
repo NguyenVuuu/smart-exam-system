@@ -11,6 +11,10 @@ router.get(
   asyncHandler(controller.listMaterials),
 );
 router.get(
+  "/ai-question-generation/uploaded-files",
+  asyncHandler(controller.listRecentUploadedFiles),
+);
+router.get(
   "/ai-question-generations",
   asyncHandler(controller.listHistories),
 );

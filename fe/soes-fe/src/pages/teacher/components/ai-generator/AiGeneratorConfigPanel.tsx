@@ -2,7 +2,8 @@ import React from 'react'
 import { HardDrive, Loader2, Sparkles, Upload, FileText } from 'lucide-react'
 import AppSelect from '../../../../components/common/AppSelect'
 import FileSelectionList from '../FileSelectionList'
-import type { AiMaterialDto } from '../../types/teacher-question-api.types'
+import { AiRecentUploadedFiles } from './AiRecentUploadedFiles'
+import type { AiMaterialDto, AiSourceFileDto } from '../../types/teacher-question-api.types'
 import type { DifficultyLevel } from '../../types/teacher-question-bank.types'
 
 export type SourceMode = 'COURSE_MATERIAL' | 'UPLOAD_FILE'
@@ -69,6 +70,10 @@ interface AiGeneratorConfigPanelProps {
   onAddFiles: (files: File[]) => void
   onRemoveUploadedFile: (index: number) => void
   onClearUploadedFiles: () => void
+  recentUploadedFiles: AiSourceFileDto[]
+  recentFilesLoading: boolean
+  selectedRecentPaths: string[]
+  onToggleRecentFile: (storagePath: string, checked: boolean) => void
   aiMode: AiMode
   onAiModeChange: (mode: AiMode) => void
   targetQuestionType: TargetQuestionType
@@ -98,6 +103,10 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
   onAddFiles,
   onRemoveUploadedFile,
   onClearUploadedFiles,
+  recentUploadedFiles,
+  recentFilesLoading,
+  selectedRecentPaths,
+  onToggleRecentFile,
   aiMode,
   onAiModeChange,
   targetQuestionType,
@@ -231,6 +240,12 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             files={uploadedFiles}
             onRemove={onRemoveUploadedFile}
             onClear={onClearUploadedFiles}
+          />
+          <AiRecentUploadedFiles
+            files={recentUploadedFiles}
+            loading={recentFilesLoading}
+            selectedPaths={selectedRecentPaths}
+            onToggle={onToggleRecentFile}
           />
         </div>
       )}

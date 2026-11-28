@@ -20,12 +20,13 @@ import { useAiGenerationProgress } from './hooks/useAiGenerationProgress'
 import {
   generateAiQuestions,
   getAiMaterials,
+  getAiRecentUploadedFiles,
   saveApprovedAiQuestions,
   uploadAiSourceFiles,
 } from './api/teacher-questions.api'
 import { useTeacherQuestions } from './hooks/useTeacherQuestions'
 import type { AIDraftQuestion } from './types/teacher-question-bank.types'
-import type { AiMaterialDto } from './types/teacher-question-api.types'
+import type { AiMaterialDto, AiSourceFileDto } from './types/teacher-question-api.types'
 
 const aiDraftStorageKey = 'teacher-ai-question-drafts'
 
@@ -51,6 +52,9 @@ export default function TeacherAiQuestionGeneratorPage() {
   const [materialsLoading, setMaterialsLoading] = useState(false)
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([])
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
+  const [recentUploadedFiles, setRecentUploadedFiles] = useState<AiSourceFileDto[]>([])
+  const [recentFilesLoading, setRecentFilesLoading] = useState(false)
+  const [selectedRecentPaths, setSelectedRecentPaths] = useState<string[]>([])
   const [questionCount, setQuestionCount] = useState(() => {
     const requested = Number(searchParams.get('questionCount'))
     return Number.isInteger(requested) && requested >= 1 && requested <= 100 ? requested : 5
@@ -98,23 +102,28 @@ export default function TeacherAiQuestionGeneratorPage() {
       observer.disconnect()
       window.removeEventListener('resize', updateHeight)
     }
-  }, [sourceMode, aiMode, uploadedFiles.length, materials.length])
+  }, [sourceMode, aiMode, uploadedFiles.length, materials.length, recentUploadedFiles.length])
 
   useEffect(() => {
     if (!selectedSubjectId) return
     let active = true
-    getAiMaterials(selectedSubjectId)
-      .then((items) => {
-        if (active) setMaterials(items)
+    Promise.all([getAiMaterials(selectedSubjectId), getAiRecentUploadedFiles(selectedSubjectId)])
+      .then(([items, recentFiles]) => {
+        if (!active) return
+        setMaterials(items)
+        setRecentUploadedFiles(recentFiles)
       })
       .catch((error) => {
-        if (active) {
-          setMaterials([])
-          toast.error(getApiErrorMessage(error, 'Không thể tải tài liệu lớp học.'))
-        }
+        if (!active) return
+        setMaterials([])
+        setRecentUploadedFiles([])
+        toast.error(getApiErrorMessage(error, 'Không thể tải tài liệu lớp học.'))
       })
       .finally(() => {
-        if (active) setMaterialsLoading(false)
+        if (active) {
+          setMaterialsLoading(false)
+          setRecentFilesLoading(false)
+        }
       })
     return () => {
       active = false
@@ -131,6 +140,12 @@ export default function TeacherAiQuestionGeneratorPage() {
     )
   }
 
+  const toggleRecentFile = (storagePath: string, checked: boolean) => {
+    setSelectedRecentPaths((prev) =>
+      checked ? [...prev, storagePath] : prev.filter((item) => item !== storagePath),
+    )
+  }
+
   const handleGenerate = async () => {
     if (!selectedSubjectId) {
       toast.error('Vui lòng chọn môn học để AI gán câu hỏi đúng ngân hàng.')
@@ -140,17 +155,30 @@ export default function TeacherAiQuestionGeneratorPage() {
       toast.error('Vui lòng chọn ít nhất một tài liệu lớp học.')
       return
     }
-    if (sourceMode === 'UPLOAD_FILE' && uploadedFiles.length === 0) {
+    const selectedRecentFiles = recentUploadedFiles.filter((file) => selectedRecentPaths.includes(file.storagePath))
+    if (sourceMode === 'UPLOAD_FILE' && uploadedFiles.length === 0 && selectedRecentFiles.length === 0) {
       toast.error('Vui lòng chọn ít nhất một file để AI xử lý.')
       return
     }
 
-    const requestId = start(sourceMode === 'UPLOAD_FILE')
+    const requestId = start(sourceMode === 'UPLOAD_FILE' && uploadedFiles.length > 0)
     if (!requestId) return
     try {
-      const uploadedSources = sourceMode === 'UPLOAD_FILE'
+      const newlyUploaded = sourceMode === 'UPLOAD_FILE' && uploadedFiles.length > 0
         ? await uploadAiSourceFiles(selectedSubjectId, uploadedFiles)
         : []
+      const mergedMap = new Map<string, AiSourceFileDto>()
+      for (const file of [...selectedRecentFiles, ...newlyUploaded]) {
+        mergedMap.set(file.checksum || file.storagePath, file)
+      }
+      const uploadedSources = Array.from(mergedMap.values())
+      if (newlyUploaded.length > 0) {
+        setRecentUploadedFiles((prev) => {
+          const next = new Map<string, AiSourceFileDto>()
+          for (const file of [...newlyUploaded, ...prev]) next.set(file.checksum || file.storagePath, file)
+          return Array.from(next.values()).slice(0, 10)
+        })
+      }
       const result = await generateAiQuestions({
         requestId,
         subjectId: selectedSubjectId,
@@ -340,7 +368,9 @@ export default function TeacherAiQuestionGeneratorPage() {
               onSubjectChange={(value) => {
                 setSubjectId(value)
                 setSelectedMaterials([])
+                setSelectedRecentPaths([])
                 setMaterialsLoading(true)
+                setRecentFilesLoading(true)
               }}
               sourceMode={sourceMode}
               onSourceModeChange={setSourceMode}
@@ -348,6 +378,10 @@ export default function TeacherAiQuestionGeneratorPage() {
               materialsLoading={materialsLoading}
               selectedMaterials={selectedMaterials}
               onToggleMaterial={toggleMaterial}
+              recentUploadedFiles={recentUploadedFiles}
+              recentFilesLoading={recentFilesLoading}
+              selectedRecentPaths={selectedRecentPaths}
+              onToggleRecentFile={toggleRecentFile}
               uploadedFiles={uploadedFiles}
               onAddFiles={(files) => setUploadedFiles(files)}
               onRemoveUploadedFile={removeUploadedFile}

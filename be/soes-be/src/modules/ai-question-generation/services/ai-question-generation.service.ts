@@ -69,6 +69,48 @@ export async function listMaterials(teacherId: string, subjectId: string) {
   }));
 }
 
+export async function listRecentUploadedFiles(teacherId: string, subjectId: string) {
+  await requireSubject(teacherId, subjectId);
+  const rows = await repo.listRecentUploadHistories(teacherId, subjectId);
+  const expectedPrefix = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files/`;
+  const seen = new Set<string>();
+  const files: Array<{
+    fileName: string;
+    storagePath: string;
+    fileSize: number;
+    contentType: string;
+    checksum: string;
+  }> = [];
+
+  for (const row of rows) {
+    if (!Array.isArray(row.sourceFiles)) continue;
+    for (const item of row.sourceFiles) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const f = item as Record<string, unknown>;
+      if (
+        typeof f.fileName !== "string" ||
+        typeof f.storagePath !== "string" ||
+        !f.storagePath.startsWith(expectedPrefix) ||
+        typeof f.fileSize !== "number" ||
+        typeof f.contentType !== "string" ||
+        typeof f.checksum !== "string"
+      ) continue;
+      const dedupeKey = f.checksum || f.storagePath;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      files.push({
+        fileName: f.fileName,
+        storagePath: f.storagePath,
+        fileSize: f.fileSize,
+        contentType: f.contentType,
+        checksum: f.checksum,
+      });
+      if (files.length >= 10) return files;
+    }
+  }
+  return files;
+}
+
 export async function listHistories(teacherId: string) {
   const histories = await repo.listHistories(teacherId);
   return histories.map((history) => {
