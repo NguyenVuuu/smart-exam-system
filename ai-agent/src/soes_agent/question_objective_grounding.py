@@ -195,7 +195,7 @@ async def generate_grounded_objective_draft(
             f"Đoạn nguồn tham chiếu:\n{evidence_text}\n\n"
             f"Lượt này hãy sinh ĐÚNG {size} câu trắc nghiệm khác nhau, mỗi câu chọn một mã EVIDENCE_XXXX làm supportQuote. "
             "Không hỏi về cấu trúc tài liệu (chương/mục/trang nào). "
-            "Phần explanation phải viết 2-4 câu chi tiết: giải thích vì sao đáp án đúng và vì sao các phương án sai. "
+            "Phần explanation phải viết 2-3 câu giải thích rõ bản chất kiến thức, định nghĩa hoặc cơ chế dẫn đến đáp án đúng (không lặp lại nguyên văn đáp án, không thêm câu về các phương án sai). "
             "Phần difficultyReason không dùng từ 'học sinh' hay 'học viên'. "
             f"{extra_note}"
         ).strip()

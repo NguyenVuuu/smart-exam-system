@@ -39,7 +39,7 @@ export function buildGenerationPrompt(input: GenerateQuestionsBody, subjectName:
     'difficultyReason: 1-2 câu chỉ rõ thao tác tư duy cụ thể (nhận biết khái niệm, thông hiểu cơ chế, hay phân tích điều kiện tương tác) và vì sao phù hợp mức yêu cầu (không ghi tiền tố "Mức Khó:" hay "Lý do:", không dùng "học sinh"/"học viên", không viết cụm sáo rỗng như "dựa trên văn bản" hay "theo tài liệu").',
     input.targetQuestionType === 'PROGRAMMING'
       ? 'explanation: giải thích thuật toán và độ phức tạp ngắn gọn nhưng đủ kiểm chứng; không viết rập khuôn "Theo tài liệu...". Mã nguồn dùng Markdown code fence hoặc inline code.'
-      : 'explanation: giải thích chi tiết 2-4 câu (ít nhất 70 ký tự), nêu rõ vì sao đáp án đúng và vì sao các phương án nhiễu sai; không viết rập khuôn "Theo tài liệu...". Mã nguồn dùng Markdown code fence hoặc inline code.',
+      : 'explanation: giải thích rõ bản chất kiến thức, định nghĩa hoặc cơ chế hoạt động dẫn tới đáp án đúng (2-3 câu mạch lạc; KHÔNG chỉ lặp lại nguyên văn đáp án, KHÔNG thêm câu giải thích các phương án sai, không viết rập khuôn "Theo tài liệu..."). Mã nguồn dùng Markdown code fence hoặc inline code.',
     input.prompt ? `Yêu cầu bổ sung (không được đổi số lượng, độ khó hay dạng đã chọn): ${input.prompt}` : '',
     'Nếu yêu cầu bổ sung chỉ là tên chủ đề hoặc vài từ như "vòng lặp", hãy hiểu đó là phạm vi nội dung cần ưu tiên trong môn học và nguồn đã chọn. Không yêu cầu giảng viên viết lại thành câu đầy đủ.',
     'KIỂM TRA TRƯỚC KHI TRẢ: đủ số câu; đúng dạng/độ khó/ngôn ngữ; không trùng nội dung hoặc ý tưởng; đúng số đáp án; lời giải nhất quán với đáp án và test case. Câu chưa đạt phải viết lại nội dung, không chỉ sửa nhãn. Chỉ trả JSON, không xuất bản nháp hoặc quá trình suy nghĩ.',
