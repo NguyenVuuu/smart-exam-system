@@ -23,6 +23,8 @@ _UNACCENTED_VIETNAMESE_WORDS = {
 }
 
 
+_SINGLE_WORD_ENGLISH = {"hello", "hi", "hey", "thanks", "bye", "ok", "okay", "yes", "no"}
+
 def detect_requested_language(text: str | None) -> Literal["en", "vi"]:
     """Infer whether the user requested English output or defaults to Vietnamese."""
     if not text or not text.strip():
@@ -34,6 +36,8 @@ def detect_requested_language(text: str | None) -> Literal["en", "vi"]:
     if _VIETNAMESE_DIACRITIC_RE.search(text):
         return "vi"
     words = re.findall(r"[a-z]+", unicodedata.normalize("NFKC", text).casefold())
+    if len(words) == 1:
+        return "en" if words[0] in _SINGLE_WORD_ENGLISH else "vi"
     if len(words) < 2:
         return "vi"
     if any(word in _UNACCENTED_VIETNAMESE_WORDS for word in words):

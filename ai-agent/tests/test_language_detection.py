@@ -9,6 +9,8 @@ def test_detect_requested_language_defaults_to_vietnamese():
 
 
 def test_detect_requested_language_switches_to_english_for_english_or_explicit_request():
+    assert detect_requested_language("hello") == "en"
+    assert detect_requested_language("hi") == "en"
     assert detect_requested_language("sinh câu hỏi bằng tiếng anh về OOP") == "en"
     assert detect_requested_language("Generate Java questions in English") == "en"
     assert detect_requested_language("Arrays and loops practice") == "en"
