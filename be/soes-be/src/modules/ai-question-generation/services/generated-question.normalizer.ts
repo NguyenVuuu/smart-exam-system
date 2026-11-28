@@ -12,6 +12,8 @@ export function cleanEscapedText(text: string): string {
     .replace(/\\(?:ge|geq)\b/g, '≥')
     .replace(/\\(?:ne|neq)\b/g, '≠')
     .replace(/\\(?:times)\b/g, '×')
+    .replace(/\\(?:cdot)\b/g, '·')
+    .replace(/\\(?:pmod|bmod|mod)\b/g, 'mod')
     .replace(/\\(?:pm)\b/g, '±')
     .replace(/\\(?:dots|ldots)\b/g, '...')
     .replace(/\\(?:in)\b/g, '∈');
