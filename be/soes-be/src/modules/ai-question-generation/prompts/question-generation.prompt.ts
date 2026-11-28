@@ -36,7 +36,7 @@ export function buildGenerationPrompt(input: GenerateQuestionsBody, subjectName:
     input.targetQuestionType !== 'PROGRAMMING'
       ? 'sourceLocation (chỉ dùng cho câu trắc nghiệm, không dùng cho PROGRAMMING): ghi ngắn gọn vị trí trong tài liệu nếu thấy rõ (ví dụ: "Trang 15" hoặc "Chương 3 · Mục 3.2"); nếu không rõ thì để chuỗi rỗng.'
       : '',
-    'difficultyReason: 1-2 câu chỉ rõ thao tác tư duy cần thực hiện và vì sao phù hợp mức yêu cầu (không ghi tiền tố "Mức Khó:" hay "Lý do:", tuyệt đối không dùng từ "học sinh" hay "học viên"; nếu nhắc người làm bài chỉ dùng "sinh viên").',
+    'difficultyReason: 1-2 câu chỉ rõ thao tác tư duy cụ thể (nhận biết khái niệm, thông hiểu cơ chế, hay phân tích điều kiện tương tác) và vì sao phù hợp mức yêu cầu (không ghi tiền tố "Mức Khó:" hay "Lý do:", không dùng "học sinh"/"học viên", không viết cụm sáo rỗng như "dựa trên văn bản" hay "theo tài liệu").',
     input.targetQuestionType === 'PROGRAMMING'
       ? 'explanation: giải thích thuật toán và độ phức tạp ngắn gọn nhưng đủ kiểm chứng; không viết rập khuôn "Theo tài liệu...". Mã nguồn dùng Markdown code fence hoặc inline code.'
       : 'explanation: giải thích chi tiết 2-4 câu (ít nhất 70 ký tự), nêu rõ vì sao đáp án đúng và vì sao các phương án nhiễu sai; không viết rập khuôn "Theo tài liệu...". Mã nguồn dùng Markdown code fence hoặc inline code.',

@@ -194,6 +194,7 @@ export default function TeacherAiQuestionGeneratorPage() {
       const generatedQuestions: AIDraftQuestion[] = result.questions.map(question => ({
         ...mapGeneratedQuestion(question), generationId: result.historyId,
         status: 'PENDING_REVIEW', sourceMaterialName: question.sourceMaterialName,
+        sourceLocation: question.sourceLocation ?? undefined,
       }))
 
       setDraftQuestions((prev) => [...prev, ...generatedQuestions])
