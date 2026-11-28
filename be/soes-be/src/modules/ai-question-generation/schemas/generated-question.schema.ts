@@ -24,6 +24,7 @@ export const generatedQuestionSchema = z
     ]),
     difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
     difficultyReason: z.string().trim().min(3).max(1000),
+    sourceLocation: z.string().trim().max(150).nullable().optional(),
     language: z.enum(["JAVA", "C", "CPP"]).nullable(),
     options: z.array(optionSchema).max(20),
     timeLimitMs: z.number().int().min(100).max(60000),
@@ -144,6 +145,7 @@ export const generatedQuestionsJsonSchema = {
           },
           difficulty: { type: "string", enum: ["EASY", "MEDIUM", "HARD"] },
           difficultyReason: { type: "string" },
+          sourceLocation: { type: "string", description: "Vị trí trong tài liệu (ví dụ: 'Trang 15' hoặc 'Mục 3.2') cho câu trắc nghiệm; bỏ trống nếu là bài lập trình hoặc không rõ." },
           language: {
             anyOf: [
               { type: "string", enum: ["JAVA", "C", "CPP"] },

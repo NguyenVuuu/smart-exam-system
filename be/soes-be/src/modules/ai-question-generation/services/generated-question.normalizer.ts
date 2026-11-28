@@ -114,6 +114,7 @@ export function normalizeObjectiveFields(payload: unknown) {
         });
       }
     } else {
+      delete (q as { sourceLocation?: string | null }).sourceLocation;
       if (typeof q.title === "string" && q.title.trim()) {
         q.title = safeTruncate(q.title.trim(), 200);
       }
@@ -131,8 +132,23 @@ function normalizeTextForComparison(text?: string): string {
     .trim();
 }
 
+function tokenSet(text: string): Set<string> {
+  return new Set(text.match(/[a-z0-9àáâãăạảấầẩẫậắằẳẵặèéêẹẻẽếềểễệìíịỉĩòóôõơọỏốồổỗộớờởỡợùúûũưụủứừửữựỳýỵỷỹđ]+|[+\-*/%<>=!]+/gi) ?? []);
+}
+
+function isNearDuplicate(candidateWords: Set<string>, existingWords: Set<string>): boolean {
+  if (candidateWords.size < 4 || existingWords.size < 4) return false;
+  let overlap = 0;
+  for (const word of candidateWords) {
+    if (existingWords.has(word)) overlap += 1;
+  }
+  const union = candidateWords.size + existingWords.size - overlap;
+  return union > 0 && overlap / union >= 0.78;
+}
+
 export function deduplicateQuestions<T extends { title?: string; content?: string }>(questions: T[]): T[] {
   const seenTexts = new Set<string>();
+  const seenWordSets: Array<Set<string>> = [];
   const uniqueList: T[] = [];
 
   for (const q of questions) {
@@ -140,7 +156,12 @@ export function deduplicateQuestions<T extends { title?: string; content?: strin
     if (!key || seenTexts.has(key)) {
       continue;
     }
+    const words = tokenSet(key);
+    if (seenWordSets.some((existing) => isNearDuplicate(words, existing))) {
+      continue;
+    }
     seenTexts.add(key);
+    seenWordSets.push(words);
     uniqueList.push(q);
   }
 

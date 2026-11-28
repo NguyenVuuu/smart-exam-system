@@ -155,6 +155,10 @@ export default function StudentPracticePanel({ materials, topics, initialTopicId
         {item.kind === 'CHOICE' && item.result && <div className="rounded-lg border border-slate-200/80 bg-slate-50 p-2.5 text-sm text-slate-700">
           <p className="mb-1 font-semibold text-slate-800">Giải thích đáp án</p>
           <AgentAnswerMarkdown text={item.result.explanation} />
+          <p className="mt-1.5 text-xs text-slate-500">
+            Tham khảo: {item.result.materialTitle || 'Tài liệu lớp học'}
+            {item.result.sourceLocation ? ` · ${item.result.sourceLocation}` : ''}
+          </p>
         </div>}
       </fieldset>)}
       {pageCount > 1 && <nav aria-label="Trang bài luyện" className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">

@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
 from .contracts import AgentAnswer, StudentRequest, StudyMaterial, TeacherRequest
+from .language import detect_requested_language
 from .materials import extract_material, source_location
 from .rag import retrieve_material
 from .performance import measure_stage
@@ -141,10 +142,13 @@ def create_workflow(model: ChatGoogleGenerativeAI | None, role: str):
             ).model_dump()}
 
         if not has_evidence and is_greeting:
-            return {"answer": AgentAnswer(
-                summary="Xin chào bạn! Tôi là trợ lý học tập SOES. Tôi có thể hỗ trợ bạn giải đáp kiến thức môn học, giải thích các chủ đề lý thuyết hoặc hướng dẫn phương pháp ôn tập. Bạn có thể chọn tài liệu học tập hoặc đặt câu hỏi bất kỳ để bắt đầu nhé!",
-                actions=[], evidenceIds=[],
-            ).model_dump()}
+            lang = detect_requested_language(user_message)
+            greeting = (
+                "Hello! I am the SOES study assistant. I can help explain course concepts, review topics, or guide your exam preparation. Select a study material or ask any question to get started!"
+                if lang == "en" else
+                "Xin chào bạn! Tôi là trợ lý học tập SOES. Tôi có thể hỗ trợ bạn giải đáp kiến thức môn học, giải thích các chủ đề lý thuyết hoặc hướng dẫn phương pháp ôn tập. Bạn có thể chọn tài liệu học tập hoặc đặt câu hỏi bất kỳ để bắt đầu nhé!"
+            )
+            return {"answer": AgentAnswer(summary=greeting, actions=[], evidenceIds=[]).model_dump()}
 
         mat_id = state["evidence"]["material"]["materialId"] if state["evidence"]["material"] else None
         evidence_instruction = (
@@ -195,7 +199,11 @@ def create_workflow(model: ChatGoogleGenerativeAI | None, role: str):
                 "Không suy luận rằng sinh viên yếu chủ đề nào từ tài liệu nếu không có thống kê bài thi được phép xem. "
                 "Trả lời như một cuộc trò chuyện liên tục: hiểu câu hỏi tiếp nối từ history, "
                 "phản hồi trực tiếp vào điều người dùng vừa hỏi, tránh lời dẫn và mẫu câu lặp lại. "
-                "Trả lời bằng tiếng Việt có dấu, format Markdown đẹp mắt (in đậm từ khóa, code block có ngôn ngữ, bảng nếu cần so sánh). "
+                + (
+                    "Answer in clear, natural English using well-formatted Markdown (bold key terms, fenced code blocks with language, comparison tables if helpful). "
+                    if detect_requested_language(user_message) == "en" else
+                    "Trả lời bằng tiếng Việt có dấu, format Markdown đẹp mắt (in đậm từ khóa, code block có ngôn ngữ, bảng nếu cần so sánh). "
+                ) +
                 "Định dạng văn bản: Dùng ký tự trực tiếp (ví dụ: → thay cho $\\rightarrow$, <= thay cho $\\le$, >= thay cho $\\ge$, != thay cho $\\neq$). "
                 "Tuyệt đối không dùng ký hiệu LaTeX toán học ($...$) trong văn bản giải thích lập trình. "
                 "Chỉ điền actions khi có bước học tập hoặc thao tác cụ thể liên quan trực tiếp tới câu hỏi. "

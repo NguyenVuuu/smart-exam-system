@@ -241,6 +241,7 @@ export async function generate(
     const questions = await generateQuestions({
       contents,
       prompt,
+      userPrompt: input.prompt,
       extraction: input.mode === "EXTRACT_EXISTING_EXAM",
       questionCount: requestedQuestionCount,
       difficulty: input.difficulty,

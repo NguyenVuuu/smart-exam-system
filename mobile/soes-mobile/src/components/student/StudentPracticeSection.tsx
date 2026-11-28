@@ -147,8 +147,20 @@ export default function StudentPracticeSection({ materials, topics, initialTopic
           onChange={(value) => setCodes((previous) => ({ ...previous, [item.id]: value }))}
           onFocusInput={onFocusInput} completed={!!current.completedAt} />}
         {item.result && <View style={{ marginTop: 8, padding: 10, backgroundColor: '#f8fafc', borderRadius: 8, borderWidth: 1, borderColor: '#e2e8f0' }}>
-          <Text style={{ fontWeight: '700', color: '#1e293b', fontSize: 12, marginBottom: 2 }}>Giải thích thuật toán:</Text>
-          <Text style={{ color: '#334155', fontSize: 12, lineHeight: 18 }}>{item.result.explanation}</Text>
+          {item.kind === 'PROGRAMMING' ? (
+            <>
+              <Text style={{ fontWeight: '700', color: '#1e293b', fontSize: 12, marginBottom: 2 }}>Giải thích thuật toán:</Text>
+              <Text style={{ color: '#334155', fontSize: 12, lineHeight: 18 }}>{item.result.explanation}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={{ color: '#334155', fontSize: 12, lineHeight: 18 }}>{item.result.explanation}</Text>
+              <Text style={{ color: '#64748b', fontSize: 11, marginTop: 4 }}>
+                Tham khảo: {item.result.materialTitle || 'Tài liệu lớp học'}
+                {item.result.sourceLocation ? ` · ${item.result.sourceLocation}` : ''}
+              </Text>
+            </>
+          )}
         </View>}
       </View>)}
       {pageCount > 1 && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

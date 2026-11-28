@@ -1,5 +1,6 @@
 import { generatedQuestionsJsonSchema, type GeneratedQuestion } from './generated-question.schema'
 import type { GenerateQuestionsBody } from '../validators/ai-question-generation.validator'
+import type { QuestionOutputLanguage } from '../prompts/question-language'
 
 export interface GenerationRequirements {
   extraction: boolean
@@ -16,11 +17,24 @@ const allowedTypes = (target: GenerationRequirements['targetQuestionType']) => {
   return [...questionSchema.properties.type.enum]
 }
 
-export function buildGenerationResponseSchema(requirements: GenerationRequirements) {
+export function buildGenerationResponseSchema(requirements: GenerationRequirements, lang: QuestionOutputLanguage = 'vi') {
   const { extraction, questionCount, difficulty, targetQuestionType } = requirements
   const objectiveOnly = targetQuestionType === 'MULTIPLE_CHOICE'
-  const omitted = new Set(objectiveOnly
-    ? ['content', 'language', 'timeLimitMs', 'memoryLimitMb', 'maxCodeSizeKb', 'testCases'] : [])
+  const omitted = new Set([
+    ...(objectiveOnly ? ['content', 'language', 'timeLimitMs', 'memoryLimitMb', 'maxCodeSizeKb', 'testCases'] : []),
+    ...(targetQuestionType === 'PROGRAMMING' ? ['sourceLocation'] : []),
+  ])
+  const titleDescription = lang === 'en'
+    ? (objectiveOnly
+      ? 'Full question or statement in clear English, preferably 120-170 chars, max 200 chars; omit content.'
+      : 'Problem or question title in clear English, 3 to 200 chars.')
+    : lang === 'source'
+      ? (objectiveOnly
+        ? 'Câu hỏi hoặc mệnh đề đầy đủ theo đúng ngôn ngữ gốc trong đề, tối đa 200 ký tự; không trả content.'
+        : 'Tiêu đề theo đúng ngôn ngữ gốc trong đề, từ 3 đến 200 ký tự.')
+      : (objectiveOnly
+        ? 'Câu hỏi hoặc mệnh đề đầy đủ bằng TIẾNG VIỆT CÓ ĐẦY ĐỦ DẤU, ưu tiên 120-170 ký tự, bắt buộc không quá 200 ký tự; không trả content.'
+        : 'Tiêu đề bài toán bằng TIẾNG VIỆT CÓ ĐẦY ĐỦ DẤU THANH VÀ DẤU NGỮ PHÁP (ví dụ: "Tính tổng các phần tử ở chỉ số chẵn", tuyệt đối KHÔNG viết tiếng Việt không dấu), từ 3 đến 200 ký tự.')
   return {
     ...generatedQuestionsJsonSchema,
     properties: {
@@ -31,9 +45,7 @@ export function buildGenerationResponseSchema(requirements: GenerationRequiremen
           required: questionSchema.required.filter(field => !omitted.has(field)),
           properties: {
             ...Object.fromEntries(Object.entries(questionSchema.properties).filter(([field]) => !omitted.has(field))),
-            title: { type: 'string', description: objectiveOnly
-              ? 'Câu hỏi hoặc mệnh đề đầy đủ bằng TIẾNG VIỆT CÓ ĐẦY ĐỦ DẤU, ưu tiên 120-170 ký tự, bắt buộc không quá 200 ký tự; không trả content.'
-              : 'Tiêu đề bài toán bằng TIẾNG VIỆT CÓ ĐẦY ĐỦ DẤU THANH VÀ DẤU NGỮ PHÁP (ví dụ: "Tính tổng các phần tử ở chỉ số chẵn", tuyệt đối KHÔNG viết tiếng Việt không dấu), từ 3 đến 200 ký tự.' },
+            title: { type: 'string', description: titleDescription },
             type: { type: 'string', enum: allowedTypes(targetQuestionType) },
             difficulty: {
               type: 'string',
