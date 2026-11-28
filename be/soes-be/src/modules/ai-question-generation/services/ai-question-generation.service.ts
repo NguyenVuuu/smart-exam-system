@@ -6,7 +6,7 @@ import {
 } from "../../../errors/AppError";
 import { logger } from "../../../lib/logger";
 import { supabaseBuckets } from "../../../lib/supabase";
-import { downloadBufferFromBucket } from "../../../services/storage.service";
+import { downloadBufferFromBucket, listObjectNamesInPrefix } from "../../../services/storage.service";
 import * as repo from "../repositories/ai-question-generation.repository";
 import type { SourceDocument } from "./document-reader.service";
 import { toGeminiContent } from "./document-reader.service";
@@ -71,8 +71,12 @@ export async function listMaterials(teacherId: string, subjectId: string) {
 
 export async function listRecentUploadedFiles(teacherId: string, subjectId: string) {
   await requireSubject(teacherId, subjectId);
-  const rows = await repo.listRecentUploadHistories(teacherId, subjectId);
-  const expectedPrefix = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files/`;
+  const folder = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files`;
+  const [rows, existingNames] = await Promise.all([
+    repo.listRecentUploadHistories(teacherId, subjectId),
+    listObjectNamesInPrefix(supabaseBuckets.aiSourceFiles, folder),
+  ]);
+  const expectedPrefix = `${folder}/`;
   const seen = new Set<string>();
   const files: Array<{
     fileName: string;
@@ -95,6 +99,8 @@ export async function listRecentUploadedFiles(teacherId: string, subjectId: stri
         typeof f.contentType !== "string" ||
         typeof f.checksum !== "string"
       ) continue;
+      const objectName = f.storagePath.slice(expectedPrefix.length);
+      if (existingNames && !existingNames.has(objectName)) continue;
       const dedupeKey = f.checksum || f.storagePath;
       if (seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
