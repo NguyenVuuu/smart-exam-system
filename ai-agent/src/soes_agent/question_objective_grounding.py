@@ -2,6 +2,7 @@ import asyncio
 import copy
 import logging
 import re
+import unicodedata
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -156,6 +157,24 @@ async def generate_grounded_objective_draft(
     accepted: list[dict[str, Any]] = []
     used_quotes: set[str] = set()
     seen_titles: set[str] = set()
+    seen_word_sets: list[set[str]] = []
+    unique_sources = len(passages) >= requested_count
+
+    def _token_set(text: str) -> set[str]:
+        normalized = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).strip().casefold()
+        return set(re.findall(r"[a-z0-9àáâãăạảấầẩẫậắằẳẵặèéêẹẻẽếềểễệìíịỉĩòóôõơọỏốồổỗộớờởỡợùúûũưụủứừửữựỳýỵỷỹđ]+|[+\-*/%<>=!]+", normalized))
+
+    def _is_near_duplicate(words: set[str]) -> bool:
+        if len(words) < 4:
+            return False
+        for existing in seen_word_sets:
+            if len(existing) < 4:
+                continue
+            overlap = len(words & existing)
+            union = len(words) + len(existing) - overlap
+            if union > 0 and overlap / union >= 0.72:
+                return True
+        return False
 
     async def run_batch(batch_index: int, size: int, extra_note: str = "") -> list[tuple[dict[str, Any], str]]:
         evidence = batch_evidence(passages, batch_index % batch_count, batch_count, used_quotes)
@@ -222,28 +241,35 @@ async def generate_grounded_objective_draft(
     def collect(batches: list[list[tuple[dict[str, Any], str]]]) -> None:
         for batch in batches:
             for question, passage in batch:
-                title_key = re.sub(r"\s+", " ", str(question.get("title") or "")).strip().casefold()
-                if title_key and title_key in seen_titles:
+                if unique_sources and passage in used_quotes:
                     continue
-                if title_key:
-                    seen_titles.add(title_key)
+                title_key = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(question.get("title") or ""))).strip().casefold()
+                if not title_key or title_key in seen_titles:
+                    continue
+                words = _token_set(title_key)
+                if _is_near_duplicate(words):
+                    continue
+                seen_titles.add(title_key)
+                seen_word_sets.append(words)
                 used_quotes.add(passage)
                 accepted.append(question)
 
     initial_batches = await asyncio.gather(*(run_batch(i, batch_size) for i in range(batch_count)))
     collect(initial_batches)
 
-    if len(accepted) < requested_count:
+    for attempt in range(2):
+        if len(accepted) >= requested_count:
+            break
         missing = requested_count - len(accepted)
         repair_count = 1 if missing <= 5 else 2
         repair_size = min(8, (missing + repair_count - 1) // repair_count + 1)
         avoid_titles = " | ".join(str(q.get("title") or "") for q in accepted)[:2000]
         extra = (
             f"Còn thiếu {missing} câu hợp lệ. Hãy tạo câu hỏi mới hoàn toàn, "
-            f"không trùng nội dung với các câu đã có: {avoid_titles}"
+            f"không trùng nội dung hoặc diễn đạt lại các câu đã có: {avoid_titles}"
         )
         repair_batches = await asyncio.gather(*(
-            run_batch(i + batch_count, repair_size, extra) for i in range(repair_count)
+            run_batch(i + batch_count + attempt, repair_size, extra) for i in range(repair_count)
         ))
         collect(repair_batches)
 

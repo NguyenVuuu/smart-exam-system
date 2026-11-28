@@ -318,6 +318,16 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
 
     batch_sizes = []
     counter = 0
+    topics = [
+        "Đóng gói dữ liệu bằng private field", "Kế thừa lớp cha qua extends",
+        "Đa hình động khi ghi đè phương thức", "Lớp trừu tượng abstract class",
+        "Giao diện interface đa kế thừa", "Biến và phương thức static",
+        "Hàm khởi tạo constructor mặc định", "Nạp chồng overloading cùng tên khác tham số",
+        "Ghi đè overriding cùng chữ ký", "Xử lý ngoại lệ try catch finally",
+        "Đọc ghi luồng InputStream OutputStream", "Danh sách động ArrayList truy cập chỉ số",
+        "Bảng băm HashMap lưu cặp khóa giá trị", "Đa luồng Thread và Runnable",
+        "Biểu thức Lambda và Stream API",
+    ]
 
     class Model:
         def with_structured_output(self, schema, *, method):
@@ -328,15 +338,16 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
             nonlocal counter
             size = batch_sizes[-1]
             items = []
-            for _ in range(size):
+            for idx in range(size):
+                topic = topics[counter % len(topics)]
                 counter += 1
                 items.append({
-                    "title": f"Câu hỏi Java số {counter} là gì?",
+                    "title": f"{topic} có vai trò gì?",
                     "type": "SINGLE_CHOICE",
                     "difficulty": "EASY",
                     "difficultyReason": "Nhận biết.",
                     "explanation": "Giải thích chi tiết.",
-                    "supportQuote": "EVIDENCE_0001",
+                    "supportQuote": f"EVIDENCE_{(idx % 6) + 1:04d}",
                     "options": [
                         {"content": "Đáp án đúng", "isCorrect": True},
                         {"content": "Đáp án sai", "isCorrect": False},
