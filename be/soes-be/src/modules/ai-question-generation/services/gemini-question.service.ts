@@ -4,7 +4,8 @@ import { logger } from '../../../lib/logger'
 import { ValidationError } from '../../../errors/AppError'
 import type { GeneratedQuestion } from '../schemas/generated-question.schema'
 import { buildGenerationResponseSchema, type GenerationRequirements } from '../schemas/generation-requirements'
-import { generationSystemInstruction } from '../prompts/question-generation.prompt'
+import { buildGenerationSystemInstruction } from '../prompts/question-generation.prompt'
+import { detectQuestionLanguage } from '../prompts/question-language'
 import { buildCorrectionPrompt } from '../prompts/question-correction.prompt'
 import type { AiInputContent } from './document-reader.service'
 import { mergeCorrections, reviewError, reviewGeneratedResponse, type GenerationReview } from './generated-response.review'
@@ -15,6 +16,7 @@ import { generationThinkingConfig, generationTokenLimit } from './gemini-generat
 interface GeminiGenerationRequest extends GenerationRequirements {
   contents: AiInputContent[]
   prompt: string
+  userPrompt?: string
   model: string
   timeoutMs: number
   onProgress?: ReportGenerationProgress
@@ -27,6 +29,8 @@ async function generateReviewedQuestions(request: GeminiGenerationRequest, useAg
   const startedAt = Date.now()
   const deadline = startedAt + request.timeoutMs
   const signal = AbortSignal.timeout(request.timeoutMs)
+  const lang = detectQuestionLanguage(request.userPrompt, request.extraction)
+  const systemInstruction = buildGenerationSystemInstruction(lang)
   const parts = request.contents.map(content => content.type === 'text'
     ? { text: content.text }
     : { inlineData: { data: content.data, mimeType: content.mime_type } })
@@ -45,10 +49,10 @@ async function generateReviewedQuestions(request: GeminiGenerationRequest, useAg
       const response = useAgent ? {
         text: JSON.stringify(await requestQuestionDraftAgent({
           model: request.model,
-          systemInstruction: generationSystemInstruction,
+          systemInstruction,
           prompt: attempt === 0 ? request.prompt : buildCorrectionPrompt(request.prompt, previousReview, validationReason),
           contents: request.contents,
-          responseSchema: buildGenerationResponseSchema(currentRequest),
+          responseSchema: buildGenerationResponseSchema(currentRequest, lang),
           timeoutSeconds: Math.min(180, Math.max(10, Math.ceil(remainingMs / 1000))),
           maxOutputTokens: generationTokenLimit(currentRequest),
           extraction: request.extraction,
@@ -60,9 +64,9 @@ async function generateReviewedQuestions(request: GeminiGenerationRequest, useAg
         contents: [...parts, { text: attempt === 0 ? request.prompt
           : buildCorrectionPrompt(request.prompt, previousReview, validationReason) }],
         config: {
-          systemInstruction: generationSystemInstruction,
+          systemInstruction,
           responseMimeType: 'application/json',
-          responseJsonSchema: buildGenerationResponseSchema(currentRequest),
+          responseJsonSchema: buildGenerationResponseSchema(currentRequest, lang),
           maxOutputTokens: generationTokenLimit(currentRequest),
           thinkingConfig: generationThinkingConfig(request.model),
           abortSignal: signal,

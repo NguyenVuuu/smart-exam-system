@@ -71,6 +71,13 @@ export async function downloadBufferFromBucket(bucket: string, storagePath: stri
   return Buffer.from(await data.arrayBuffer())
 }
 
+export async function listObjectNamesInPrefix(bucket: string, prefix: string): Promise<Set<string> | null> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.storage.from(bucket).list(prefix, { limit: 100 })
+  if (error || !data) return null
+  return new Set(data.map((item) => item.name).filter(Boolean))
+}
+
 export async function removeObjectsFromBucket(bucket: string, storagePaths: string[]) {
   const paths = storagePaths.filter(Boolean)
   if (!paths.length) return

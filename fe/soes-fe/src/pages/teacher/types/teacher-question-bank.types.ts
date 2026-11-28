@@ -55,6 +55,7 @@ export interface AIDraftQuestion extends Question {
   generationId?: string
   aiConfidence?: number
   sourceMaterialName: string
+  sourceLocation?: string | null
 }
 
 export interface AIGenerationHistoryItem {

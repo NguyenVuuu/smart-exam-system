@@ -229,7 +229,10 @@ export const AiDraftQuestionCard: React.FC<AiDraftQuestionCardProps> = ({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
-            <span className="text-xs text-gray-400">Nguồn: {question.sourceMaterialName}</span>
+            <span className="text-xs text-gray-400">
+              Nguồn: {question.sourceMaterialName}
+              {question.type !== 'PROGRAMMING' && question.sourceLocation ? ` · ${question.sourceLocation}` : ''}
+            </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"

@@ -3,7 +3,7 @@ import type { GeneratedQuestion } from "../schemas/generated-question.schema";
 function isInterrogative(value: string) {
   return (
     /\?\s*$/.test(value.trim()) ||
-    /(?:^|[\s,;:.])(ai|gì|nào|khi nào|tại sao|vì sao|bao nhiêu|như thế nào)(?=$|[\s,;:.?!])/i.test(
+    /(?:^|[\s,;:.])(ai|gì|cái nào|phần nào|khi nào|tại sao|vì sao|bao nhiêu|như thế nào|có phải\b.*\bkhông)(?=$|[\s,;:.?!])/i.test(
       value,
     )
   );

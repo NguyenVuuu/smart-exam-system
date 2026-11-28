@@ -196,3 +196,170 @@ def test_short_teacher_prompt_retrieves_requested_topic():
               "KIỂM TRA TRƯỚC KHI TRẢ: đúng dạng và độ khó.")
     assert _retrieval_query(prompt) == "vòng lặp"
     assert _retrieval_query("Môn học: Lập trình Java. Nguồn: giáo trình.") == ""
+
+
+def _objective_schema(count: int) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "questions": {
+                "type": "array",
+                "minItems": count,
+                "maxItems": count,
+                "items": {
+                    "type": "object",
+                    "required": ["title", "type", "difficulty", "difficultyReason", "explanation", "options"],
+                    "properties": {
+                        "title": {"type": "string"},
+                        "type": {"type": "string", "enum": ["SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE"]},
+                        "difficulty": {"type": "string", "enum": ["EASY"]},
+                        "difficultyReason": {"type": "string"},
+                        "explanation": {"type": "string"},
+                        "sourceLocation": {"type": "string"},
+                        "options": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "content": {"type": "string"},
+                                    "isCorrect": {"type": "boolean"},
+                                },
+                            },
+                        },
+                    },
+                },
+            }
+        },
+    }
+
+
+@pytest.mark.asyncio
+async def test_teacher_objective_draft_populates_source_location_and_strips_quote(monkeypatch):
+    from soes_agent import question_objective_grounding as grounding
+
+    pdf_text = (
+        "[Trang 1] Chương 1: Giới thiệu\n"
+        "1.1 Lớp final trong Java\n"
+        "Từ khóa final class dùng để khai báo lớp không thể có lớp con kế thừa từ nó.\n"
+        "Mục đích của final class là ngăn chặn việc ghi đè và bảo toàn thiết kế lớp."
+    )
+    monkeypatch.setattr(question_generation, "extract_source_bytes", lambda _raw, _mime: pdf_text)
+
+    async def fake_retrieve(text, _query, *, title):
+        return text
+
+    monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
+
+    async def fake_verify_answers(_model, candidates):
+        return set(range(len(candidates)))
+
+    async def fake_verify_instruction(_model, _req, items, **_kwargs):
+        return set(range(len(items)))
+
+    monkeypatch.setattr(grounding, "verify_objective_answers", fake_verify_answers)
+    monkeypatch.setattr(grounding, "verify_instruction_fulfillment", fake_verify_instruction)
+
+    class Model:
+        def with_structured_output(self, _schema, *, method):
+            return self
+
+        async def ainvoke(self, _messages):
+            return {
+                "questions": [
+                    {
+                        "title": "Ý nghĩa của từ khóa final class trong Java là gì?",
+                        "type": "SINGLE_CHOICE",
+                        "difficulty": "EASY",
+                        "difficultyReason": "Nhận biết khái niệm.",
+                        "explanation": "Lớp final không thể có lớp con kế thừa.",
+                        "sourceLocation": "",
+                        "supportQuote": "EVIDENCE_0001",
+                        "options": [
+                            {"content": "Không thể kế thừa từ lớp này", "isCorrect": True},
+                            {"content": "Bắt buộc phải là abstract", "isCorrect": False},
+                        ],
+                    }
+                ]
+            }
+
+    request = QuestionDraftRequest.model_validate({
+        **REQUEST,
+        "contents": [{"type": "document", "data": base64.b64encode(b"pdf").decode(), "mime_type": "application/pdf"}],
+        "responseSchema": _objective_schema(1),
+    })
+    result = await generate_question_draft(Model(), request)
+    q = result["questions"][0]
+    assert "supportQuote" not in q
+    assert "Trang 1" in q["sourceLocation"]
+
+
+@pytest.mark.asyncio
+async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monkeypatch):
+    from soes_agent import question_objective_grounding as grounding
+
+    source = "\n".join(
+        f"[Trang {i}] Khái niệm Java số {i} giúp lập trình viên tổ chức mã nguồn rõ ràng và an toàn hơn."
+        for i in range(1, 15)
+    )
+
+    async def fake_retrieve(text, _query, *, title):
+        return text
+
+    monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
+
+    async def fake_verify_answers(_model, candidates):
+        return set(range(len(candidates)))
+
+    async def fake_verify_instruction(_model, _req, items, **_kwargs):
+        return set(range(len(items)))
+
+    monkeypatch.setattr(grounding, "verify_objective_answers", fake_verify_answers)
+    monkeypatch.setattr(grounding, "verify_instruction_fulfillment", fake_verify_instruction)
+
+    batch_sizes = []
+    counter = 0
+    topics = [
+        "Đóng gói dữ liệu bằng private field", "Kế thừa lớp cha qua extends",
+        "Đa hình động khi ghi đè phương thức", "Lớp trừu tượng abstract class",
+        "Giao diện interface đa kế thừa", "Biến và phương thức static",
+        "Hàm khởi tạo constructor mặc định", "Nạp chồng overloading cùng tên khác tham số",
+        "Ghi đè overriding cùng chữ ký", "Xử lý ngoại lệ try catch finally",
+        "Đọc ghi luồng InputStream OutputStream", "Danh sách động ArrayList truy cập chỉ số",
+        "Bảng băm HashMap lưu cặp khóa giá trị", "Đa luồng Thread và Runnable",
+        "Biểu thức Lambda và Stream API",
+    ]
+
+    class Model:
+        def with_structured_output(self, schema, *, method):
+            batch_sizes.append(schema["parameters"]["properties"]["questions"]["maxItems"])
+            return self
+
+        async def ainvoke(self, _messages):
+            nonlocal counter
+            size = batch_sizes[-1]
+            items = []
+            for idx in range(size):
+                topic = topics[counter % len(topics)]
+                counter += 1
+                items.append({
+                    "title": f"{topic} có vai trò gì?",
+                    "type": "SINGLE_CHOICE",
+                    "difficulty": "EASY",
+                    "difficultyReason": "Nhận biết.",
+                    "explanation": "Giải thích chi tiết.",
+                    "supportQuote": f"EVIDENCE_{(idx % 6) + 1:04d}",
+                    "options": [
+                        {"content": "Đáp án đúng", "isCorrect": True},
+                        {"content": "Đáp án sai", "isCorrect": False},
+                    ],
+                })
+            return {"questions": items}
+
+    request = QuestionDraftRequest.model_validate({
+        **REQUEST,
+        "contents": [{"type": "text", "text": source}],
+        "responseSchema": _objective_schema(10),
+    })
+    result = await generate_question_draft(Model(), request)
+    assert len(batch_sizes) == 2
+    assert len(result["questions"]) == 10

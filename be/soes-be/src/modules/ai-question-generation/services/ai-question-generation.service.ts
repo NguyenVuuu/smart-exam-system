@@ -6,7 +6,7 @@ import {
 } from "../../../errors/AppError";
 import { logger } from "../../../lib/logger";
 import { supabaseBuckets } from "../../../lib/supabase";
-import { downloadBufferFromBucket } from "../../../services/storage.service";
+import { downloadBufferFromBucket, listObjectNamesInPrefix } from "../../../services/storage.service";
 import * as repo from "../repositories/ai-question-generation.repository";
 import type { SourceDocument } from "./document-reader.service";
 import { toGeminiContent } from "./document-reader.service";
@@ -67,6 +67,54 @@ export async function listMaterials(teacherId: string, subjectId: string) {
       material.checksum && (checksumCounts.get(material.checksum) ?? 0) > 1,
     ),
   }));
+}
+
+export async function listRecentUploadedFiles(teacherId: string, subjectId: string) {
+  await requireSubject(teacherId, subjectId);
+  const folder = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files`;
+  const [rows, existingNames] = await Promise.all([
+    repo.listRecentUploadHistories(teacherId, subjectId),
+    listObjectNamesInPrefix(supabaseBuckets.aiSourceFiles, folder),
+  ]);
+  const expectedPrefix = `${folder}/`;
+  const seen = new Set<string>();
+  const files: Array<{
+    fileName: string;
+    storagePath: string;
+    fileSize: number;
+    contentType: string;
+    checksum: string;
+  }> = [];
+
+  for (const row of rows) {
+    if (!Array.isArray(row.sourceFiles)) continue;
+    for (const item of row.sourceFiles) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const f = item as Record<string, unknown>;
+      if (
+        typeof f.fileName !== "string" ||
+        typeof f.storagePath !== "string" ||
+        !f.storagePath.startsWith(expectedPrefix) ||
+        typeof f.fileSize !== "number" ||
+        typeof f.contentType !== "string" ||
+        typeof f.checksum !== "string"
+      ) continue;
+      const objectName = f.storagePath.slice(expectedPrefix.length);
+      if (existingNames && !existingNames.has(objectName)) continue;
+      const dedupeKey = f.checksum || f.storagePath;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      files.push({
+        fileName: f.fileName,
+        storagePath: f.storagePath,
+        fileSize: f.fileSize,
+        contentType: f.contentType,
+        checksum: f.checksum,
+      });
+      if (files.length >= 10) return files;
+    }
+  }
+  return files;
 }
 
 export async function listHistories(teacherId: string) {
@@ -241,6 +289,7 @@ export async function generate(
     const questions = await generateQuestions({
       contents,
       prompt,
+      userPrompt: input.prompt,
       extraction: input.mode === "EXTRACT_EXISTING_EXAM",
       questionCount: requestedQuestionCount,
       difficulty: input.difficulty,

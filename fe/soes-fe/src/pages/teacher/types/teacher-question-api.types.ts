@@ -120,6 +120,7 @@ export interface GeneratedQuestionDto {
   subjectId: string
   subjectName: string
   sourceMaterialName: string
+  sourceLocation?: string | null
 }
 
 export interface AiGenerationHistoryDto {

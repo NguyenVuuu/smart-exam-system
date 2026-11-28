@@ -10,8 +10,8 @@ export const objectiveRules = [
   'TRẮC NGHIỆM:',
   '- title là câu hỏi/mệnh đề ĐẦY ĐỦ từ 3 đến 200 ký tự, gồm cả mã nguồn nếu có; ưu tiên 120-170 ký tự để không vượt giới hạn. Thiết kế tình huống ngắn ngay từ đầu, không cắt bỏ dữ kiện. Chỉ trả content khi schema yêu cầu, khi đó content phải giống title.',
   '- SINGLE_CHOICE: đúng 4 phương án, đúng 1 đáp án đúng. MULTIPLE_CHOICE: 4-5 phương án, ít nhất 2 đáp án đúng.',
-  '- TRUE_FALSE: một mệnh đề khẳng định, không câu nghi vấn; đúng 2 phương án "Đúng"/"Sai" và đúng 1 đáp án đúng.',
-  '- Phương án khác nhau, không để đáp án lộ do dài/ngắn hay cách diễn đạt; giải thích vì sao đúng và nhầm lẫn của phương án sai.',
+  '- TRUE_FALSE: BẮT BUỘC là một MỆNH ĐỀ KHẲNG ĐỊNH (tuyệt đối KHÔNG viết dạng câu hỏi, KHÔNG có dấu "?" ở cuối, KHÔNG dùng từ nghi vấn như "có phải... không", "là gì", "nào"); đúng 2 phương án "Đúng"/"Sai" (hoặc "True"/"False" nếu là tiếng Anh) và đúng 1 đáp án đúng.',
+  '- Phương án khác nhau, không để đáp án lộ do dài/ngắn hay cách diễn đạt; giải thích rõ bản chất kiến thức dẫn tới đáp án đúng (không lặp lại đáp án, không thêm câu chung chung về các phương án sai).',
   '- Câu đọc code/tìm lỗi/dự đoán output là trắc nghiệm, không phải PROGRAMMING.',
   '- Chỉ trả các trường trong schema. Nếu schema yêu cầu: language = null, testCases = [], timeLimitMs = 2000, memoryLimitMb = 256, maxCodeSizeKb = 256.',
   '- explanation tối đa 5000 ký tự, difficultyReason từ 3 đến 1000 ký tự; mỗi phương án từ 1 đến 1000 ký tự.',
@@ -19,8 +19,10 @@ export const objectiveRules = [
 
 export const programmingRules = [
   'LẬP TRÌNH:',
+  '- Tài liệu cung cấp phạm vi kiến thức/ngôn ngữ; hãy tự do vận dụng tư duy thuật toán để thiết kế các bài toán phong phú, đa dạng xoay quanh chủ đề (không chỉ sao chép ví dụ trong tài liệu).',
+  '- Mỗi bài lập trình phải giải quyết một bài toán/ý tưởng hoàn toàn khác nhau; tuyệt đối KHÔNG trùng lặp ý tưởng hoặc chỉ đổi số liệu, tên biến hay diễn đạt lại.',
   '- Yêu cầu viết chương trình console hoàn chỉnh đọc stdin và in stdout.',
-  '- title là tên bài toán bằng TIẾNG VIỆT CÓ DẤU ĐẦY ĐỦ, chuẩn ngữ pháp, tối đa 200 ký tự (ví dụ: "Kiểm tra số nguyên tố", "Tính tổng các phần tử ở chỉ số chẵn", "Tìm phần tử lớn thứ hai trong mảng"); TUYỆT ĐỐI KHÔNG viết tiếng Việt không dấu (không viết "Tinh tong cac phan tu..."). options = []; language chọn JAVA/C/CPP theo tài liệu.',
+  '- title là tên bài toán ngắn gọn, tối đa 200 ký tự, đúng ngôn ngữ được yêu cầu (mặc định tiếng Việt có dấu đầy đủ như "Kiểm tra số nguyên tố", "Tính tổng các phần tử ở chỉ số chẵn"; nếu yêu cầu tiếng Anh thì viết bằng tiếng Anh). options = []; language chọn JAVA/C/CPP theo tài liệu.',
   '- content bằng Markdown chuẩn có cấu trúc rõ ràng với các đề mục:',
   '  ### Mô tả bài toán',
   '  (nêu rõ yêu cầu bài toán cần giải quyết)',

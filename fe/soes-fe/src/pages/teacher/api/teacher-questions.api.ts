@@ -163,6 +163,14 @@ export async function getAiMaterials(subjectId: string) {
   return response.data.data
 }
 
+export async function getAiRecentUploadedFiles(subjectId: string) {
+  const response = await apiClient.get<ApiResponse<import('../types/teacher-question-api.types').AiSourceFileDto[]>>(
+    '/teacher/ai-question-generation/uploaded-files',
+    { params: { subjectId } },
+  )
+  return response.data.data
+}
+
 export async function getAiGenerationHistories() {
   const response = await apiClient.get<ApiResponse<
     import('../types/teacher-question-api.types').AiGenerationHistoryDto[]

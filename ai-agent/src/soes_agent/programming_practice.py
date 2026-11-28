@@ -7,6 +7,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import ValidationError
 
 from .contracts import ProgrammingPracticeDraft, ProgrammingPracticeQuestion, ProgrammingPracticeRequest
+from .language import detect_requested_language
 from .materials import extract_material, source_location
 from .rag import retrieve_material
 from .practice import is_document_meta_question, normalize
@@ -131,6 +132,7 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
 
     # Gemini rejects the nested test-case schema in json_schema mode; tool calling accepts it.
     structured = model.with_structured_output(ProgrammingPracticeDraft.model_json_schema(), method="function_calling")
+    lang = detect_requested_language(request.instruction)
     model_slots = asyncio.Semaphore(4)
     batch_count = max(1, (request.count + 4) // 5)
     candidates: list[ProgrammingPracticeQuestion] = []
@@ -145,8 +147,14 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
             *(question.stem for question in previous),
             *rejected_stems,
         ])[:4000]
+        output_lang_rule = (
+            "Write every problem statement (stem) and algorithm explanation in clear, natural English (even if the source text is in another language). "
+            if lang == "en" else
+            "Viết đề bài (stem) và giải thích thuật toán bằng tiếng Việt có dấu đầy đủ. "
+        )
         messages = [
-            ("system", "Tạo bài luyện viết chương trình bằng tiếng Việt dựa trên kiến thức tài liệu và tri thức thuật toán chuẩn. "
+            ("system", "Tạo bài luyện viết chương trình dựa trên kiến thức tài liệu và tri thức thuật toán chuẩn. "
+             + output_lang_rule +
              "Mỗi bài phải độc lập, có đầu vào, đầu ra, giới hạn và ví dụ cụ thể; stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang. "
              "Yêu cầu của người học là ràng buộc trọng tâm: mọi bài phải tập trung trực tiếp vào đúng chủ đề/kỹ thuật đó. "
              "Tài liệu cung cấp phạm vi kiến thức; hãy tự do vận dụng tư duy thuật toán để thiết kế các bài toán phong phú, đa dạng xoay quanh chủ đề. "
@@ -157,7 +165,8 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
              "explanation BẮT BUỘC phải giải thích thuật toán và các bước xử lý cụ thể (nêu rõ các biến cần khai báo, cách đọc dữ liệu đầu vào stdin, cách duyệt vòng lặp/mảng, điều kiện rẽ nhánh và cách in kết quả ra stdout); TUYỆT ĐỐI KHÔNG viết chung chung, KHÔNG được chỉ nhắc lại đề bài (tuyệt đối KHÔNG viết kiểu 'Bài toán yêu cầu sử dụng...'). "
              "supportQuote phải là ID EVIDENCE của đoạn kiến thức hỗ trợ. "
              "Đảm bảo các bài toán không trùng lặp ý tưởng."),
-            ("human", f"Tạo đúng {size} bài viết mã khác nhau. Ngôn ngữ: {request.language}. "
+            ("human", f"Tạo đúng {size} bài viết mã khác nhau. Ngôn ngữ lập trình: {request.language}. "
+             f"Ngôn ngữ đề bài & giải thích: {'English' if lang == 'en' else 'Tiếng Việt'}. "
              f"Mức độ: {request.difficulty}. Yêu cầu: {request.instruction or 'luyện kiến thức trọng tâm'}. "
              f"Không lặp hoặc diễn đạt lại các bài đã giữ/bị loại: {existing or 'không có'}. "
              "Mọi câu phải trực tiếp đáp ứng đúng yêu cầu, không chỉ nhắc tên chủ đề. "

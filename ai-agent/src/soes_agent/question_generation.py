@@ -9,6 +9,7 @@ from .contracts import QuestionDraftRequest
 from .instruction_verification import extract_teacher_requirement, verify_instruction_fulfillment
 from .materials import extract_source_bytes
 from .performance import measure_stage
+from .question_objective_grounding import generate_grounded_objective_draft, is_objective_only_schema
 from .rag import retrieve_material
 
 
@@ -20,18 +21,18 @@ def _retrieval_query(prompt: str) -> str:
     return ""
 
 
-async def _source_parts(request: QuestionDraftRequest) -> list[dict]:
+async def _extract_sources(request: QuestionDraftRequest) -> tuple[list[tuple[str, str]], str, list[dict]]:
     if request.extraction:
-        return [_original_part(part) for part in request.contents]
+        return [], "", [_original_part(part) for part in request.contents]
 
-    async def convert(index: int, part) -> tuple[str | None, dict | None]:
+    async def convert(index: int, part) -> tuple[tuple[str, str] | None, dict | None]:
         if part.type == "text":
-            return part.text or "", None
+            return (part.text or "", "text/plain"), None
         if part.mime_type == "application/pdf":
             try:
                 raw = base64.b64decode(part.data or "", validate=True)
                 extracted = await asyncio.to_thread(extract_source_bytes, raw, "application/pdf")
-                return f"\n--- Tài liệu {index} ---\n{extracted}\n", None
+                return (f"\n--- Tài liệu {index} ---\n{extracted}\n", "application/pdf"), None
             except (ValueError, UnicodeError):
                 # Scanned PDFs need the model's native document reader.
                 pass
@@ -40,18 +41,28 @@ async def _source_parts(request: QuestionDraftRequest) -> list[dict]:
     converted = await asyncio.gather(*(
         convert(index, part) for index, part in enumerate(request.contents, 1)
     ))
-    text_sources: list[str] = []
+    text_sources: list[tuple[str, str]] = []
     media: list[dict] = []
-    for text, part in converted:
-        if text is not None:
-            text_sources.append(text)
+    for text_item, part in converted:
+        if text_item is not None:
+            text_sources.append(text_item)
         if part is not None:
             media.append(part)
+    retrieved_source = ""
     if text_sources:
         with measure_stage("question.retrieve", len(text_sources)):
-            source = await retrieve_material("\n".join(text_sources), _retrieval_query(request.prompt),
-                                             title="Tài liệu môn học")
-        media.insert(0, {"type": "text", "text": source})
+            retrieved_source = await retrieve_material(
+                "\n".join(text for text, _ in text_sources),
+                _retrieval_query(request.prompt),
+                title="Tài liệu môn học",
+            )
+    return text_sources, retrieved_source, media
+
+
+async def _source_parts(request: QuestionDraftRequest) -> list[dict]:
+    _text_sources, retrieved_source, media = await _extract_sources(request)
+    if retrieved_source:
+        media.insert(0, {"type": "text", "text": retrieved_source})
     return media
 
 
@@ -62,10 +73,29 @@ def _original_part(part) -> dict:
 
 
 async def generate_question_draft(model: ChatGoogleGenerativeAI, request: QuestionDraftRequest) -> dict:
-    parts = await _source_parts(request)
+    requirement = extract_teacher_requirement(request.prompt)
+    is_objective, requested_count = is_objective_only_schema(request.responseSchema)
+    if not request.extraction and is_objective:
+        text_sources, retrieved_source, media = await _extract_sources(request)
+        if text_sources:
+            grounded = await generate_grounded_objective_draft(
+                model,
+                system_instruction=request.systemInstruction,
+                prompt=request.prompt,
+                requirement=requirement,
+                base_schema=request.responseSchema,
+                requested_count=requested_count,
+                text_sources=text_sources,
+                retrieved_source=retrieved_source,
+                media=media,
+            )
+            if grounded is not None:
+                return grounded
+        parts = ([*([{"type": "text", "text": retrieved_source}] if retrieved_source else []), *media])
+    else:
+        parts = await _source_parts(request)
     source_evidence = "\n".join(part.get("text", "") for part in parts if part.get("type") == "text")
     parts.append({"type": "text", "text": request.prompt})
-    requirement = extract_teacher_requirement(request.prompt)
     output_tool = {
         "name": "generate_questions",
         "description": "Return the requested exam question drafts.",
