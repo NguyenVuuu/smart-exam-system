@@ -191,6 +191,8 @@ async def generate_grounded_objective_draft(
             f"Đoạn nguồn tham chiếu:\n{evidence_text}\n\n"
             f"Lượt này hãy sinh ĐÚNG {size} câu trắc nghiệm khác nhau, mỗi câu chọn một mã EVIDENCE_XXXX làm supportQuote. "
             "Không hỏi về cấu trúc tài liệu (chương/mục/trang nào). "
+            "Phần explanation phải viết 2-4 câu chi tiết: giải thích vì sao đáp án đúng và vì sao các phương án sai. "
+            "Phần difficultyReason không dùng từ 'học sinh' hay 'học viên'. "
             f"{extra_note}"
         ).strip()
         async with model_slots:
@@ -276,4 +278,7 @@ async def generate_grounded_objective_draft(
     if len(accepted) < requested_count:
         raise ValueError("Generated questions did not satisfy the requested topic and quality checks")
 
-    return {"questions": accepted[:requested_count]}
+    final_questions = accepted[:requested_count]
+    located_count = sum(1 for q in final_questions if q.get("sourceLocation"))
+    logger.info("Teacher objective draft completed count=%s located=%s", len(final_questions), located_count)
+    return {"questions": final_questions}

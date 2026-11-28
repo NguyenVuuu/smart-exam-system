@@ -77,6 +77,10 @@ export function normalizeObjectiveFields(payload: unknown) {
         .replace(/^\s*[-*#]+\s*/, "")
         .replace(/^\s*(?:lý do xếp độ khó|difficulty reason|lý do)\s*:\s*/i, "")
         .replace(/^\s*(?:mức\s*(?:dễ|trung bình|khó|nhận biết|thông hiểu|vận dụng\s*cao|vận dụng)|easy|medium|hard)\s*:\s*/i, "")
+        .replace(/\bHọc sinh\b/g, "Sinh viên")
+        .replace(/\bhọc sinh\b/g, "sinh viên")
+        .replace(/\bHọc viên\b/g, "Sinh viên")
+        .replace(/\bhọc viên\b/g, "sinh viên")
         .replace(/\s+/g, " ")
         .trim();
     }
