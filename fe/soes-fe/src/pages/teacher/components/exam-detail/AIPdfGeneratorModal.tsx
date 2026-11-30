@@ -70,7 +70,11 @@ function loadStoredExamAiDraft(storageKey: string) {
   }
 }
 
-export default function AIPdfGeneratorModal({
+export default function AIPdfGeneratorModal(props: AIPdfGeneratorModalProps) {
+  return <SubjectAiGenerator key={buildExamAiDraftStorageKey(props.subjectId, props.examType)} {...props} />
+}
+
+function SubjectAiGenerator({
   onClose,
   onApprovedAdd,
   examType,
@@ -90,26 +94,16 @@ export default function AIPdfGeneratorModal({
   const [collapsedQuestionIds, setCollapsedQuestionIds] = useState<string[]>([])
   const [expandedTestCaseIds, setExpandedTestCaseIds] = useState<Record<string, string[]>>({})
   const [materials, setMaterials] = useState<AiMaterialDto[]>([])
-  const [materialsLoading, setMaterialsLoading] = useState(true)
+  const [materialsLoading, setMaterialsLoading] = useState(Boolean(subjectId))
   const [selectedMaterialIds, setSelectedMaterialIds] = useState<string[]>([])
   const [recentUploadedFiles, setRecentUploadedFiles] = useState<AiSourceFileDto[]>([])
-  const [recentFilesLoading, setRecentFilesLoading] = useState(true)
+  const [recentFilesLoading, setRecentFilesLoading] = useState(Boolean(subjectId))
   const [selectedRecentPaths, setSelectedRecentPaths] = useState<string[]>([])
 
   useEffect(() => {
-    if (!subjectId) {
-      setMaterials([])
-      setRecentUploadedFiles([])
-      setMaterialsLoading(false)
-      setRecentFilesLoading(false)
-      return
-    }
+    if (!subjectId) return
 
     let active = true
-    setMaterialsLoading(true)
-    setRecentFilesLoading(true)
-    setSelectedRecentPaths([])
-
     Promise.all([
       getAiMaterials(subjectId),
       getAiRecentUploadedFiles(subjectId).catch(() => [] as AiSourceFileDto[]),
