@@ -9,14 +9,16 @@ import RichTextEditor from '../question-bank/editor/RichTextEditor'
 import { formatPlainTextToHtml } from '../../utils/formatHtml.utils'
 import { mapGeneratedQuestion } from '../../utils/ai-question-mapper'
 import { AiGenerationStatus } from '../ai-generator/AiGenerationStatus'
+import { AiRecentUploadedFiles } from '../ai-generator/AiRecentUploadedFiles'
 import { useAiGenerationProgress } from '../../hooks/useAiGenerationProgress'
 import {
   generateAiQuestions,
   getAiMaterials,
+  getAiRecentUploadedFiles,
   uploadAiSourceFiles,
 } from '../../api/teacher-questions.api'
 import type { ExamType } from '../../types/teacher-exam.types'
-import type { AiMaterialDto } from '../../types/teacher-question-api.types'
+import type { AiMaterialDto, AiSourceFileDto } from '../../types/teacher-question-api.types'
 import type { DifficultyLevel, Question } from '../../types/teacher-question-bank.types'
 import { validateQuestion } from '../../utils/QuestionValidation'
 
@@ -90,23 +92,45 @@ export default function AIPdfGeneratorModal({
   const [materials, setMaterials] = useState<AiMaterialDto[]>([])
   const [materialsLoading, setMaterialsLoading] = useState(true)
   const [selectedMaterialIds, setSelectedMaterialIds] = useState<string[]>([])
+  const [recentUploadedFiles, setRecentUploadedFiles] = useState<AiSourceFileDto[]>([])
+  const [recentFilesLoading, setRecentFilesLoading] = useState(true)
+  const [selectedRecentPaths, setSelectedRecentPaths] = useState<string[]>([])
 
   useEffect(() => {
-    if (!subjectId) return
+    if (!subjectId) {
+      setMaterials([])
+      setRecentUploadedFiles([])
+      setMaterialsLoading(false)
+      setRecentFilesLoading(false)
+      return
+    }
 
     let active = true
-    getAiMaterials(subjectId)
-      .then((items) => {
-        if (active) setMaterials(items)
+    setMaterialsLoading(true)
+    setRecentFilesLoading(true)
+    setSelectedRecentPaths([])
+
+    Promise.all([
+      getAiMaterials(subjectId),
+      getAiRecentUploadedFiles(subjectId).catch(() => [] as AiSourceFileDto[]),
+    ])
+      .then(([items, recentFiles]) => {
+        if (!active) return
+        setMaterials(items)
+        setRecentUploadedFiles(recentFiles)
       })
       .catch((error) => {
         if (active) {
           setMaterials([])
+          setRecentUploadedFiles([])
           toast.error(getApiErrorMessage(error, 'Không thể tải tài liệu lớp học.'))
         }
       })
       .finally(() => {
-        if (active) setMaterialsLoading(false)
+        if (active) {
+          setMaterialsLoading(false)
+          setRecentFilesLoading(false)
+        }
       })
 
     return () => {
@@ -135,6 +159,18 @@ export default function AIPdfGeneratorModal({
     )
   }
 
+  const toggleRecentFile = (storagePath: string, checked: boolean) => {
+    setSelectedRecentPaths((current) =>
+      checked
+        ? [...new Set([...current, storagePath])]
+        : current.filter((path) => path !== storagePath),
+    )
+  }
+
+  const selectedRecentFiles = recentUploadedFiles.filter((file) =>
+    selectedRecentPaths.includes(file.storagePath),
+  )
+
   const handleStartGenerate = async () => {
     if (!subjectId) {
       toast.error('Vui lòng chọn môn học cho đề trước khi dùng AI.')
@@ -144,8 +180,8 @@ export default function AIPdfGeneratorModal({
       toast.error('Số câu muốn sinh phải từ 1 đến 50.')
       return
     }
-    if (sourceMode === 'UPLOAD_FILE' && sourceFiles.length === 0) {
-      toast.error('Vui lòng chọn file để AI xử lý.')
+    if (sourceMode === 'UPLOAD_FILE' && sourceFiles.length === 0 && selectedRecentFiles.length === 0) {
+      toast.error('Vui lòng chọn file mới hoặc file đã tải lên gần đây để AI xử lý.')
       return
     }
     if (sourceMode === 'COURSE_MATERIAL' && selectedMaterialIds.length === 0) {
@@ -153,12 +189,24 @@ export default function AIPdfGeneratorModal({
       return
     }
 
-    const requestId = start(sourceMode === 'UPLOAD_FILE')
+    const requestId = start(sourceMode === 'UPLOAD_FILE' && sourceFiles.length > 0)
     if (!requestId) return
     try {
-      const uploadedSources = sourceMode === 'UPLOAD_FILE'
+      const newlyUploaded = sourceMode === 'UPLOAD_FILE' && sourceFiles.length > 0
         ? await uploadAiSourceFiles(subjectId, sourceFiles)
         : []
+      const mergedMap = new Map<string, AiSourceFileDto>()
+      for (const file of [...selectedRecentFiles, ...newlyUploaded]) {
+        mergedMap.set(file.checksum || file.storagePath, file)
+      }
+      const uploadedSources = Array.from(mergedMap.values())
+      if (newlyUploaded.length > 0) {
+        setRecentUploadedFiles((prev) => {
+          const next = new Map<string, AiSourceFileDto>()
+          for (const file of [...newlyUploaded, ...prev]) next.set(file.checksum || file.storagePath, file)
+          return Array.from(next.values()).slice(0, 10)
+        })
+      }
       const result = await generateAiQuestions({
         requestId,
         subjectId,
@@ -424,11 +472,19 @@ export default function AIPdfGeneratorModal({
                     </div>
                   )}
                   {sourceMode === 'UPLOAD_FILE' && (
-                    <FileSelectionList
-                      files={sourceFiles}
-                      onRemove={removeSourceFile}
-                      onClear={() => setSourceFiles([])}
-                    />
+                    <>
+                      <FileSelectionList
+                        files={sourceFiles}
+                        onRemove={removeSourceFile}
+                        onClear={() => setSourceFiles([])}
+                      />
+                      <AiRecentUploadedFiles
+                        files={recentUploadedFiles}
+                        loading={recentFilesLoading}
+                        selectedPaths={selectedRecentPaths}
+                        onToggle={toggleRecentFile}
+                      />
+                    </>
                   )}
                 </div>
 
