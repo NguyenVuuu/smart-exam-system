@@ -1,7 +1,7 @@
 import prisma from '../../../lib/prisma'
 
 const accessibleMaterial = (studentId: string) => ({
-  storageProvider: 'SUPABASE' as const,
+  storageProvider: 'S3' as const,
   courseOffering: { enrollments: { some: { studentId } } },
 })
 

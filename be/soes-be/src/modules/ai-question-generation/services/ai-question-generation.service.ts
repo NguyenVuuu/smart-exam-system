@@ -5,8 +5,8 @@ import {
   ValidationError,
 } from "../../../errors/AppError";
 import { logger } from "../../../lib/logger";
-import { supabaseBuckets } from "../../../lib/supabase";
-import { downloadBufferFromBucket, listObjectNamesInPrefix } from "../../../services/storage.service";
+import { storageBuckets } from "../../../config/storage";
+import { downloadBufferFromBucket } from "../../../services/storage.service";
 import * as repo from "../repositories/ai-question-generation.repository";
 import type { SourceDocument } from "./document-reader.service";
 import { toGeminiContent } from "./document-reader.service";
@@ -19,6 +19,7 @@ import { getStoredAiSettings } from "../../admin-system-settings/services/ai-set
 import { assertQuestionCountWithinLimit } from "./ai-question-generation.rules";
 import { assertApprovedQuestionTopics } from "./approved-question-topics";
 import type { ReportGenerationProgress } from './generation-progress';
+import { deleteAiSourceFile, listRecentAiSourceObjectNames, withAiSourceFiles } from './ai-source-retention.service';
 import type {
   GenerateQuestionsBody,
   SaveGeneratedQuestionsBody,
@@ -74,7 +75,7 @@ export async function listRecentUploadedFiles(teacherId: string, subjectId: stri
   const folder = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files`;
   const [rows, existingNames] = await Promise.all([
     repo.listRecentUploadHistories(teacherId, subjectId),
-    listObjectNamesInPrefix(supabaseBuckets.aiSourceFiles, folder),
+    listRecentAiSourceObjectNames(folder),
   ]);
   const expectedPrefix = `${folder}/`;
   const seen = new Set<string>();
@@ -115,6 +116,15 @@ export async function listRecentUploadedFiles(teacherId: string, subjectId: stri
     }
   }
   return files;
+}
+
+export async function removeUploadedFile(teacherId: string, subjectId: string, storagePath: string) {
+  await requireSubject(teacherId, subjectId);
+  const prefix = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files/`;
+  if (!storagePath.startsWith(prefix)) {
+    throw new ForbiddenError('AI source file path is not owned by the current teacher');
+  }
+  return deleteAiSourceFile(storagePath);
 }
 
 export async function listHistories(teacherId: string) {
@@ -187,7 +197,7 @@ async function courseMaterialDocuments(
           material.storagePath,
           material.checksum,
           () => downloadBufferFromBucket(
-            supabaseBuckets.courseMaterials,
+            storageBuckets.courseMaterials,
             material.storagePath,
           ),
         ),
@@ -204,26 +214,15 @@ async function courseMaterialDocuments(
 }
 
 async function uploadedDocuments(
-  teacherId: string,
   input: GenerateQuestionsBody,
 ) {
-  const expectedPrefix = `teachers/${teacherId}/subjects/${input.subjectId}/ai-source-files/`;
-  if (
-    input.sourceFiles.some(
-      (file) => !file.storagePath.startsWith(expectedPrefix),
-    )
-  ) {
-    throw new ForbiddenError(
-      "AI source file path is not owned by the current teacher",
-    );
-  }
   const documents = await Promise.all(
     input.sourceFiles.map(
       async (file): Promise<SourceDocument> => ({
         fileName: file.fileName,
         contentType: file.contentType,
         buffer: await downloadBufferFromBucket(
-          supabaseBuckets.aiSourceFiles,
+          storageBuckets.aiSourceFiles,
           file.storagePath,
         ),
       }),
@@ -241,6 +240,21 @@ export async function generate(
   input: GenerateQuestionsBody,
   onProgress?: ReportGenerationProgress,
 ) {
+  const subject = await requireSubject(teacherId, input.subjectId);
+  const paths = input.sourceType === 'UPLOAD_FILE' ? input.sourceFiles.map(file => file.storagePath) : [];
+  const expectedPrefix = `teachers/${teacherId}/subjects/${input.subjectId}/ai-source-files/`;
+  if (paths.some(path => !path.startsWith(expectedPrefix))) {
+    throw new ForbiddenError('AI source file path is not owned by the current teacher');
+  }
+  return withAiSourceFiles(paths, () => generateFromSources(teacherId, input, subject.name, onProgress));
+}
+
+async function generateFromSources(
+  teacherId: string,
+  input: GenerateQuestionsBody,
+  subjectName: string,
+  onProgress?: ReportGenerationProgress,
+) {
   const startedAt = Date.now();
   onProgress?.({ stage: 'PREPARING' });
   const aiSettings = await getStoredAiSettings();
@@ -249,11 +263,10 @@ export async function generate(
     : input.questionCount ?? aiSettings.maxQuestionsPerRun;
   assertQuestionCountWithinLimit(requestedQuestionCount, aiSettings.maxQuestionsPerRun);
 
-  const subject = await requireSubject(teacherId, input.subjectId);
   const sources =
     input.sourceType === "COURSE_MATERIAL"
       ? await courseMaterialDocuments(teacherId, input)
-      : await uploadedDocuments(teacherId, input);
+      : await uploadedDocuments(input);
   const totalBytes = sources.documents.reduce(
     (sum, document) => sum + document.buffer.length,
     0,
@@ -282,7 +295,7 @@ export async function generate(
     });
     const prompt = buildGenerationPrompt(
       input,
-      subject.name,
+      subjectName,
       sources.sourceNames,
     );
     const generateQuestions = aiAgentConfig.enabled ? generateWithQuestionAgent : generateWithGemini;
@@ -313,7 +326,7 @@ export async function generate(
         id: randomUUID(),
         status: "PENDING_REVIEW" as const,
         subjectId: input.subjectId,
-        subjectName: subject.name,
+        subjectName,
         sourceMaterialName,
       })),
     };

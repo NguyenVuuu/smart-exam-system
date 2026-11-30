@@ -3,8 +3,8 @@ const PhoneYolo = (() => {
   const SIZE = 640
   const MIN_SCORE = 0.25
   const MODEL = {
-    file: 'yolo11n-devices.onnx?v=4f786229afe6',
-    name: 'yolo11n-devices', version: '4f786229afe6', classIndex: 67,
+    file: 'yolo11n-devices.onnx?v=81fc71eff0e4',
+    name: 'yolo11n-devices', version: '81fc71eff0e4', classIndex: 67,
   }
   let canvas = null
 
@@ -23,6 +23,16 @@ const PhoneYolo = (() => {
       pixels[2 * plane + pixel] = rgba[offset + 2] * inv255
     }
     return new ort.Tensor('float32', pixels, [1, 3, SIZE, SIZE])
+  }
+
+  function boxIou(first, second) {
+    const left = Math.max(first.originX, second.originX)
+    const top = Math.max(first.originY, second.originY)
+    const right = Math.min(first.originX + first.width, second.originX + second.width)
+    const bottom = Math.min(first.originY + first.height, second.originY + second.height)
+    const intersection = Math.max(0, right - left) * Math.max(0, bottom - top)
+    if (!intersection) return 0
+    return intersection / (first.width * first.height + second.width * second.height - intersection)
   }
 
   function detectionsFrom(output) {
@@ -51,7 +61,13 @@ const PhoneYolo = (() => {
       })
     }
     candidates.sort((a, b) => b.categories[0].score - a.categories[0].score)
-    return { detections: candidates.slice(0, 3) }
+    const kept = []
+    for (const candidate of candidates) {
+      if (kept.some((existing) => boxIou(existing.boundingBox, candidate.boundingBox) >= 0.45)) continue
+      kept.push(candidate)
+      if (kept.length >= 5) break
+    }
+    return { detections: kept }
   }
 
   async function create() {

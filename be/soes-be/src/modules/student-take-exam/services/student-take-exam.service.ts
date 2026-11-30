@@ -5,7 +5,7 @@ import { examConfig } from "../../../config";
 import { logger } from '../../../lib/logger'
 import { decryptField, decryptNullable } from '../../../lib/encryption'
 import { openExamOption } from '../../../lib/exam-option-secret'
-import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../../lib/minio'
+import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../../services/evidence-storage.service'
 import prisma from '../../../lib/prisma'
 import type { AttemptReviewItem, StartExamResult, ExamContentResult, SubmitExamResult, AttemptStatusResult, AttemptResult } from "../types";
 import type { SendHeartbeatResult } from '../types'

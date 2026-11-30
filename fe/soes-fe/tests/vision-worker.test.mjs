@@ -386,3 +386,16 @@ test('slow inference reduces frequency while face confirmation remains active', 
   await h.frame(1000)
   assert.equal((await h.frame(1250)).issue, 'MULTIPLE_FACES')
 })
+
+test('draws bounding boxes for multiple phones detected in the same frame', async () => {
+  const h = await harness()
+  h.setPhones({
+    detections: [
+      { categories: [{ categoryName: 'handheld device', score: 0.91 }], boundingBox: { originX: 460, originY: 200, width: 120, height: 180 } },
+      { categories: [{ categoryName: 'handheld device', score: 0.85 }], boundingBox: { originX: 40, originY: 210, width: 110, height: 170 } },
+    ],
+  })
+  const first = await h.frame(0)
+  assert.ok(first.evidence)
+  assert.equal(first.evidence.metadata.confidence, 0.91)
+})

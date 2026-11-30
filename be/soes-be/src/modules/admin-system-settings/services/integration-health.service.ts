@@ -1,4 +1,5 @@
-import { judge0Config, minioConfig } from '../../../config'
+import { s3Config } from '../../../config/storage'
+import { judge0Config } from '../../../config'
 import prisma from '../../../lib/prisma'
 import redis from '../../../lib/redis'
 import type { IntegrationStatusDto } from '../dtos/admin-system-settings.dto'
@@ -34,8 +35,7 @@ export async function getIntegrationStatuses(aiModel: string): Promise<Integrati
     canReachJudge0(),
   ])
   const geminiConfigured = isConfigured(process.env.GEMINI_API_KEY)
-  const supabaseConfigured = isConfigured(process.env.SUPABASE_URL)
-    && isConfigured(process.env.SUPABASE_SERVICE_ROLE_KEY)
+  const storageConfigured = Boolean(s3Config.filesBucket && s3Config.evidenceBucket)
 
   return [
     {
@@ -64,17 +64,17 @@ export async function getIntegrationStatuses(aiModel: string): Promise<Integrati
     },
     {
       id: 'COURSE_STORAGE',
-      name: 'Supabase Storage',
-      state: supabaseConfigured ? 'CONFIGURED' : 'NOT_CONFIGURED',
-      detail: supabaseConfigured ? 'Kho tài liệu và hình ảnh đã được cấu hình.' : 'Thiếu cấu hình Supabase Storage.',
+      name: 'Amazon S3',
+      state: storageConfigured ? 'CONFIGURED' : 'NOT_CONFIGURED',
+      detail: storageConfigured ? 'Kho tài liệu và hình ảnh đã được cấu hình.' : 'Thiếu cấu hình Amazon S3.',
     },
     {
       id: 'EVIDENCE_STORAGE',
-      name: 'MinIO Evidence',
-      state: 'CONFIGURED',
-      detail: minioConfig.requireEvidenceStorage
-        ? 'Bằng chứng bắt buộc lưu trên MinIO.'
-        : 'Cho phép lưu cục bộ dự phòng trong môi trường phát triển.',
+      name: 'Amazon S3 Evidence',
+      state: storageConfigured ? 'CONFIGURED' : 'NOT_CONFIGURED',
+      detail: storageConfigured
+        ? 'Bằng chứng bắt buộc lưu trên Amazon S3.'
+        : 'Chưa cấu hình Amazon S3 cho bằng chứng.',
     },
   ]
 }

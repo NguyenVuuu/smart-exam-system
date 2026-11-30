@@ -91,3 +91,22 @@ test('inference disposes input and every output even when output decoding fails'
   assert.deepEqual(disposed, ['output', 'extra', 'input', 'output', 'extra', 'input'])
   assert.equal(inputs[0], inputs[1])
 })
+
+test('NMS suppresses overlapping boxes on one phone while keeping a second distinct phone', () => {
+  const context = vm.createContext({ OffscreenCanvas: class {}, ort: {}, URL, self: { location: { href: 'http://localhost/mediapipe/vision-worker.js' } } })
+  vm.runInContext(`${source}\nthis.decode = PhoneYolo.detectionsFrom`, context)
+  const count = 4
+  const values = new Float32Array(84 * count)
+  // 3 overlapping boxes on right phone
+  for (let i = 0; i < 3; i++) {
+    values[i] = 520 + i * 2; values[count + i] = 300; values[2 * count + i] = 100; values[3 * count + i] = 180
+    values[(4 + 67) * count + i] = 0.9 - i * 0.02
+  }
+  // 1 distinct phone on the left with lower score
+  values[3] = 100; values[count + 3] = 300; values[2 * count + 3] = 90; values[3 * count + 3] = 170
+  values[(4 + 67) * count + 3] = 0.72
+  const result = context.decode({ data: values, dims: [1, 84, count] })
+  assert.equal(result.detections.length, 2)
+  assert.ok(result.detections[0].boundingBox.originX > 400)
+  assert.ok(result.detections[1].boundingBox.originX < 200)
+})

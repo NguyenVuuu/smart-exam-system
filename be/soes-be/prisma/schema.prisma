@@ -1274,6 +1274,7 @@ enum AIGenerationStatus {
 }
 
 enum FileStorageProvider {
+  S3
   LOCAL
   SUPABASE
   MINIO

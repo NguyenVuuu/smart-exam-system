@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../../../lib/prisma";
+import { AI_SOURCE_RETENTION_MS } from '../../../config/storage';
 import { encryptField, encryptNullable } from "../../../lib/encryption";
 import { sealExamOption } from "../../../lib/exam-option-secret";
 import type { GeneratedQuestion } from "../schemas/generated-question.schema";
@@ -31,7 +32,7 @@ export const listAvailableMaterials = (teacherId: string, subjectId: string) =>
   prisma.material.findMany({
     where: {
       aiEnabled: true,
-      storageProvider: "SUPABASE",
+      storageProvider: "S3",
       courseOffering: { teacherId, subjectId },
     },
     select: {
@@ -49,7 +50,12 @@ export const listAvailableMaterials = (teacherId: string, subjectId: string) =>
 
 export const listRecentUploadHistories = (teacherId: string, subjectId: string) =>
   prisma.aIGenerationHistory.findMany({
-    where: { teacherId, subjectId, sourceType: "UPLOAD_FILE" },
+    where: {
+      teacherId,
+      subjectId,
+      sourceType: "UPLOAD_FILE",
+      createdAt: { gte: new Date(Date.now() - AI_SOURCE_RETENTION_MS) },
+    },
     select: { sourceFiles: true },
     orderBy: { createdAt: "desc" },
     take: 20,
@@ -64,7 +70,7 @@ export const findSelectedMaterials = (
     where: {
       id: { in: materialIds },
       aiEnabled: true,
-      storageProvider: "SUPABASE",
+      storageProvider: "S3",
       courseOffering: { teacherId, subjectId },
     },
     select: {

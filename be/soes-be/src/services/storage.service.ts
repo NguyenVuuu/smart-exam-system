@@ -1,7 +1,7 @@
-﻿import { randomUUID, createHash } from 'crypto'
-import { extname } from 'path'
+import { randomUUID } from 'node:crypto'
 import { ValidationError } from '../errors/AppError'
-import { requireSupabase } from '../lib/supabase'
+import { storageBuckets, s3Config } from '../config/storage'
+import { deleteS3Objects, downloadS3Buffer, listS3Objects, putS3Object, sha256 } from '../lib/s3'
 
 export interface StoredUpload {
   originalName: string
@@ -13,75 +13,58 @@ export interface StoredUpload {
   publicUrl?: string
 }
 
-interface UploadOptions {
-  publicUrl?: boolean
-  objectName?: string
-  upsert?: boolean
+const safeName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120) || 'file'
+
+export const checksumBuffer = sha256
+
+export function originalFileName(name: string) {
+  if (/[^\u0000-\u00ff]/.test(name)) return name
+  const decoded = Buffer.from(name, 'latin1').toString('utf8')
+  return decoded.includes('\ufffd') ? name : decoded
 }
 
-const safeName = (name: string) =>
-  name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120) || 'file'
+export function fileObjectKey(bucket: string, storagePath: string) {
+  if (!Object.values<string>(storageBuckets).includes(bucket)) throw new ValidationError('Invalid file category')
+  if (storagePath.split('/').some(part => part === '..' || part === '.') || storagePath.startsWith('/')) {
+    throw new ValidationError('Invalid storage path')
+  }
+  const category = bucket === storageBuckets.courseMaterials && storagePath.includes('/post-attachments/')
+    ? 'post-attachments' : bucket
+  return `${category}/${storagePath}`
+}
 
-export const checksumBuffer = (buffer: Buffer) => createHash('sha256').update(buffer).digest('hex')
+export function publicAssetUrl(bucket: string, storagePath: string) {
+  if (bucket !== storageBuckets.questionImages && bucket !== storageBuckets.systemAssets) {
+    throw new ValidationError('Only presentation images may have a public application URL')
+  }
+  return `${s3Config.publicApiUrl}/api/storage/assets/${fileObjectKey(bucket, storagePath).split('/').map(encodeURIComponent).join('/')}`
+}
 
-export async function uploadBufferToBucket(
-  bucket: string,
-  file: Express.Multer.File,
-  prefix: string,
-  options: UploadOptions = {},
-): Promise<StoredUpload> {
+export async function uploadBufferToBucket(bucket: string, file: Express.Multer.File, prefix: string,
+  options: { publicUrl?: boolean; objectName?: string; upsert?: boolean } = {}): Promise<StoredUpload> {
   if (!file.buffer?.length) throw new ValidationError('Uploaded file is empty')
+  const originalName = originalFileName(file.originalname || 'file')
+  const objectName = options.objectName ?? `${prefix}/${randomUUID()}-${safeName(originalName)}`
+  const publicUrl = options.publicUrl ? publicAssetUrl(bucket, objectName) : undefined
+  await putS3Object(s3Config.filesBucket, fileObjectKey(bucket, objectName), file.buffer,
+    file.mimetype || 'application/octet-stream', originalName, options.upsert)
+  return { originalName, objectName, storagePath: objectName, fileSize: file.buffer.length,
+    contentType: file.mimetype || 'application/octet-stream', checksum: sha256(file.buffer), publicUrl }
+}
 
-  const supabase = requireSupabase()
-  const originalName = file.originalname || 'file'
-  const extension = extname(originalName)
-  const objectName = options.objectName
-    ?? `${prefix}/${randomUUID()}-${safeName(originalName || `upload${extension}`)}`
+export const downloadBufferFromBucket = (bucket: string, storagePath: string) =>
+  downloadS3Buffer(s3Config.filesBucket, fileObjectKey(bucket, storagePath))
 
-  const { error } = await supabase.storage.from(bucket).upload(objectName, file.buffer, {
-    contentType: file.mimetype || 'application/octet-stream',
-    upsert: options.upsert ?? false,
-  })
-  if (error) throw new ValidationError(`Cannot upload file to storage: ${error.message}`)
-
-  const stored: StoredUpload = {
-    originalName,
-    objectName,
-    storagePath: objectName,
-    fileSize: file.size,
-    contentType: file.mimetype || 'application/octet-stream',
-    checksum: checksumBuffer(file.buffer),
+export async function listObjectNamesInPrefix(bucket: string, prefix: string): Promise<Set<string>> {
+  const root = `${fileObjectKey(bucket, prefix).replace(/\/+$/, '')}/`
+  const names = new Set<string>()
+  for await (const object of listS3Objects(s3Config.filesBucket, root)) {
+    const name = object.Key!.slice(root.length)
+    if (name && !name.includes('/')) names.add(name)
   }
-
-  if (options.publicUrl) {
-    stored.publicUrl = supabase.storage.from(bucket).getPublicUrl(objectName).data.publicUrl
-  }
-
-  return stored
-}
-export async function downloadBufferFromBucket(bucket: string, storagePath: string) {
-  const supabase = requireSupabase()
-  const { data, error } = await supabase.storage.from(bucket).download(storagePath)
-  if (error || !data) throw new ValidationError(`Cannot download file from storage: ${error?.message ?? 'File not found'}`)
-  return Buffer.from(await data.arrayBuffer())
+  return names
 }
 
-export async function listObjectNamesInPrefix(bucket: string, prefix: string): Promise<Set<string> | null> {
-  const supabase = requireSupabase()
-  const { data, error } = await supabase.storage.from(bucket).list(prefix, { limit: 100 })
-  if (error || !data) return null
-  return new Set(data.map((item) => item.name).filter(Boolean))
-}
-
-export async function removeObjectsFromBucket(bucket: string, storagePaths: string[]) {
-  const paths = storagePaths.filter(Boolean)
-  if (!paths.length) return
-  const supabase = requireSupabase()
-  const { error } = await supabase.storage.from(bucket).remove(paths)
-  if (error) throw new ValidationError(`Cannot remove file from storage: ${error.message}`)
-}
+export const removeObjectsFromBucket = (bucket: string, paths: string[]) =>
+  deleteS3Objects(s3Config.filesBucket, paths.filter(Boolean).map(path => fileObjectKey(bucket, path)))

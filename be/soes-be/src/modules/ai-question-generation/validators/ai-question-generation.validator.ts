@@ -6,6 +6,9 @@ import { assignTopicsSchema } from "../../learning-topics/validators/learning-to
 const id = z.string().trim().min(1);
 
 export const aiMaterialsQuerySchema = z.object({ subjectId: id });
+export const removeAiSourceSchema = aiMaterialsQuerySchema.extend({
+  storagePath: z.string().trim().min(1).max(1000),
+});
 
 const uploadedSourceSchema = z.object({
   fileName: z.string().trim().min(1).max(255),

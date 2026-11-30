@@ -21,8 +21,9 @@ services:
     volumes:
       - redis_data:/data
 
-  # MinIO object storage — used by be/soes-be for violation evidence
+  # Legacy source, only needed to migrate old evidence to S3. Keep the volume.
   minio:
+    profiles: ["storage-migration"]
     image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
     container_name: soes-minio
     restart: unless-stopped

@@ -95,9 +95,14 @@ async def suggest_topic(model: ChatGoogleGenerativeAI, request: TopicSuggestionR
     structured = model.with_structured_output(TopicSuggestion, method="function_calling")
     response = await structured.ainvoke([
         ("system", (
-            "Đề xuất tối đa 3 chủ đề cho câu hỏi. Ưu tiên mã trong existingTopics và chỉ đưa "
-            "newCode/newName nếu thực sự không có chủ đề phù hợp. Không dùng nhãn chung chung "
+            "Đề xuất tối đa 3 chủ đề cho câu hỏi. Chỉ chọn mã trong existingTopics vào existingCodes "
+            "khi chủ đề đó THỰC SỰ khớp kiến thức trọng tâm của câu hỏi; nếu không có chủ đề cũ nào phù hợp "
+            "(hoặc chỉ có nhãn chung chung kiểu ôn tập/nền tảng), BẮT BUỘC để existingCodes=[] và đề xuất newCode/newName. "
+            "Tuyệt đối không chọn gượng ép chủ đề cũ không liên quan. Không dùng nhãn chung chung "
             "như 'Chương 1' nếu nội dung câu cho biết khái niệm cụ thể. "
+            "Nếu phải đề xuất newName, đặt ngắn gọn 2-5 từ ở mức khái niệm hoặc kỹ thuật chung "
+            "(ví dụ: 'Xử lý số học', 'Mảng và tìm kiếm', 'Quay lui'), tuyệt đối không đặt theo tên bài tập cụ thể hay viết cả câu dài; "
+            "newCode viết IN HOA ngắn gọn (ví dụ: ARITHMETIC, ARRAY_SEARCH). "
             "Chỉ gắn chủ đề được kiểm tra trực tiếp trong câu hỏi và đáp án; đừng lấy "
             "thuật ngữ xuất hiện thoáng qua trong phương án nhiễu hoặc ví dụ để gắn thêm nhãn. "
             "Nếu một chủ đề cũ tương đương về nghĩa với chủ đề định tạo mới, dùng mã cũ. "

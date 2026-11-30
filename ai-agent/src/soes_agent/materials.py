@@ -11,7 +11,7 @@ from docx.table import Table
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
-from .contracts import StudyMaterial
+from .contracts import MAX_STUDY_MATERIAL_BYTES, StudyMaterial
 from .material_cache import MaterialTextCache
 from .performance import measure_stage
 from .practice_evidence import is_table_of_contents_entry
@@ -34,7 +34,7 @@ class MaterialTextTooLarge(Exception):
 def extract_material(material: StudyMaterial) -> str:
     try:
         raw = base64.b64decode(material.contentBase64, validate=True)
-        if not raw or len(raw) > 3 * 1024 * 1024:
+        if not raw or len(raw) > MAX_STUDY_MATERIAL_BYTES:
             raise ValueError("Material size is unsupported")
     except ValueError as exc:
         raise ValueError("Material cannot be read") from exc

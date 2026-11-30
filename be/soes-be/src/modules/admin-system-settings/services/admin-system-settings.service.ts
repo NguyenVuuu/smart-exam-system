@@ -1,10 +1,11 @@
 import { ValidationError } from '../../../errors/AppError'
+import { randomUUID } from 'node:crypto'
 import prisma from '../../../lib/prisma'
-import { appConfig, examConfig, judge0Config, minioConfig } from '../../../config'
+import { appConfig, examConfig, judge0Config } from '../../../config'
 import { logger } from '../../../lib/logger'
-import { supabaseBuckets } from '../../../lib/supabase'
+import { storageBuckets, s3Config } from '../../../config/storage'
 import { UPLOAD_LIMITS_MB } from '../../../middlewares/fileUpload'
-import { removeObjectsFromBucket, uploadBufferToBucket } from '../../../services/storage.service'
+import { publicAssetUrl, removeObjectsFromBucket, uploadBufferToBucket } from '../../../services/storage.service'
 import { AUTH_TOKEN_LIFETIMES } from '../../../utils/jwt'
 import { EVIDENCE_UPLOAD_LIMITS } from '../../student-take-exam/middlewares/evidence-upload'
 import { writeAuditLog } from '../../audit-logs/audit-log.writer'
@@ -24,31 +25,24 @@ import {
 } from '../repositories/system-settings-file.repository'
 import { getIntegrationStatuses } from './integration-health.service'
 
-const SYSTEM_LOGO_OBJECT_NAME = 'branding/system-logo'
-
 function extractStoragePathFromUrl(url?: string): string | null {
   if (!url) return null
-  try {
-    const cleanUrl = url.split('?')[0]
-    const bucket = supabaseBuckets.systemAssets
-    const marker = `/public/${bucket}/`
-    const idx = cleanUrl.indexOf(marker)
-    if (idx !== -1) {
-      return cleanUrl.slice(idx + marker.length)
-    }
-  } catch {}
+  const legacyBucket = process.env.SUPABASE_SYSTEM_ASSET_BUCKET || process.env.SUPABASE_QUESTION_IMAGE_BUCKET || 'question-images'
+  for (const marker of [`/api/storage/assets/${storageBuckets.systemAssets}/`, `/storage/v1/object/public/${legacyBucket}/`]) {
+    const index = url.indexOf(marker)
+    if (index !== -1) return decodeURIComponent(url.slice(index + marker.length).split('?')[0])
+  }
   return null
 }
 
+function presentationSettings(general: GeneralSettingsDto): GeneralSettingsDto {
+  const logoPath = extractStoragePathFromUrl(general.logoUrl)
+  return logoPath ? { ...general, logoUrl: publicAssetUrl(storageBuckets.systemAssets, logoPath) } : general
+}
+
 async function removeStoredSystemLogo(currentLogoUrl?: string): Promise<void> {
-  try {
-    const pathsToDelete = [SYSTEM_LOGO_OBJECT_NAME]
-    const extracted = extractStoragePathFromUrl(currentLogoUrl)
-    if (extracted) pathsToDelete.push(extracted)
-    await removeObjectsFromBucket(supabaseBuckets.systemAssets, pathsToDelete)
-  } catch (error) {
-    logger.warn('Unable to remove the stored system logo', { error: String(error) })
-  }
+  const extracted = extractStoragePathFromUrl(currentLogoUrl)
+  if (extracted) await removeObjectsFromBucket(storageBuckets.systemAssets, [extracted])
 }
 
 function detectLogoMimeType(bytes: Buffer): string | null {
@@ -67,13 +61,13 @@ export async function getAdminSystemSettings(): Promise<AdminSystemSettingsDto> 
 
   return {
     environment: appConfig.nodeEnv,
-    general: fileConfig.general,
+    general: presentationSettings(fileConfig.general),
     examDefaults: fileConfig.examDefaults,
     runtime: {
       heartbeatTimeoutSeconds: Math.round(examConfig.heartbeatTimeoutMs / 1000),
       accessTokenMinutes: AUTH_TOKEN_LIFETIMES.accessMinutes,
       refreshTokenDays: AUTH_TOKEN_LIFETIMES.refreshDays,
-      evidenceUrlExpiryMinutes: Math.ceil(minioConfig.evidenceUrlExpirySeconds / 60),
+      evidenceUrlExpiryMinutes: Math.ceil(s3Config.urlExpirySeconds / 60),
     },
     ai: {
       provider: 'Google Gemini',
@@ -97,7 +91,7 @@ export async function getAdminSystemSettings(): Promise<AdminSystemSettingsDto> 
 }
 
 export async function getPublicSystemSettings(): Promise<GeneralSettingsDto> {
-  return (await readSystemSettingsFile()).general
+  return presentationSettings((await readSystemSettingsFile()).general)
 }
 
 export async function getStoredExamDefaultsSettings(): Promise<ExamDefaultsSettingsDto> {
@@ -168,27 +162,26 @@ export async function uploadSystemLogo(
   if (!detectedMimeType) throw new ValidationError('Nội dung file logo không hợp lệ')
 
   const currentSettings = await readSystemSettingsFile()
-  await removeStoredSystemLogo(currentSettings.general.logoUrl)
 
   const extension = detectedMimeType === 'image/png' ? 'png' : detectedMimeType === 'image/jpeg' ? 'jpg' : 'webp'
-  const newObjectName = `branding/system-logo-${Date.now()}.${extension}`
+  const newObjectName = `branding/system-logo-${randomUUID()}.${extension}`
 
   const storedLogo = await uploadBufferToBucket(
-    supabaseBuckets.systemAssets,
+    storageBuckets.systemAssets,
     { ...file, mimetype: detectedMimeType },
     'branding',
     { publicUrl: true, objectName: newObjectName, upsert: true },
   )
   if (!storedLogo.publicUrl) throw new ValidationError('Không thể tạo đường dẫn logo công khai')
 
+  await removeStoredSystemLogo(currentSettings.general.logoUrl)
   return updateSystemLogoUrl(userId, storedLogo.publicUrl)
 }
 
 export async function removeSystemLogo(userId: string): Promise<GeneralSettingsDto> {
   const currentSettings = await readSystemSettingsFile()
-  const settings = await updateSystemLogoUrl(userId, '')
   await removeStoredSystemLogo(currentSettings.general.logoUrl)
-  return settings
+  return updateSystemLogoUrl(userId, '')
 }
 
 export async function updateExamDefaultsSettings(
@@ -219,13 +212,14 @@ export async function updateAiSettings(
 }
 
 export async function resetDefaultSystemSettings(userId: string): Promise<AdminSystemSettingsDto> {
+  const currentSettings = await readSystemSettingsFile()
+  await removeStoredSystemLogo(currentSettings.general.logoUrl)
   const updated = await updateSystemSettingsFile(() => createDefaultSystemSettings())
   examConfig.setHeartbeatTimeoutSeconds(updated.examDefaults.heartbeatTimeoutSeconds)
 
   await safeWriteAuditLog(userId, 'RESET_SYSTEM_SETTINGS', 'SYSTEM', {
     resetAt: new Date().toISOString(),
   })
-  await removeStoredSystemLogo()
 
   return getAdminSystemSettings()
 }

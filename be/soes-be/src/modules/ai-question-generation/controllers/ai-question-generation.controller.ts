@@ -5,6 +5,7 @@ import { emitTeacherEvent } from '../../proctoring/proctoring-realtime.events';
 import type { GenerationProgress } from '../services/generation-progress';
 import {
   aiMaterialsQuerySchema,
+  removeAiSourceSchema,
   generateQuestionsSchema,
   saveGeneratedQuestionsSchema,
 } from "../validators/ai-question-generation.validator";
@@ -29,6 +30,11 @@ export const listRecentUploadedFiles = async (req: Request, res: Response) =>
 
 export const listHistories = async (req: Request, res: Response) =>
   send(res, await service.listHistories(req.user!.profileId));
+
+export const removeUploadedFile = async (req: Request, res: Response) => {
+  const input = removeAiSourceSchema.parse(req.body);
+  send(res, await service.removeUploadedFile(req.user!.profileId, input.subjectId, input.storagePath));
+};
 
 export const generate = async (req: Request, res: Response) => {
   const input = generateQuestionsSchema.parse(req.body);

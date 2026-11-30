@@ -9,7 +9,7 @@ import { StudentCourseDetailMapper } from "../mappers/student-course-detail.mapp
 import { NotFoundError } from "../../../errors/AppError";
 import { MemberRole } from "../types/student-course-detail.types";
 import { downloadBufferFromBucket } from "../../../services/storage.service";
-import { supabaseBuckets } from "../../../lib/supabase";
+import { storageBuckets } from "../../../config/storage";
 
 const repo = new StudentCourseDetailRepository();
 const mapper = new StudentCourseDetailMapper();
@@ -105,7 +105,7 @@ export class StudentCourseDetailService {
     if (!material) throw new NotFoundError('Material not found')
     return {
       ...material,
-      buffer: await downloadBufferFromBucket(supabaseBuckets.courseMaterials, material.storagePath),
+      buffer: await downloadBufferFromBucket(storageBuckets.courseMaterials, material.storagePath),
     }
   }
 
@@ -119,7 +119,7 @@ export class StudentCourseDetailService {
     if (!attachment) throw new NotFoundError('Attachment not found')
     return {
       ...attachment,
-      buffer: await downloadBufferFromBucket(supabaseBuckets.courseMaterials, attachment.storagePath),
+      buffer: await downloadBufferFromBucket(storageBuckets.courseMaterials, attachment.storagePath),
     }
   }
 

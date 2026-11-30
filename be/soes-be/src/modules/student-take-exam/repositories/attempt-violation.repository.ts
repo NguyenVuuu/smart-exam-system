@@ -70,7 +70,7 @@ interface CreateViolationInput {
     fileName: string
     contentType: string
     fileSize?: number
-    storageProvider?: 'MINIO' | 'LOCAL'
+    storageProvider?: 'MINIO' | 'LOCAL' | 'S3'
   }>
 }
 
@@ -314,7 +314,7 @@ export async function createViolation(input: CreateViolationInput) {
         evidences: {
           create: input.evidences.map((evidence) => ({
             evidenceType: evidence.evidenceType,
-            storageProvider: evidence.storageProvider ?? 'MINIO',
+            storageProvider: evidence.storageProvider ?? 'S3',
             bucket: evidence.bucket,
             objectName: evidence.objectName,
             storagePath: evidence.storagePath,
@@ -355,7 +355,7 @@ export async function createViolation(input: CreateViolationInput) {
       evidences: {
         create: input.evidences.map((evidence) => ({
           evidenceType: evidence.evidenceType,
-          storageProvider: evidence.storageProvider ?? 'MINIO',
+          storageProvider: evidence.storageProvider ?? 'S3',
           bucket: evidence.bucket,
           objectName: evidence.objectName,
           storagePath: evidence.storagePath,
@@ -411,7 +411,7 @@ export async function addViolationEvidence(input: AddViolationEvidenceInput) {
     data: input.evidences.map((evidence) => ({
       violationId: input.violationId,
       evidenceType: evidence.evidenceType,
-      storageProvider: evidence.storageProvider ?? 'MINIO',
+      storageProvider: evidence.storageProvider ?? 'S3',
       bucket: evidence.bucket,
       objectName: evidence.objectName,
       storagePath: evidence.storagePath,

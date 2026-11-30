@@ -19,8 +19,11 @@ export function buildGenerationPrompt(input: GenerateQuestionsBody, subjectName:
   return [
     `Môn học: ${subjectName}. Nguồn: ${sourceNames.join(', ')}.`,
     extraction
-      ? 'Bóc tách các câu trong tài liệu đúng phạm vi yêu cầu. Giữ nguyên ý nghĩa, số liệu, đáp án và độ khó thực tế; không sáng tác câu mới để đủ số lượng.'
+      ? 'BÓC TÁCH NGUYÊN BẢN: Trích xuất đúng các câu trong tài liệu theo đúng câu chữ, ý nghĩa, số liệu, đáp án và độ khó thực tế của đề gốc; TUYỆT ĐỐI KHÔNG thêm bớt chữ, không tự bịa thêm điều kiện phụ hay ràng buộc mới mà đề gốc không nêu, không sáng tác câu mới.'
       : `Sinh ĐÚNG ${input.questionCount} câu mới, khác nhau hoàn toàn về nội dung/ý tưởng, dựa trên kiến thức của tài liệu.`,
+    extraction && input.targetQuestionType !== 'MULTIPLE_CHOICE'
+      ? 'BÓC TÁCH BÀI LẬP TRÌNH: Giữ nguyên văn mô tả, ràng buộc và ví dụ của đề gốc (KHÔNG tự thêm ghi chú kiểu "chỉ số 1-based", "thứ tự tăng dần", "thứ tự từ điển", hay "Thời gian chạy/Bộ nhớ" nếu đề gốc không có). Chỉ quy đổi phần đọc/ghi file (.INP/.OUT, freopen) về đọc stdin và in stdout; nếu ngôn ngữ ngoài JAVA/C/CPP (như .pas) thì chọn CPP. Lấy ví dụ trong đề làm test công khai (isHidden = false) và bổ sung 2-3 test ẩn (isHidden = true) đúng với đề.'
+      : '',
     typeInstructions[input.targetQuestionType],
     languageDirective,
     extraction || input.difficulty === 'AUTO'
@@ -38,7 +41,7 @@ export function buildGenerationPrompt(input: GenerateQuestionsBody, subjectName:
       : '',
     'difficultyReason: 1-2 câu chỉ rõ thao tác tư duy cụ thể (nhận biết khái niệm, thông hiểu cơ chế, hay phân tích điều kiện tương tác) và vì sao phù hợp mức yêu cầu (không ghi tiền tố "Mức Khó:" hay "Lý do:", không dùng "học sinh"/"học viên", không viết cụm sáo rỗng như "dựa trên văn bản" hay "theo tài liệu").',
     input.targetQuestionType === 'PROGRAMMING'
-      ? 'explanation: giải thích thuật toán và độ phức tạp ngắn gọn nhưng đủ kiểm chứng; không viết rập khuôn "Theo tài liệu...". Mã nguồn dùng Markdown code fence hoặc inline code.'
+      ? 'explanation: giải thích thuật toán trực tiếp, súc tích theo đúng ràng buộc của đề (2-3 câu kèm độ phức tạp; không lan man các trường hợp không xảy ra như số âm khi đề cho số dương, không viết rập khuôn "Theo tài liệu..."). Không dùng lệnh LaTeX có dấu \\ như \\log hay \\pmod, viết ký hiệu thường như O(N log N), k mod N. Mã nguồn dùng Markdown code fence hoặc inline code.'
       : 'explanation: giải thích rõ bản chất kiến thức, định nghĩa hoặc cơ chế hoạt động dẫn tới đáp án đúng (2-3 câu mạch lạc; KHÔNG chỉ lặp lại nguyên văn đáp án, KHÔNG thêm câu giải thích các phương án sai, không viết rập khuôn "Theo tài liệu..."). Mã nguồn dùng Markdown code fence hoặc inline code.',
     input.prompt ? `Yêu cầu bổ sung (không được đổi số lượng, độ khó hay dạng đã chọn): ${input.prompt}` : '',
     'Nếu yêu cầu bổ sung chỉ là tên chủ đề hoặc vài từ như "vòng lặp", hãy hiểu đó là phạm vi nội dung cần ưu tiên trong môn học và nguồn đã chọn. Không yêu cầu giảng viên viết lại thành câu đầy đủ.',

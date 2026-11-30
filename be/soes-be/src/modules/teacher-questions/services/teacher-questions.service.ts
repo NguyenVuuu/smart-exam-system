@@ -15,7 +15,7 @@ import {
   toQuestionApprovalDto,
   toTeacherQuestionDto,
 } from "../mappers/teacher-question.mapper";
-import { supabaseBuckets } from "../../../lib/supabase";
+import { storageBuckets } from "../../../config/storage";
 import { uploadBufferToBucket } from "../../../services/storage.service";
 import { auditQuestion } from "./question-audit.rules";
 
@@ -198,7 +198,7 @@ export async function uploadQuestionImage(
   if (!file) throw new ValidationError("Image file is required");
   await requireTeacher(teacherId);
   const stored = await uploadBufferToBucket(
-    supabaseBuckets.questionImages,
+    storageBuckets.questionImages,
     file,
     `teachers/${teacherId}/question-images`,
     { publicUrl: true },
@@ -230,7 +230,7 @@ export async function uploadAiSourceFiles(
   const storedFiles = await Promise.all(
     files.map((file) =>
       uploadBufferToBucket(
-        supabaseBuckets.aiSourceFiles,
+        storageBuckets.aiSourceFiles,
         file,
         `teachers/${teacherId}/subjects/${subjectId}/ai-source-files`,
       ),

@@ -1,5 +1,5 @@
 import React from 'react'
-import { HardDrive, Loader2, Sparkles, Upload, FileText } from 'lucide-react'
+import { Loader2, Sparkles, Upload, FileText } from 'lucide-react'
 import AppSelect from '../../../../components/common/AppSelect'
 import FileSelectionList from '../FileSelectionList'
 import { AiRecentUploadedFiles } from './AiRecentUploadedFiles'
@@ -74,6 +74,7 @@ interface AiGeneratorConfigPanelProps {
   recentFilesLoading: boolean
   selectedRecentPaths: string[]
   onToggleRecentFile: (storagePath: string, checked: boolean) => void
+  onRemoveRecentFile: (storagePath: string) => void
   aiMode: AiMode
   onAiModeChange: (mode: AiMode) => void
   targetQuestionType: TargetQuestionType
@@ -107,6 +108,7 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
   recentFilesLoading,
   selectedRecentPaths,
   onToggleRecentFile,
+  onRemoveRecentFile,
   aiMode,
   onAiModeChange,
   targetQuestionType,
@@ -231,10 +233,6 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             />
             <Upload size={22} className="mx-auto text-blue-600" />
             <p className="mt-2 text-xs font-bold text-gray-900">Chọn một hoặc nhiều file PDF, DOCX, TXT, PNG, JPG</p>
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-gray-400">
-              <HardDrive size={13} />
-              File sẽ lưu Supabase, checksum tính ở backend khi upload.
-            </p>
           </label>
           <FileSelectionList
             files={uploadedFiles}
@@ -242,10 +240,13 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             onClear={onClearUploadedFiles}
           />
           <AiRecentUploadedFiles
+            subjectId={selectedSubjectId}
             files={recentUploadedFiles}
             loading={recentFilesLoading}
             selectedPaths={selectedRecentPaths}
             onToggle={onToggleRecentFile}
+            onRemoved={onRemoveRecentFile}
+            disabled={isGenerating}
           />
         </div>
       )}
@@ -307,13 +308,24 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             </div>
           </>
         ) : (
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-gray-700">Cách lấy số câu</label>
-            <input
-              disabled
-              value="Tự nhận diện theo đề"
-              className="h-11 w-full rounded-xl border border-gray-200 bg-gray-100 px-3 text-sm font-semibold text-gray-600"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-700">Dạng câu hỏi cần tách</label>
+              <AppSelect
+                value={targetQuestionType}
+                onChange={(value) => onTargetQuestionTypeChange(value as TargetQuestionType)}
+                buttonClassName="bg-white shadow-2xs"
+                options={questionTypeFilterOptions}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-700">Cách lấy số câu</label>
+              <input
+                disabled
+                value="Tự nhận diện theo đề"
+                className="h-11 w-full rounded-xl border border-gray-200 bg-gray-100 px-3 text-sm font-semibold text-gray-600"
+              />
+            </div>
           </div>
         )}
       </div>

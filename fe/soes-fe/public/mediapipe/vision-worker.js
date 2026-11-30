@@ -46,15 +46,18 @@ function confirmedFaceIssue(result, timestamp) {
   return timestamp - faceCandidateStartedAt >= FACE_CONFIRM_MS[candidate] ? candidate : null
 }
 
-async function captureEvidenceFrame(frame, capturedAt, phoneBox = null) {
+async function captureEvidenceFrame(frame, capturedAt, phoneBoxes = null) {
   const canvas = new OffscreenCanvas(frame.width, frame.height)
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Evidence canvas unavailable')
   context.drawImage(frame, 0, 0)
-  if (phoneBox) {
+  const boxes = Array.isArray(phoneBoxes) ? phoneBoxes : (phoneBoxes ? [phoneBoxes] : [])
+  if (boxes.length) {
     context.strokeStyle = '#facc15'
     context.lineWidth = Math.max(3, Math.round(frame.width / 180))
-    context.strokeRect(phoneBox.originX, phoneBox.originY, phoneBox.width, phoneBox.height)
+    for (const box of boxes) {
+      context.strokeRect(box.originX, box.originY, box.width, box.height)
+    }
   }
   const fontSize = Math.max(12, Math.round(frame.width / 55))
   context.font = `${fontSize}px monospace`
@@ -86,7 +89,22 @@ async function phoneEvidence(result, frame, capturedAt) {
   }
   if (phoneEpisodeActive) return null
 
-  const blob = await captureEvidenceFrame(frame, capturedAt, detection.boundingBox)
+  const boxes = []
+  for (const item of candidates) {
+    if (item.confidence < PhoneScan.minConfidence && !item.detection.confirmed) continue
+    const box = item.detection.boundingBox
+    const overlaps = boxes.some((existing) => {
+      const left = Math.max(box.originX, existing.originX)
+      const top = Math.max(box.originY, existing.originY)
+      const right = Math.min(box.originX + box.width, existing.originX + existing.width)
+      const bottom = Math.min(box.originY + box.height, existing.originY + existing.height)
+      const intersection = Math.max(0, right - left) * Math.max(0, bottom - top)
+      return intersection / Math.max(1, box.width * box.height + existing.width * existing.height - intersection) >= 0.35
+    })
+    if (!overlaps) boxes.push(box)
+  }
+
+  const blob = await captureEvidenceFrame(frame, capturedAt, boxes)
   phoneEpisodeActive = true
   const category = detection.categories[0]
   const { originX, originY, width, height } = detection.boundingBox
@@ -124,7 +142,7 @@ self.onmessage = async ({ data }) => {
         catch { faceDelegate = 'CPU'; face = await createFaceTask('CPU') }
       }
       if (mode === 'phone') {
-        importScripts('../yolo/ort.min.js', './phone-yolo.js', './phone-frames.js', './phone-scan.js')
+        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261201v25', './phone-frames.js?v=20261201v25', './phone-scan.js?v=20261201v25')
         phone = await PhoneYolo.create()
         phoneDelegate = phone.delegate
       }

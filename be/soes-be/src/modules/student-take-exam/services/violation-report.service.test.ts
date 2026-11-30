@@ -4,7 +4,7 @@ import { Readable } from 'node:stream'
 import { test } from 'node:test'
 
 test('phone evidence retry preserves one violation and concurrent duplicate uploads emit once', async context => {
-  const paths = ['../repositories/attempt-violation.repository', '../../../lib/minio', '../../../lib/redis', './violation-events']
+  const paths = ['../repositories/attempt-violation.repository', '../../../services/evidence-storage.service', '../../../lib/redis', './violation-events']
   const ids = paths.map(path => require.resolve(path))
   const originals = ids.map(id => require.cache[id])
   const serviceId = require.resolve('./violation-report.service')

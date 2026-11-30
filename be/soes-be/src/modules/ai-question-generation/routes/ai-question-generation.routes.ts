@@ -18,6 +18,7 @@ router.get(
   "/ai-question-generations",
   asyncHandler(controller.listHistories),
 );
+router.delete('/ai-question-generation/uploaded-files', asyncHandler(controller.removeUploadedFile));
 router.post("/ai-question-generations", asyncHandler(controller.generate));
 router.post(
   "/ai-question-generations/questions",

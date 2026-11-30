@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import type { Prisma, ViolationType, ViolationSource, ViolationEvidenceType } from '@prisma/client'
-import { ConflictError, NotFoundError, TooManyRequestsError, ValidationError } from '../../../errors/AppError'
-import { minioConfig } from '../../../config'
+import { AppError, ConflictError, NotFoundError, TooManyRequestsError, ValidationError } from '../../../errors/AppError'
+import { s3Config } from '../../../config/storage'
 import { logger } from '../../../lib/logger'
 import redis from '../../../lib/redis'
-import { saveViolationEvidenceFilesLocal, uploadViolationEvidenceFiles } from '../../../lib/minio'
+import { uploadViolationEvidenceFiles } from '../../../services/evidence-storage.service'
 import * as repo from '../repositories/attempt-violation.repository'
 import type { RecordViolationResult } from '../types'
 import { phoneEvidenceId } from './phone-evidence-id'
@@ -58,7 +58,7 @@ export async function recordViolation(
   const evidenceType = getViolationEvidenceType(input.violationType as ViolationType)
   const storagePrefix = attempt.examSchedule.proctoringStoragePath ?? (isPhoneEvidence ? `violations/${scheduleId}` : undefined)
   let evidenceObjectNames: string[] = []
-  let evidenceStorageProvider: 'MINIO' | 'LOCAL' = 'MINIO'
+  const evidenceStorageProvider = 'S3' as const
   try {
     evidenceObjectNames = await uploadViolationEvidenceFiles({
       attemptId,
@@ -74,25 +74,14 @@ export async function recordViolation(
       violationType: input.violationType,
       error: error instanceof Error ? error.message : String(error),
     })
-    if (minioConfig.requireEvidenceStorage) {
-      throw new ValidationError('Evidence storage is not available')
-    }
-    evidenceStorageProvider = 'LOCAL'
-    evidenceObjectNames = await saveViolationEvidenceFilesLocal({
-      attemptId,
-      violationType: input.violationType,
-      detectedAt,
-      files: evidenceFilesToStore,
-      storagePrefix,
-      violationId,
-    })
+    throw new AppError(503, 'Evidence storage is not available; please retry')
   }
 
   const evidences = evidenceObjectNames.map((objectName, index) => {
       const file = evidenceFilesToStore[index]
       return {
         evidenceType,
-        bucket: minioConfig.evidenceBucket,
+        bucket: s3Config.evidenceBucket,
         objectName,
         storagePath: objectName.split('/').slice(0, -1).join('/'),
         fileName: file?.originalname ?? objectName.split('/').pop() ?? 'evidence.jpg',

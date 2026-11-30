@@ -171,6 +171,12 @@ export async function getAiRecentUploadedFiles(subjectId: string) {
   return response.data.data
 }
 
+export async function deleteAiUploadedFile(subjectId: string, storagePath: string) {
+  await apiClient.delete('/teacher/ai-question-generation/uploaded-files', {
+    data: { subjectId, storagePath },
+  })
+}
+
 export async function getAiGenerationHistories() {
   const response = await apiClient.get<ApiResponse<
     import('../types/teacher-question-api.types').AiGenerationHistoryDto[]
