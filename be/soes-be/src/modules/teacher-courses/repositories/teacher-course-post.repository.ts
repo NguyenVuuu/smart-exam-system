@@ -18,7 +18,7 @@ export const findOwnedPost = (teacherId: string, courseId: string, postId: strin
 })
 export const createPost = (teacherId: string, courseId: string, data: PostBody, attachments: PostAttachmentInput[]) => prisma.post.create({
   data: {
-    ...data, courseOfferingId: courseId, createdById: teacherId,
+    title: data.title, content: data.content, status: data.status, courseOfferingId: courseId, createdById: teacherId,
     publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
     attachments: { create: attachments },
   }, include: postInclude,
@@ -26,8 +26,10 @@ export const createPost = (teacherId: string, courseId: string, data: PostBody, 
 export const updatePost = (id: string, data: PostBody, attachments: PostAttachmentInput[] = []) => prisma.post.update({
   where: { id },
   data: {
-    ...data, publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
-    ...(attachments.length && { attachments: { create: attachments } }),
+    title: data.title, content: data.content, status: data.status,
+    publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
+    attachments: { create: attachments,
+      ...(data.removedAttachmentIds?.length && { deleteMany: { id: { in: data.removedAttachmentIds } } }) },
   },
   include: postInclude,
 })
@@ -43,19 +45,6 @@ export const findAttachment = (teacherId: string, courseId: string, postId: stri
   prisma.postAttachment.findFirst({
     where: { id: attachmentId, postId, post: { courseOfferingId: courseId, courseOffering: { teacherId } } },
   })
-export const deleteAttachments = (postId: string, attachmentIds: string[]) => prisma.$transaction(async (tx) => {
-  const attachments = await tx.postAttachment.findMany({
-    where: { postId, id: { in: attachmentIds } },
-    select: { storagePath: true },
-  })
-  if (attachments.length) {
-    await tx.postAttachment.deleteMany({
-      where: { postId, id: { in: attachmentIds } },
-    })
-  }
-  return attachments
-})
-
 export const deletePost = (id: string) => prisma.$transaction(async (tx) => {
   const attachments = await tx.postAttachment.findMany({ where: { postId: id }, select: { storagePath: true } })
   await tx.postAttachment.deleteMany({ where: { postId: id } })

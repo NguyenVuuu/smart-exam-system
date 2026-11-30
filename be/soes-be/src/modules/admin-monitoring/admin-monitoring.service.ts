@@ -1,7 +1,7 @@
 import type { AttemptStatus, ExamScheduleStatus } from '@prisma/client'
 import prisma from '../../lib/prisma'
 import { computeScheduleStatus } from '../exam-schedules/mappers/exam-schedule.mapper'
-import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../lib/minio'
+import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../services/evidence-storage.service'
 import { logger } from '../../lib/logger'
 
 const SUBMITTED_STATUSES: AttemptStatus[] = ['SUBMITTED', 'AUTO_SUBMITTED', 'GRADING', 'GRADED', 'PUBLISHED']

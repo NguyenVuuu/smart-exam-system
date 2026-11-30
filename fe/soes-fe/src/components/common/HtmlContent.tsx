@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify'
+import { resolveStorageAssetUrls } from '../../utils/storage-assets'
 
 interface HtmlContentProps {
   content?: string | null
@@ -14,7 +15,7 @@ export default function HtmlContent({ content, className = '' }: HtmlContentProp
     return <div className={`whitespace-pre-wrap ${className}`}>{content}</div>
   }
 
-  const safeHtml = DOMPurify.sanitize(content, {
+  const safeHtml = DOMPurify.sanitize(resolveStorageAssetUrls(content), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['form', 'input', 'button', 'textarea', 'select', 'option'],
   })

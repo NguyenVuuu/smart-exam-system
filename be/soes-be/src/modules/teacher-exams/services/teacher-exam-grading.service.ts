@@ -1,7 +1,8 @@
+import { s3Config } from '../../../config/storage'
 import type { ScreenShareStatus, WebcamStatus } from '@prisma/client'
-import { ConflictError, NotFoundError, ValidationError } from '../../../errors/AppError'
-import { examConfig, minioConfig } from '../../../config'
-import { getLocalViolationEvidenceUrl, getViolationEvidenceObject, getViolationEvidenceUrl, saveViolationEvidenceFilesLocal, uploadViolationEvidenceFiles } from '../../../lib/minio'
+import { AppError, ConflictError, NotFoundError, ValidationError } from '../../../errors/AppError'
+import { examConfig } from '../../../config'
+import { getLocalViolationEvidenceUrl, getViolationEvidenceObject, getViolationEvidenceUrl, uploadViolationEvidenceFiles } from '../../../services/evidence-storage.service'
 import { logger } from '../../../lib/logger'
 import { toPagination } from '../../../utils/pagination'
 import { computeScheduleStatus } from '../../exam-schedules/mappers/exam-schedule.mapper'
@@ -175,7 +176,7 @@ export async function getViolationEvidence(teacherId: string, scheduleId: string
   if (evidence.storageProvider === 'LOCAL') {
     return { storageProvider: 'LOCAL' as const, objectName: evidence.objectName, contentType: evidence.contentType, fileName: evidence.fileName }
   }
-  return { storageProvider: 'MINIO' as const, stream: await getViolationEvidenceObject(evidence.objectName), contentType: evidence.contentType, fileName: evidence.fileName }
+  return { storageProvider: 'S3' as const, stream: await getViolationEvidenceObject(evidence.objectName), contentType: evidence.contentType, fileName: evidence.fileName }
 }
 
 export async function requestLiveCamera(teacherId: string, attemptId: string) {
@@ -255,7 +256,7 @@ export async function captureManualEvidence(
   })
 
   let evidenceObjectNames: string[] = []
-  let evidenceStorageProvider: 'MINIO' | 'LOCAL' = 'MINIO'
+  const evidenceStorageProvider = 'S3' as const
   try {
     evidenceObjectNames = await uploadViolationEvidenceFiles({
       attemptId,
@@ -271,18 +272,7 @@ export async function captureManualEvidence(
       violationType,
       error: error instanceof Error ? error.message : String(error),
     })
-    if (minioConfig.requireEvidenceStorage) {
-      throw new ValidationError('Evidence storage is not available')
-    }
-    evidenceStorageProvider = 'LOCAL'
-    evidenceObjectNames = await saveViolationEvidenceFilesLocal({
-      attemptId,
-      violationType,
-      detectedAt,
-      files: evidenceFiles,
-      storagePrefix: attempt.examSchedule.proctoringStoragePath,
-      violationId: violation.id,
-    })
+    throw new AppError(503, 'Evidence storage is not available; please retry')
   }
 
   await repo.addManualViolationEvidence({
@@ -292,7 +282,7 @@ export async function captureManualEvidence(
     evidences: evidenceObjectNames.map((objectName, index) => {
       const file = evidenceFiles[index]
       return {
-        bucket: minioConfig.evidenceBucket,
+        bucket: s3Config.evidenceBucket,
         objectName,
         storagePath: objectName.split('/').slice(0, -1).join('/'),
         fileName: file?.originalname ?? objectName.split('/').pop() ?? 'evidence.jpg',
@@ -305,9 +295,7 @@ export async function captureManualEvidence(
 
   const firstEvidence = evidenceObjectNames[0] ?? null
   const evidenceImageUrl = firstEvidence
-    ? evidenceStorageProvider === 'LOCAL'
-      ? getLocalViolationEvidenceUrl(firstEvidence)
-      : await getViolationEvidenceUrl(firstEvidence)
+    ? await getViolationEvidenceUrl(firstEvidence)
     : null
 
   const payload = {

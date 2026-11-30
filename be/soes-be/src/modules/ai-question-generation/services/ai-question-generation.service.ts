@@ -5,7 +5,7 @@ import {
   ValidationError,
 } from "../../../errors/AppError";
 import { logger } from "../../../lib/logger";
-import { supabaseBuckets } from "../../../lib/supabase";
+import { storageBuckets } from "../../../config/storage";
 import { downloadBufferFromBucket, listObjectNamesInPrefix } from "../../../services/storage.service";
 import * as repo from "../repositories/ai-question-generation.repository";
 import type { SourceDocument } from "./document-reader.service";
@@ -74,7 +74,7 @@ export async function listRecentUploadedFiles(teacherId: string, subjectId: stri
   const folder = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files`;
   const [rows, existingNames] = await Promise.all([
     repo.listRecentUploadHistories(teacherId, subjectId),
-    listObjectNamesInPrefix(supabaseBuckets.aiSourceFiles, folder),
+    listObjectNamesInPrefix(storageBuckets.aiSourceFiles, folder),
   ]);
   const expectedPrefix = `${folder}/`;
   const seen = new Set<string>();
@@ -187,7 +187,7 @@ async function courseMaterialDocuments(
           material.storagePath,
           material.checksum,
           () => downloadBufferFromBucket(
-            supabaseBuckets.courseMaterials,
+            storageBuckets.courseMaterials,
             material.storagePath,
           ),
         ),
@@ -223,7 +223,7 @@ async function uploadedDocuments(
         fileName: file.fileName,
         contentType: file.contentType,
         buffer: await downloadBufferFromBucket(
-          supabaseBuckets.aiSourceFiles,
+          storageBuckets.aiSourceFiles,
           file.storagePath,
         ),
       }),

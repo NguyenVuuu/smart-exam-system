@@ -206,7 +206,7 @@ export async function addManualViolationEvidence(input: {
     fileName: string
     contentType: string
     fileSize?: number
-    storageProvider: 'MINIO' | 'LOCAL'
+    storageProvider: 'MINIO' | 'LOCAL' | 'S3'
   }>
 }) {
   if (input.evidences.length === 0) return

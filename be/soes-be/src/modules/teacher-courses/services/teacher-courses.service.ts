@@ -5,7 +5,7 @@ import { toProctorAssignmentDto, toTeacherCourseDto } from '../mappers/teacher-c
 import { ConflictError, NotFoundError, ValidationError } from '../../../errors/AppError'
 import { toTeacherCourseDetailDto } from '../mappers/teacher-course.mapper'
 import { computeScheduleStatus } from '../../exam-schedules/mappers/exam-schedule.mapper'
-import { supabaseBuckets } from '../../../lib/supabase'
+import { storageBuckets } from '../../../config/storage'
 import { downloadBufferFromBucket, removeObjectsFromBucket, uploadBufferToBucket } from '../../../services/storage.service'
 import { toCourseMaterialDto } from '../mappers/teacher-course.mapper'
 
@@ -131,7 +131,7 @@ export async function uploadMaterials(
 
   const storedFiles = await Promise.all(
     files.map((file) => uploadBufferToBucket(
-      supabaseBuckets.courseMaterials,
+      storageBuckets.courseMaterials,
       file,
       `course-offerings/${courseOfferingId}/materials`,
     )),
@@ -146,7 +146,7 @@ export async function uploadMaterials(
       contentType: file.contentType,
       storagePath: file.storagePath,
       checksum: file.checksum,
-      storageProvider: 'SUPABASE',
+      storageProvider: 'S3',
       aiEnabled: false,
       courseOfferingId,
       uploaderId: teacherId,
@@ -155,7 +155,7 @@ export async function uploadMaterials(
     return materials.map(toCourseMaterialDto)
   } catch (error) {
     await removeObjectsFromBucket(
-      supabaseBuckets.courseMaterials,
+      storageBuckets.courseMaterials,
       storedFiles.map((f) => f.objectName),
     ).catch(() => undefined)
     throw error
@@ -170,22 +170,22 @@ async function requireCourseMaterial(teacherId: string, courseOfferingId: string
 
 export async function downloadMaterial(teacherId: string, courseOfferingId: string, materialId: string) {
   const material = await requireCourseMaterial(teacherId, courseOfferingId, materialId)
-  if (material.storageProvider !== 'SUPABASE') {
+  if (material.storageProvider !== 'S3') {
     throw new NotFoundError('The stored file is not available for this local material')
   }
 
   return {
     fileName: material.fileName,
     contentType: material.contentType,
-    buffer: await downloadBufferFromBucket(supabaseBuckets.courseMaterials, material.storagePath),
+    buffer: await downloadBufferFromBucket(storageBuckets.courseMaterials, material.storagePath),
   }
 }
 
 export async function removeMaterial(teacherId: string, courseOfferingId: string, materialId: string) {
   const material = await requireCourseMaterial(teacherId, courseOfferingId, materialId)
 
-  if (material.storageProvider === 'SUPABASE') {
-    await removeObjectsFromBucket(supabaseBuckets.courseMaterials, [material.storagePath])
+  if (material.storageProvider === 'S3') {
+    await removeObjectsFromBucket(storageBuckets.courseMaterials, [material.storagePath])
   }
   await repo.deleteCourseMaterial(material.id)
 

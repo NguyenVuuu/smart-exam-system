@@ -17,6 +17,7 @@ import contentDefaultCss from 'tinymce/skins/content/default/content.min.css?raw
 import { useMemo } from 'react'
 import { formatPlainTextToHtml } from '../../../utils/formatHtml.utils'
 import type { Editor as TinyMCEEditor } from 'tinymce'
+import { resolveStorageAssetUrls } from '../../../../../utils/storage-assets'
 
 interface RichTextEditorProps {
   value: string
@@ -35,7 +36,7 @@ export default function RichTextEditor({
   height = 280,
   onInit,
 }: RichTextEditorProps) {
-  const normalizedValue = useMemo(() => formatPlainTextToHtml(value), [value])
+  const normalizedValue = useMemo(() => formatPlainTextToHtml(resolveStorageAssetUrls(value)), [value])
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white focus-within:border-blue-500">

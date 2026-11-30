@@ -31,7 +31,7 @@ export const listAvailableMaterials = (teacherId: string, subjectId: string) =>
   prisma.material.findMany({
     where: {
       aiEnabled: true,
-      storageProvider: "SUPABASE",
+      storageProvider: "S3",
       courseOffering: { teacherId, subjectId },
     },
     select: {
@@ -64,7 +64,7 @@ export const findSelectedMaterials = (
     where: {
       id: { in: materialIds },
       aiEnabled: true,
-      storageProvider: "SUPABASE",
+      storageProvider: "S3",
       courseOffering: { teacherId, subjectId },
     },
     select: {

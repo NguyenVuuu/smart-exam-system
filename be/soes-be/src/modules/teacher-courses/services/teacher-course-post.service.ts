@@ -1,5 +1,5 @@
 import { NotFoundError } from '../../../errors/AppError'
-import { supabaseBuckets } from '../../../lib/supabase'
+import { storageBuckets } from '../../../config/storage'
 import { downloadBufferFromBucket, removeObjectsFromBucket, uploadBufferToBucket } from '../../../services/storage.service'
 import { toPostDto } from '../mappers/teacher-course.mapper'
 import * as repo from '../repositories/teacher-course-post.repository'
@@ -7,7 +7,7 @@ import type { PostBody } from '../validators/teacher-course-post.validator'
 
 const attachmentData = async (courseId: string, files: Express.Multer.File[]) => {
   const prefix = `course-offerings/${courseId}/post-attachments`
-  const uploaded = await Promise.all(files.map((file) => uploadBufferToBucket(supabaseBuckets.courseMaterials, file, prefix)))
+  const uploaded = await Promise.all(files.map((file) => uploadBufferToBucket(storageBuckets.courseMaterials, file, prefix)))
 
   return uploaded.map((file) => ({
     fileName: file.originalName,
@@ -34,14 +34,13 @@ export async function create(teacherId: string, courseId: string, data: PostBody
 }
 
 export async function update(teacherId: string, courseId: string, postId: string, data: PostBody, files: Express.Multer.File[]) {
-  await requirePost(teacherId, courseId, postId)
-  if (data.removedAttachmentIds?.length) {
-    const removed = await repo.deleteAttachments(postId, data.removedAttachmentIds)
-    if (removed.length) {
-      await removeObjectsFromBucket(supabaseBuckets.courseMaterials, removed.map(({ storagePath }) => storagePath)).catch(() => undefined)
-    }
-  }
-  return toPostDto(await repo.updatePost(postId, data, await attachmentData(courseId, files)))
+  const post = await requirePost(teacherId, courseId, postId)
+  const ids = new Set(data.removedAttachmentIds ?? [])
+  const removed = post.attachments.filter(file => ids.has(file.id))
+  if (removed.length !== ids.size) throw new NotFoundError('Attachment not found in this post')
+  const uploaded = await attachmentData(courseId, files)
+  await removeObjectsFromBucket(storageBuckets.courseMaterials, removed.map(({ storagePath }) => storagePath))
+  return toPostDto(await repo.updatePost(postId, data, uploaded))
 }
 
 export async function setPinned(teacherId: string, courseId: string, postId: string, isPinned: boolean) {
@@ -55,9 +54,9 @@ export async function setStatus(teacherId: string, courseId: string, postId: str
 }
 
 export async function remove(teacherId: string, courseId: string, postId: string) {
-  await requirePost(teacherId, courseId, postId)
-  const attachments = await repo.deletePost(postId)
-  await removeObjectsFromBucket(supabaseBuckets.courseMaterials, attachments.map(({ storagePath }) => storagePath))
+  const post = await requirePost(teacherId, courseId, postId)
+  await removeObjectsFromBucket(storageBuckets.courseMaterials, post.attachments.map(({ storagePath }) => storagePath))
+  await repo.deletePost(postId)
   return { removed: true }
 }
 
@@ -67,6 +66,6 @@ export async function download(teacherId: string, courseId: string, postId: stri
 
   return {
     ...attachment,
-    buffer: await downloadBufferFromBucket(supabaseBuckets.courseMaterials, attachment.storagePath),
+    buffer: await downloadBufferFromBucket(storageBuckets.courseMaterials, attachment.storagePath),
   }
 }

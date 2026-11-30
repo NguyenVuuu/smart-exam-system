@@ -98,40 +98,6 @@ export const judge0Config = {
   },
 } as const
 
-export const minioConfig = {
-  get endPoint(): string {
-    return process.env.MINIO_ENDPOINT ?? 'localhost'
-  },
-
-  get port(): number {
-    return parseInt(process.env.MINIO_PORT ?? '9000', 10)
-  },
-
-  get useSSL(): boolean {
-    return process.env.MINIO_USE_SSL === 'true'
-  },
-
-  get accessKey(): string {
-    return process.env.MINIO_ACCESS_KEY ?? 'soes_minio_admin'
-  },
-
-  get secretKey(): string {
-    return process.env.MINIO_SECRET_KEY ?? 'soes_minio_password'
-  },
-
-  get evidenceBucket(): string {
-    return process.env.MINIO_EVIDENCE_BUCKET ?? 'soes-evidence'
-  },
-
-  get evidenceUrlExpirySeconds(): number {
-    return parseInt(process.env.MINIO_EVIDENCE_URL_EXPIRY_SECONDS ?? '300', 10)
-  },
-
-  get requireEvidenceStorage(): boolean {
-    return process.env.MINIO_REQUIRE_EVIDENCE_STORAGE === 'true' || appConfig.nodeEnv === 'production'
-  },
-} as const
-
 function boundedInteger(value: string | undefined, fallback: number, min: number, max: number): number {
   const parsed = Number.parseInt(value ?? '', 10)
   return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback

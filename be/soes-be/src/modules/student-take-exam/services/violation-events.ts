@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../../lib/minio'
+import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../../services/evidence-storage.service'
 import { emitProctoringEvent } from '../../proctoring/proctoring-realtime.events'
 
 function firstEvidenceUrl(scheduleId: string, violationId: string, evidences: Array<{ id?: string; objectName: string; storageProvider?: string }>) {
