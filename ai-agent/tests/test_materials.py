@@ -4,7 +4,7 @@ from io import BytesIO
 import pytest
 from docx import Document
 
-from soes_agent.contracts import PracticeDraftRequest, StudentRequest, StudyMaterial
+from soes_agent.contracts import MAX_STUDY_MATERIAL_BYTES, PracticeDraftRequest, StudentRequest, StudyMaterial
 from soes_agent.materials import extract_material, select_material_excerpt, source_location
 from soes_agent.practice import generate_practice
 from soes_agent.workflows import run_student
@@ -21,6 +21,24 @@ def test_reads_plain_text_and_rejects_empty_material():
     assert extract_material(material("INNER JOIN kết hợp các hàng khớp.")) == "INNER JOIN kết hợp các hàng khớp."
     with pytest.raises(ValueError, match="no readable text"):
         extract_material(material("  "))
+
+
+@pytest.mark.parametrize("size", [3_221_484, MAX_STUDY_MATERIAL_BYTES])
+def test_study_material_accepts_files_above_old_limit_and_at_new_limit(monkeypatch, size):
+    monkeypatch.setattr("soes_agent.materials.extract_source_bytes", lambda raw, mime: str(len(raw)))
+    source = material("placeholder")
+    source.contentBase64 = base64.b64encode(b"x" * size).decode()
+    validated = StudyMaterial.model_validate(source.model_dump())
+    assert extract_material(validated) == str(size)
+
+
+def test_study_material_rejects_decoded_bytes_above_limit():
+    source = material("placeholder")
+    # Same base64 length as the limit: the decoded-byte check must still reject it.
+    source.contentBase64 = base64.b64encode(b"x" * (MAX_STUDY_MATERIAL_BYTES + 1)).decode()
+    validated = StudyMaterial.model_validate(source.model_dump())
+    with pytest.raises(ValueError, match="Material cannot be read"):
+        extract_material(validated)
 
 
 def test_citation_location_uses_real_page_and_section_markers():

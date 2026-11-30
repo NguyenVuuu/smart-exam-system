@@ -2,6 +2,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+MAX_STUDY_MATERIAL_BYTES = 10 * 1024 * 1024
+MAX_STUDY_MATERIAL_BASE64 = 4 * ((MAX_STUDY_MATERIAL_BYTES + 2) // 3)
 
 class TopicMetric(BaseModel):
     topicId: str = Field(min_length=1, max_length=100)
@@ -42,7 +44,7 @@ class StudyMaterial(BaseModel):
         "application/pdf", "text/plain",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ]
-    contentBase64: str = Field(min_length=1, max_length=4_200_000)
+    contentBase64: str = Field(min_length=1, max_length=MAX_STUDY_MATERIAL_BASE64)
 
 
 class ModelSelection(BaseModel):

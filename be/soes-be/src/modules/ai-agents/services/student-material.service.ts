@@ -10,7 +10,7 @@ const supportedTypes: Record<string, string> = {
   '.txt': 'text/plain',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 }
-const maxBytes = 3 * 1024 * 1024
+const maxBytes = 10 * 1024 * 1024
 
 export async function getStudentMaterials(studentId: string) {
   const rows = await listStudentMaterials(studentId)
