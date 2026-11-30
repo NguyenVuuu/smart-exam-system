@@ -62,8 +62,13 @@ function QuestionTopicModalContent({ question, onClose, onSaved, onDraftSaved }:
     setSuggesting(true)
     setError('')
     try {
-      setSuggestion(await suggestQuestionTopic({ subjectId: question.subjectId,
-        title: question.title, content: question.content, explanation: question.explanation || undefined }))
+      const result = await suggestQuestionTopic({ subjectId: question.subjectId,
+        title: question.title, content: question.content, explanation: question.explanation || undefined })
+      setSuggestion(result)
+      if (result.proposed && !code.trim() && !name.trim()) {
+        setCode(result.proposed.code)
+        setName(result.proposed.name)
+      }
     } catch (cause) {
       setError(getApiErrorMessage(cause, 'Không thể gợi ý chủ đề.'))
     } finally {
