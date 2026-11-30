@@ -91,7 +91,7 @@ async function phoneEvidence(result, frame, capturedAt) {
 
   const boxes = []
   for (const item of candidates) {
-    if (item.confidence < PhoneScan.minConfidence && !item.detection.confirmed) continue
+    if (item.confidence < 0.45 && !item.detection.confirmed) continue
     const box = item.detection.boundingBox
     const overlaps = boxes.some((existing) => {
       const left = Math.max(box.originX, existing.originX)

@@ -57,7 +57,8 @@ const PhoneScan = (() => {
     for (let row = 0; row < 2; row++) {
       result = await run(detector, nextTimestamp(), PhoneFrames.tileRow(frame, row))
       collected.push(...result.detections)
-      if (candidates(result, STRONG_CONFIDENCE).length) return result
+      const tileStrong = candidates(result, STRONG_CONFIDENCE)[0]
+      if (tileStrong) return withOtherStrong(tileStrong, collected)
     }
 
     const remaining = candidates({ detections: collected }, CANDIDATE_CONFIDENCE)
