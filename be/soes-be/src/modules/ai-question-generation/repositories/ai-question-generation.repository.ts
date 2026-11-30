@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../../../lib/prisma";
+import { AI_SOURCE_RETENTION_MS } from '../../../config/storage';
 import { encryptField, encryptNullable } from "../../../lib/encryption";
 import { sealExamOption } from "../../../lib/exam-option-secret";
 import type { GeneratedQuestion } from "../schemas/generated-question.schema";
@@ -47,15 +48,13 @@ export const listAvailableMaterials = (teacherId: string, subjectId: string) =>
     orderBy: { createdAt: "desc" },
   });
 
-const RECENT_UPLOAD_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-
 export const listRecentUploadHistories = (teacherId: string, subjectId: string) =>
   prisma.aIGenerationHistory.findMany({
     where: {
       teacherId,
       subjectId,
       sourceType: "UPLOAD_FILE",
-      createdAt: { gte: new Date(Date.now() - RECENT_UPLOAD_WINDOW_MS) },
+      createdAt: { gte: new Date(Date.now() - AI_SOURCE_RETENTION_MS) },
     },
     select: { sourceFiles: true },
     orderBy: { createdAt: "desc" },

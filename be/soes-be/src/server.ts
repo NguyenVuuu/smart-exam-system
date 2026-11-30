@@ -16,6 +16,7 @@ import redis from './lib/redis'
 import { startAttemptGradingJobs, stopAttemptGradingJobs } from './jobs/attempt-grading.jobs'
 import { assertGradingStorageReady } from './modules/student-take-exam/repositories/grading-job.repository'
 import { readiness } from './middlewares/readiness'
+import { startAiSourceRetentionJobs, stopAiSourceRetentionJobs } from './jobs/ai-source-retention.jobs'
 
 const PORT = process.env.PORT ?? 3000
 const httpServer = createServer(app)
@@ -35,7 +36,7 @@ async function shutdown() {
   const drained = new Promise<void>(resolve => httpServer.close(() => resolve()))
   let completed = false
   try {
-    await Promise.all([stopExamAttemptJobs(), stopExamAnchorJobs(), stopFaceReviewImageJobs(), stopAttemptGradingJobs()])
+    await Promise.all([stopExamAttemptJobs(), stopExamAnchorJobs(), stopFaceReviewImageJobs(), stopAttemptGradingJobs(), stopAiSourceRetentionJobs()])
     await stopProctoringRealtime()
     await drained
     await prisma.$disconnect()
@@ -74,6 +75,7 @@ async function startServer(): Promise<void> {
     startExamAttemptJobs()
     startAttemptGradingJobs()
     startExamAnchorJobs()
+    startAiSourceRetentionJobs()
     if (process.env.FACE_VERIFICATION_ENABLED === 'true') startFaceReviewImageJobs()
     logger.info(`Server running on port ${PORT}`, { port: PORT, env: process.env.NODE_ENV })
   })

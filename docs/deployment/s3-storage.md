@@ -78,3 +78,15 @@ Không có benchmark tải hoặc số liệu chứng minh giảm latency toàn 
 Giữ backup và manifest ngoài Git. Có thể dùng metadata-before để hoàn tác từng record có điều kiện sau khi đối chiếu provider/key hiện tại; không restore toàn DB lên dữ liệu đang thay đổi. Giữ enum S3 khi rollback code để tránh ảnh hưởng record đã ghi mới. Trước khi dùng reader cũ, phải copy ngược/đối soát file phát sinh sau chuyển; checkout code cũ đơn thuần không đủ.
 
 Chưa đặt lifecycle tự động xóa evidence vì chưa có chính sách retention/phúc khảo. Sau khi khôi phục 12 tài liệu và 24 attachment còn thiếu, đối soát lại trước khi quyết định ngừng giữ nguồn/backup cũ.
+
+## Hạn lưu file upload riêng cho AI
+
+File dưới `ai-source-files/teachers/<teacher>/subjects/<subject>/ai-source-files/<file>` được lưu 30 ngày, tính theo LastModified của object trên S3. Dùng lại file để sinh câu hỏi không gia hạn tuổi file. Với file chuyển kho, mốc này là ngày copy vào S3.
+
+Backend dọn khi khởi động và mỗi giờ; file hết hạn được xóa vĩnh viễn mọi version/delete marker bằng lớp xóa S3 chung. Danh sách gần đây cũng kiểm tra tuổi object để không hiển thị lại file cũ chỉ vì có lịch sử sinh câu hỏi mới. Không thêm thông báo trên giao diện.
+
+Các lượt sinh dùng nguồn upload giữ lease theo file trên Redis trong toàn bộ quá trình xử lý; cho phép nhiều lượt đọc đồng thời. Tác vụ dọn chỉ nhận lease xóa nếu không còn lượt đọc còn hạn. File đang dùng được bỏ qua đến lượt dọn tiếp theo. Lease có TTL và được gia hạn mỗi phút, tránh giữ file vĩnh viễn khi process chết. Redis lỗi thì không xóa; lỗi S3 được ghi log và thử lại ở lượt sau.
+
+Không xóa AIGenerationHistory, tên nguồn lịch sử, câu hỏi đã chấp nhận, tài liệu lớp học, ảnh câu hỏi hoặc evidence. File tạm đã upload nhưng chưa từng sinh câu hỏi vẫn nằm trong phạm vi dọn. Không thêm bảng hoặc migration. Backend cần khởi động lại để bật job mới.
+
+Kiểm chứng: backend build đạt; 10 test retention/storage đạt. Kiểm tra Lua với Redis thật và S3 giả lập xác nhận hai lượt đọc đồng thời đều được bảo vệ, chỉ xóa sau khi cả hai kết thúc. Chạy dọn với S3 thật ngày 2026-11-30 trả về `deleted=0, skipped=0` vì chưa có file nguồn quá hạn. Muốn rollback chính sách, gỡ lời gọi start/stop job và wrapper retention rồi build/deploy; file đã xóa vĩnh viễn không thể khôi phục từ versioning.
