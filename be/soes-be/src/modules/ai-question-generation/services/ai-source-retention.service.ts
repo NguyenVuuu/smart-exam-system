@@ -83,19 +83,35 @@ export async function purgeExpiredAiSources(now = new Date()) {
   for await (const object of listS3Objects(s3Config.filesBucket, 'ai-source-files/teachers/')) {
     const key = object.Key!
     if (!sourceKey.test(key) || !object.LastModified || object.LastModified.getTime() > cutoff) continue
-    const keys = leaseKeys(key)
-    const token = randomUUID()
-    const acquired = await redis.eval(acquireDeletion, 2, ...keys, Date.now(), token, LEASE_MS)
-    if (acquired !== 1) { skipped++; continue }
-    try {
-      const current = await headS3Object(s3Config.filesBucket, key)
-      if (current?.LastModified && current.LastModified.getTime() <= cutoff) {
-        await deleteS3Objects(s3Config.filesBucket, [key])
-        deleted++
-      }
-    } finally {
-      await redis.eval(releaseDeletion, 1, keys[1]!, token)
-    }
+    const result = await removeSource(key, cutoff)
+    if (result === 'DELETED') deleted++
+    if (result === 'BUSY') skipped++
   }
   return { deleted, skipped }
+}
+
+export async function deleteAiSourceFile(path: string) {
+  const key = fileObjectKey(storageBuckets.aiSourceFiles, path)
+  if (!sourceKey.test(key)) throw new AppError(400, 'Invalid AI source path')
+  if (await removeSource(key) === 'BUSY') {
+    throw new AppError(409, 'File đang được AI xử lý. Vui lòng xóa sau khi hoàn tất.')
+  }
+  return { removed: true }
+}
+
+async function removeSource(key: string, cutoff?: number) {
+  const keys = leaseKeys(key)
+  const token = randomUUID()
+  const acquired = await redis.eval(acquireDeletion, 2, ...keys, Date.now(), token, LEASE_MS)
+  if (acquired !== 1) return 'BUSY'
+  try {
+    if (cutoff !== undefined) {
+      const current = await headS3Object(s3Config.filesBucket, key)
+      if (!current?.LastModified || current.LastModified.getTime() > cutoff) return 'SKIPPED'
+    }
+    await deleteS3Objects(s3Config.filesBucket, [key])
+    return 'DELETED'
+  } finally {
+    await redis.eval(releaseDeletion, 1, keys[1]!, token)
+  }
 }

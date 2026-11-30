@@ -66,6 +66,7 @@ test('retention uses upload age, excludes other folders, protects active readers
   assert.deepEqual([...await service.listRecentAiSourceObjectNames(prefix.slice('ai-source-files/'.length, -1))], ['fresh.pdf'])
   await service.withAiSourceFiles([`${prefix}fresh.pdf`.slice('ai-source-files/'.length)], async () => {
     entries.set(`${prefix}fresh.pdf`, old)
+    await assert.rejects(service.deleteAiSourceFile(`${prefix}fresh.pdf`.slice('ai-source-files/'.length)), /đang được AI xử lý/)
     assert.deepEqual(await service.purgeExpiredAiSources(now), { deleted: 1, skipped: 1 })
     assert.equal(entries.has(`${prefix}fresh.pdf`), true)
     throw new Error('AI generation failed')
@@ -85,4 +86,8 @@ test('retention uses upload age, excludes other folders, protects active readers
   assert.equal(readers.size, 0)
   assert.equal(entries.has('course-materials/teachers/teacher/source.pdf'), true)
   assert.equal(entries.has('ai-source-files/teachers/teacher/other-file.pdf'), true)
+  await assert.rejects(service.deleteAiSourceFile('teachers/teacher/other-file.pdf'), /Invalid AI source path/)
+  entries.set(source, now)
+  assert.deepEqual(await service.deleteAiSourceFile(source.slice('ai-source-files/'.length)), { removed: true })
+  assert.equal(entries.has(source), false)
 })

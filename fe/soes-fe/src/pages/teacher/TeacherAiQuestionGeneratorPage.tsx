@@ -383,6 +383,10 @@ export default function TeacherAiQuestionGeneratorPage() {
               recentFilesLoading={recentFilesLoading}
               selectedRecentPaths={selectedRecentPaths}
               onToggleRecentFile={toggleRecentFile}
+              onRemoveRecentFile={(path) => {
+                setRecentUploadedFiles(current => current.filter(file => file.storagePath !== path))
+                setSelectedRecentPaths(current => current.filter(item => item !== path))
+              }}
               uploadedFiles={uploadedFiles}
               onAddFiles={(files) => setUploadedFiles(files)}
               onRemoveUploadedFile={removeUploadedFile}

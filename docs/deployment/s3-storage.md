@@ -90,3 +90,11 @@ Các lượt sinh dùng nguồn upload giữ lease theo file trên Redis trong t
 Không xóa AIGenerationHistory, tên nguồn lịch sử, câu hỏi đã chấp nhận, tài liệu lớp học, ảnh câu hỏi hoặc evidence. File tạm đã upload nhưng chưa từng sinh câu hỏi vẫn nằm trong phạm vi dọn. Không thêm bảng hoặc migration. Backend cần khởi động lại để bật job mới.
 
 Kiểm chứng: backend build đạt; 10 test retention/storage đạt. Kiểm tra Lua với Redis thật và S3 giả lập xác nhận hai lượt đọc đồng thời đều được bảo vệ, chỉ xóa sau khi cả hai kết thúc. Chạy dọn với S3 thật ngày 2026-11-30 trả về `deleted=0, skipped=0` vì chưa có file nguồn quá hạn. Muốn rollback chính sách, gỡ lời gọi start/stop job và wrapper retention rồi build/deploy; file đã xóa vĩnh viễn không thể khôi phục từ versioning.
+
+### Xóa thủ công
+
+Nút thùng rác ở mỗi file trong “File đã tải lên gần đây” có hộp xác nhận xóa vĩnh viễn. Có ở trang sinh câu hỏi và modal sinh câu hỏi trong đề thi. Chỉ bỏ file/lựa chọn khỏi state sau khi API xóa thành công; lỗi giữ nguyên file để người dùng thử lại.
+
+`DELETE /api/teacher/ai-question-generation/uploaded-files` nhận `{ subjectId, storagePath }`, yêu cầu xác thực giảng viên, quyền với môn học và prefix chính xác của giảng viên/môn đó. Dùng cùng lease xóa và cơ chế xóa mọi version S3 của job retention. File đang dùng trả 409, không xóa lịch sử/câu hỏi. Xóa file đã mất có tính idempotent.
+
+Kiểm chứng bổ sung: build backend/frontend đạt; 5 test retention/version deletion và browser test xác nhận Hủy, lỗi 409, xóa thành công và dọn lựa chọn đạt. Lint các file giao diện mới/sửa khác đạt; `AIPdfGeneratorModal.tsx` còn lỗi `react-hooks/set-state-in-effect` tại effect tải tài liệu, đã xác nhận tồn tại trên HEAD trước thay đổi nút xóa. Không sửa effect ngoài phạm vi tác vụ này.

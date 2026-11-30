@@ -479,10 +479,16 @@ export default function AIPdfGeneratorModal({
                         onClear={() => setSourceFiles([])}
                       />
                       <AiRecentUploadedFiles
+                        subjectId={subjectId}
                         files={recentUploadedFiles}
                         loading={recentFilesLoading}
                         selectedPaths={selectedRecentPaths}
                         onToggle={toggleRecentFile}
+                        onRemoved={(path) => {
+                          setRecentUploadedFiles(current => current.filter(file => file.storagePath !== path))
+                          setSelectedRecentPaths(current => current.filter(item => item !== path))
+                        }}
+                        disabled={isGenerating}
                       />
                     </>
                   )}

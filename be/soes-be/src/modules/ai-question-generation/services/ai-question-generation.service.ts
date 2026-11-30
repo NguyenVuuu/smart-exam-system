@@ -19,7 +19,7 @@ import { getStoredAiSettings } from "../../admin-system-settings/services/ai-set
 import { assertQuestionCountWithinLimit } from "./ai-question-generation.rules";
 import { assertApprovedQuestionTopics } from "./approved-question-topics";
 import type { ReportGenerationProgress } from './generation-progress';
-import { listRecentAiSourceObjectNames, withAiSourceFiles } from './ai-source-retention.service';
+import { deleteAiSourceFile, listRecentAiSourceObjectNames, withAiSourceFiles } from './ai-source-retention.service';
 import type {
   GenerateQuestionsBody,
   SaveGeneratedQuestionsBody,
@@ -116,6 +116,15 @@ export async function listRecentUploadedFiles(teacherId: string, subjectId: stri
     }
   }
   return files;
+}
+
+export async function removeUploadedFile(teacherId: string, subjectId: string, storagePath: string) {
+  await requireSubject(teacherId, subjectId);
+  const prefix = `teachers/${teacherId}/subjects/${subjectId}/ai-source-files/`;
+  if (!storagePath.startsWith(prefix)) {
+    throw new ForbiddenError('AI source file path is not owned by the current teacher');
+  }
+  return deleteAiSourceFile(storagePath);
 }
 
 export async function listHistories(teacherId: string) {

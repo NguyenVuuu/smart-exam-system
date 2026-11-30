@@ -74,6 +74,7 @@ interface AiGeneratorConfigPanelProps {
   recentFilesLoading: boolean
   selectedRecentPaths: string[]
   onToggleRecentFile: (storagePath: string, checked: boolean) => void
+  onRemoveRecentFile: (storagePath: string) => void
   aiMode: AiMode
   onAiModeChange: (mode: AiMode) => void
   targetQuestionType: TargetQuestionType
@@ -107,6 +108,7 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
   recentFilesLoading,
   selectedRecentPaths,
   onToggleRecentFile,
+  onRemoveRecentFile,
   aiMode,
   onAiModeChange,
   targetQuestionType,
@@ -238,10 +240,13 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             onClear={onClearUploadedFiles}
           />
           <AiRecentUploadedFiles
+            subjectId={selectedSubjectId}
             files={recentUploadedFiles}
             loading={recentFilesLoading}
             selectedPaths={selectedRecentPaths}
             onToggle={onToggleRecentFile}
+            onRemoved={onRemoveRecentFile}
+            disabled={isGenerating}
           />
         </div>
       )}
