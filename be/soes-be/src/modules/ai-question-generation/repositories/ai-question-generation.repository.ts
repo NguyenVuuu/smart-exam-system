@@ -47,9 +47,16 @@ export const listAvailableMaterials = (teacherId: string, subjectId: string) =>
     orderBy: { createdAt: "desc" },
   });
 
+const RECENT_UPLOAD_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
 export const listRecentUploadHistories = (teacherId: string, subjectId: string) =>
   prisma.aIGenerationHistory.findMany({
-    where: { teacherId, subjectId, sourceType: "UPLOAD_FILE" },
+    where: {
+      teacherId,
+      subjectId,
+      sourceType: "UPLOAD_FILE",
+      createdAt: { gte: new Date(Date.now() - RECENT_UPLOAD_WINDOW_MS) },
+    },
     select: { sourceFiles: true },
     orderBy: { createdAt: "desc" },
     take: 20,
