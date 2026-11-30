@@ -91,7 +91,7 @@ async function phoneEvidence(result, frame, capturedAt) {
 
   const boxes = []
   for (const item of candidates) {
-    if (item.confidence < 0.45 && !item.detection.confirmed) continue
+    if (item.confidence < PhoneScan.minConfidence && !item.detection.confirmed) continue
     const box = item.detection.boundingBox
     const overlaps = boxes.some((existing) => {
       const left = Math.max(box.originX, existing.originX)
@@ -142,7 +142,7 @@ self.onmessage = async ({ data }) => {
         catch { faceDelegate = 'CPU'; face = await createFaceTask('CPU') }
       }
       if (mode === 'phone') {
-        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261130v23', './phone-frames.js?v=20261130v23', './phone-scan.js?v=20261130v23')
+        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261201v24', './phone-frames.js?v=20261201v24', './phone-scan.js?v=20261201v24')
         phone = await PhoneYolo.create()
         phoneDelegate = phone.delegate
       }

@@ -3,8 +3,8 @@ const PhoneYolo = (() => {
   const SIZE = 640
   const MIN_SCORE = 0.25
   const MODEL = {
-    file: 'yolo11n-devices.onnx?v=844dc4aba5b0',
-    name: 'yolo11n-devices', version: '844dc4aba5b0', classIndex: 67,
+    file: 'yolo11n-devices.onnx?v=a77b52e9435c',
+    name: 'yolo11n-devices', version: 'a77b52e9435c', classIndex: 67,
   }
   let canvas = null
 

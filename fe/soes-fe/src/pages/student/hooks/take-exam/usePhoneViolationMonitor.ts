@@ -57,7 +57,7 @@ export function usePhoneViolationMonitor(input: {
       })
     let persistence = storageReady
     let worker: Worker
-    try { worker = new Worker('/mediapipe/vision-worker.js?v=20261130v23', { name: 'exam-phone' }) }
+    try { worker = new Worker('/mediapipe/vision-worker.js?v=20261201v24', { name: 'exam-phone' }) }
     catch {
       queueMicrotask(() => {
         if (!cancelled) setError('Không khởi động được nhận diện điện thoại; camera và nhận diện khuôn mặt vẫn hoạt động.')
