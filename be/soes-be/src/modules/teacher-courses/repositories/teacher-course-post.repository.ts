@@ -11,10 +11,11 @@ export const postInclude = {
 }
 
 export const findOwnedCourse = (teacherId: string, courseId: string) => prisma.courseOffering.findFirst({
-  where: { id: courseId, teacherId }, select: { id: true },
+  where: { id: courseId, teacherId }, select: { id: true, code: true },
 })
 export const findOwnedPost = (teacherId: string, courseId: string, postId: string) => prisma.post.findFirst({
-  where: { id: postId, courseOfferingId: courseId, createdById: teacherId }, include: postInclude,
+  where: { id: postId, courseOfferingId: courseId, createdById: teacherId },
+  include: { ...postInclude, courseOffering: { select: { code: true } } },
 })
 export const createPost = (teacherId: string, courseId: string, data: PostBody, attachments: PostAttachmentInput[]) => prisma.post.create({
   data: {

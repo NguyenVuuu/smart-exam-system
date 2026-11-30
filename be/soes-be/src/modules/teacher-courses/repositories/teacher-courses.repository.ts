@@ -257,7 +257,7 @@ export async function getCourseGradebook(
 export function findTeacherCourseScope(teacherId: string, courseOfferingId: string) {
   return prisma.courseOffering.findFirst({
     where: { id: courseOfferingId, teacherId },
-    select: { id: true, subjectId: true },
+    select: { id: true, code: true, subjectId: true },
   })
 }
 

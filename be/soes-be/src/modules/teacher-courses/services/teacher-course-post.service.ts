@@ -5,8 +5,8 @@ import { toPostDto } from '../mappers/teacher-course.mapper'
 import * as repo from '../repositories/teacher-course-post.repository'
 import type { PostBody } from '../validators/teacher-course-post.validator'
 
-const attachmentData = async (courseId: string, files: Express.Multer.File[]) => {
-  const prefix = `course-offerings/${courseId}/post-attachments`
+const attachmentData = async (courseCode: string, files: Express.Multer.File[]) => {
+  const prefix = `course-offerings/${encodeURIComponent(courseCode)}/post-attachments`
   const uploaded = await Promise.all(files.map((file) => uploadBufferToBucket(storageBuckets.courseMaterials, file, prefix)))
 
   return uploaded.map((file) => ({
@@ -19,7 +19,9 @@ const attachmentData = async (courseId: string, files: Express.Multer.File[]) =>
 }
 
 const requireCourse = async (teacherId: string, courseId: string) => {
-  if (!await repo.findOwnedCourse(teacherId, courseId)) throw new NotFoundError('Course offering not found')
+  const course = await repo.findOwnedCourse(teacherId, courseId)
+  if (!course) throw new NotFoundError('Course offering not found')
+  return course
 }
 
 const requirePost = async (teacherId: string, courseId: string, postId: string) => {
@@ -29,8 +31,8 @@ const requirePost = async (teacherId: string, courseId: string, postId: string) 
 }
 
 export async function create(teacherId: string, courseId: string, data: PostBody, files: Express.Multer.File[]) {
-  await requireCourse(teacherId, courseId)
-  return toPostDto(await repo.createPost(teacherId, courseId, data, await attachmentData(courseId, files)))
+  const course = await requireCourse(teacherId, courseId)
+  return toPostDto(await repo.createPost(teacherId, courseId, data, await attachmentData(course.code, files)))
 }
 
 export async function update(teacherId: string, courseId: string, postId: string, data: PostBody, files: Express.Multer.File[]) {
@@ -38,7 +40,7 @@ export async function update(teacherId: string, courseId: string, postId: string
   const ids = new Set(data.removedAttachmentIds ?? [])
   const removed = post.attachments.filter(file => ids.has(file.id))
   if (removed.length !== ids.size) throw new NotFoundError('Attachment not found in this post')
-  const uploaded = await attachmentData(courseId, files)
+  const uploaded = await attachmentData(post.courseOffering.code, files)
   await removeObjectsFromBucket(storageBuckets.courseMaterials, removed.map(({ storagePath }) => storagePath))
   return toPostDto(await repo.updatePost(postId, data, uploaded))
 }

@@ -28,6 +28,8 @@ Hai bucket giữ Block Public Access, ACL disabled, SSE-S3 và versioning. IAM p
 
 File evidence cũ giữ object key khi chuyển kho. Tên object mới có UUID để tránh trùng; tên hiển thị và tên tải xuống giữ tên file gốc, kể cả tiếng Việt. Object có Content-Type, Content-Disposition và checksum SHA-256.
 
+Upload tài liệu lớp và attachment mới dùng `course-offerings/<mã lớp học phần>/...` (mã được encode thành một path segment). Folder/file cũ theo ID được giữ nguyên; đọc/xóa dùng storagePath đã lưu, không suy ngược từ mã lớp hiện tại. Đổi mã lớp sau này chỉ ảnh hưởng vị trí upload mới.
+
 Tài liệu, attachments và evidence tiếp tục qua API kiểm tra quyền hiện có. URL S3 ký sẵn có hạn 300 giây; URL object ẩn danh bị chặn. Trong AWS Console, dùng thao tác **Open** với tài khoản đủ quyền; đường Object URL thông thường không cấp quyền truy cập.
 
 Chỉ ảnh PNG/JPEG/WebP/GIF thuộc question-images và system-assets được phục vụ qua `/api/storage/assets/...` để giữ hành vi hiển thị ảnh công khai trước đây. Endpoint này không phục vụ tài liệu, SVG hoặc evidence. Web/mobile đổi URL ảnh Supabase cũ sang `/api/storage/legacy-assets/...`, nhưng backend chỉ đọc S3; không sửa snapshot đề thi đã ký/mã hóa/neo blockchain.

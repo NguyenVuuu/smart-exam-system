@@ -10,7 +10,7 @@ test('attachment and post removal fail before database changes when S3 deletion 
   let storageUnavailable = true
   const events: string[] = []
   const fixtures = [{
-    findOwnedPost: async () => ({ id: 'post', attachments: [{ id: 'attachment', storagePath: 'course/post-attachments/file.pdf' }] }),
+    findOwnedPost: async () => ({ id: 'post', courseOffering: { code: 'JAVA101-HK1' }, attachments: [{ id: 'attachment', storagePath: 'course/post-attachments/file.pdf' }] }),
     deletePost: async () => { events.push('db-delete') },
     updatePost: async () => { events.push('db-update'); return { id: 'post' } },
   }, {

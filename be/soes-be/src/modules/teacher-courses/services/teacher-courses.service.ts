@@ -133,7 +133,7 @@ export async function uploadMaterials(
     files.map((file) => uploadBufferToBucket(
       storageBuckets.courseMaterials,
       file,
-      `course-offerings/${courseOfferingId}/materials`,
+      `course-offerings/${encodeURIComponent(course.code)}/materials`,
     )),
   )
 
