@@ -1,5 +1,5 @@
 import React from 'react'
-import { HardDrive, Loader2, Sparkles, Upload, FileText } from 'lucide-react'
+import { Loader2, Sparkles, Upload, FileText } from 'lucide-react'
 import AppSelect from '../../../../components/common/AppSelect'
 import FileSelectionList from '../FileSelectionList'
 import { AiRecentUploadedFiles } from './AiRecentUploadedFiles'
@@ -231,10 +231,6 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             />
             <Upload size={22} className="mx-auto text-blue-600" />
             <p className="mt-2 text-xs font-bold text-gray-900">Chọn một hoặc nhiều file PDF, DOCX, TXT, PNG, JPG</p>
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-gray-400">
-              <HardDrive size={13} />
-              File sẽ lưu Supabase, checksum tính ở backend khi upload.
-            </p>
           </label>
           <FileSelectionList
             files={uploadedFiles}
