@@ -21,6 +21,9 @@ export function buildGenerationPrompt(input: GenerateQuestionsBody, subjectName:
     extraction
       ? 'Bóc tách các câu trong tài liệu đúng phạm vi yêu cầu. Giữ nguyên ý nghĩa, số liệu, đáp án và độ khó thực tế; không sáng tác câu mới để đủ số lượng.'
       : `Sinh ĐÚNG ${input.questionCount} câu mới, khác nhau hoàn toàn về nội dung/ý tưởng, dựa trên kiến thức của tài liệu.`,
+    extraction && input.targetQuestionType !== 'MULTIPLE_CHOICE'
+      ? 'BÓC TÁCH BÀI LẬP TRÌNH: Nếu đề có bài tập lập trình (kể cả đề .INP/.OUT hoặc Pascal/Python), giữ nguyên yêu cầu thuật toán, ràng buộc và ví dụ gốc nhưng quy đổi đầu vào/đầu ra về chuẩn stdin/stdout; nếu ngôn ngữ không thuộc JAVA/C/CPP thì chọn CPP. Lấy các ví dụ trong đề làm test công khai (isHidden = false) và bổ sung 2-3 test ẩn (isHidden = true) kiểm thử trường hợp biên với expectedOutput chính xác.'
+      : '',
     typeInstructions[input.targetQuestionType],
     languageDirective,
     extraction || input.difficulty === 'AUTO'

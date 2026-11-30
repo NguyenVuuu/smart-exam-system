@@ -307,13 +307,24 @@ export const AiGeneratorConfigPanel: React.FC<AiGeneratorConfigPanelProps> = ({
             </div>
           </>
         ) : (
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-gray-700">Cách lấy số câu</label>
-            <input
-              disabled
-              value="Tự nhận diện theo đề"
-              className="h-11 w-full rounded-xl border border-gray-200 bg-gray-100 px-3 text-sm font-semibold text-gray-600"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-700">Dạng câu hỏi cần tách</label>
+              <AppSelect
+                value={targetQuestionType}
+                onChange={(value) => onTargetQuestionTypeChange(value as TargetQuestionType)}
+                buttonClassName="bg-white shadow-2xs"
+                options={questionTypeFilterOptions}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-700">Cách lấy số câu</label>
+              <input
+                disabled
+                value="Tự nhận diện theo đề"
+                className="h-11 w-full rounded-xl border border-gray-200 bg-gray-100 px-3 text-sm font-semibold text-gray-600"
+              />
+            </div>
           </div>
         )}
       </div>

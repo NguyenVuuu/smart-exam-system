@@ -189,7 +189,7 @@ export default function TeacherAiQuestionGeneratorPage() {
         prompt: promptInput.trim(),
         questionCount: aiMode === 'GENERATE_FROM_MATERIAL' ? questionCount : undefined,
         difficulty: aiMode === 'GENERATE_FROM_MATERIAL' ? desiredDifficulty : 'AUTO',
-        targetQuestionType: aiMode === 'GENERATE_FROM_MATERIAL' ? targetQuestionType : 'ALL',
+        targetQuestionType,
       })
       const generatedQuestions: AIDraftQuestion[] = result.questions.map(question => ({
         ...mapGeneratedQuestion(question), generationId: result.historyId,
