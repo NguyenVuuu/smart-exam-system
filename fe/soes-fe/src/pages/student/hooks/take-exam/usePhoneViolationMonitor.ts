@@ -57,7 +57,7 @@ export function usePhoneViolationMonitor(input: {
       })
     let persistence = storageReady
     let worker: Worker
-    try { worker = new Worker('/mediapipe/vision-worker.js?v=20261201v25', { name: 'exam-phone' }) }
+    try { worker = new Worker('/mediapipe/vision-worker.js?v=20261202v29', { name: 'exam-phone' }) }
     catch {
       queueMicrotask(() => {
         if (!cancelled) setError('Không khởi động được nhận diện điện thoại; camera và nhận diện khuôn mặt vẫn hoạt động.')
@@ -69,7 +69,7 @@ export function usePhoneViolationMonitor(input: {
     let debug = false
     try { debug = localStorage.getItem('soes:vision-debug') === '1' } catch { /* Storage may be unavailable. */ }
 
-    const schedule = (delay = 50) => {
+    const schedule = (delay = 0) => {
       if (!cancelled) timer = window.setTimeout(() => { void tick() }, delay)
     }
 
@@ -183,7 +183,7 @@ export function usePhoneViolationMonitor(input: {
     const tick = async () => {
       if (cancelled || !ready || busy) return
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.currentTime === lastVideoTime) {
-        schedule()
+        schedule(16)
         return
       }
       busy = true

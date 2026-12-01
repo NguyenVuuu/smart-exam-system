@@ -9,6 +9,10 @@ let fileset = null
 let busy = false
 let intervalMs = 150
 let phoneEpisodeActive = false
+let lastPhoneSeenAt = -Infinity
+let lastPhoneReportedAt = -Infinity
+const PHONE_EPISODE_END_MS = 1500
+const PHONE_REPORT_COOLDOWN_MS = 3000
 let initialized = false
 let debug = false
 let mode = null
@@ -68,31 +72,38 @@ async function captureEvidenceFrame(frame, capturedAt, phoneBoxes = null) {
   return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 })
 }
 
-async function phoneEvidence(result, frame, capturedAt) {
+async function phoneEvidence(result, frame, capturedAt, timestamp = capturedAt) {
   const candidates = result.detections.flatMap((item) => {
     const category = item.categories[0]
     return item.boundingBox && category ? [{ detection: item, confidence: category.score }] : []
   }).sort((a, b) => b.confidence - a.confidence)
   const best = candidates[0]
-  const detection = best?.confidence >= PhoneScan.minConfidence || best?.detection.confirmed ? best.detection : null
+  const detection = best?.confidence >= PhoneScan.minConfidence ? best.detection : null
+  const inCooldown = timestamp - lastPhoneReportedAt < PHONE_REPORT_COOLDOWN_MS
   phoneDiagnostics = {
     confidence: best?.confidence ?? null, threshold: PhoneScan.minConfidence,
     positiveMs: 0,
-    cooldownRemainingMs: 0,
-    state: !detection ? (best ? 'below-threshold' : 'not-detected') : phoneEpisodeActive ? 'same-appearance' : 'first-frame',
+    cooldownRemainingMs: Math.max(0, Math.round(PHONE_REPORT_COOLDOWN_MS - (timestamp - lastPhoneReportedAt))),
+    state: !detection ? (best ? 'below-threshold' : 'not-detected')
+      : phoneEpisodeActive ? 'same-appearance' : inCooldown ? 'cooldown' : 'first-frame',
   }
   if (!detection) {
-    // A complete phone scan without a match ends the current appearance.
-    // The next appearance can be reported immediately, even within 10 seconds.
-    phoneEpisodeActive = false
+    if (phoneEpisodeActive && timestamp - lastPhoneSeenAt >= PHONE_EPISODE_END_MS) {
+      phoneEpisodeActive = false
+    }
     return null
   }
-  if (phoneEpisodeActive) return null
+  lastPhoneSeenAt = timestamp
+  if (phoneEpisodeActive || inCooldown) {
+    phoneEpisodeActive = true
+    return null
+  }
 
-  const boxes = []
-  for (const item of candidates) {
-    if (item.confidence < PhoneScan.minConfidence && !item.detection.confirmed) continue
+  const boxes = [detection.boundingBox]
+  for (const item of candidates.slice(1)) {
+    if (item.confidence < 0.78) continue
     const box = item.detection.boundingBox
+    if (box.width < 18 || box.height < 18) continue
     const overlaps = boxes.some((existing) => {
       const left = Math.max(box.originX, existing.originX)
       const top = Math.max(box.originY, existing.originY)
@@ -101,11 +112,15 @@ async function phoneEvidence(result, frame, capturedAt) {
       const intersection = Math.max(0, right - left) * Math.max(0, bottom - top)
       return intersection / Math.max(1, box.width * box.height + existing.width * existing.height - intersection) >= 0.35
     })
-    if (!overlaps) boxes.push(box)
+    if (!overlaps) {
+      boxes.push(box)
+      if (boxes.length >= 5) break
+    }
   }
 
   const blob = await captureEvidenceFrame(frame, capturedAt, boxes)
   phoneEpisodeActive = true
+  lastPhoneReportedAt = timestamp
   const category = detection.categories[0]
   const { originX, originY, width, height } = detection.boundingBox
   return {
@@ -122,6 +137,7 @@ async function phoneEvidence(result, frame, capturedAt) {
 self.onmessage = async ({ data }) => {
   if (data.type === 'phone-upload-failed') {
     phoneEpisodeActive = false
+    lastPhoneReportedAt = -Infinity
     return
   }
   if (data.type === 'init') {
@@ -142,7 +158,7 @@ self.onmessage = async ({ data }) => {
         catch { faceDelegate = 'CPU'; face = await createFaceTask('CPU') }
       }
       if (mode === 'phone') {
-        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261201v25', './phone-frames.js?v=20261201v25', './phone-scan.js?v=20261201v25')
+        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261202v29', './phone-frames.js?v=20261202v29', './phone-scan.js?v=20261202v29')
         phone = await PhoneYolo.create()
         phoneDelegate = phone.delegate
       }
@@ -185,7 +201,7 @@ self.onmessage = async ({ data }) => {
         lastFaceEvidenceAt = data.timestamp
       }
     }
-    const evidence = kind === 'phone' ? await phoneEvidence(result, data.frame, data.capturedAt) : null
+    const evidence = kind === 'phone' ? await phoneEvidence(result, data.frame, data.capturedAt, data.timestamp) : null
     const duration = performance.now() - started
     intervalMs = Math.round(Math.min(150, Math.max(80, intervalMs * 0.75 + duration * 0.25)))
     self.postMessage({
