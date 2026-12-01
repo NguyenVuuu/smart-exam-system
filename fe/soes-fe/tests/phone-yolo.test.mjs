@@ -110,3 +110,19 @@ test('NMS suppresses overlapping boxes on one phone while keeping a second disti
   assert.ok(result.detections[0].boundingBox.originX > 400)
   assert.ok(result.detections[1].boundingBox.originX < 200)
 })
+
+test('detectionsFrom caps distinct devices at 5', () => {
+  const context = vm.createContext({ OffscreenCanvas: class {}, ort: {}, URL, self: { location: { href: 'http://localhost/mediapipe/vision-worker.js' } } })
+  vm.runInContext(`${source}\nthis.decode = PhoneYolo.detectionsFrom`, context)
+  const count = 7
+  const values = new Float32Array(84 * count)
+  for (let i = 0; i < count; i++) {
+    values[i] = 45 + i * 85
+    values[count + i] = 300
+    values[2 * count + i] = 50
+    values[3 * count + i] = 100
+    values[(4 + 67) * count + i] = 0.95 - i * 0.02
+  }
+  const result = context.decode({ data: values, dims: [1, 84, count] })
+  assert.equal(result.detections.length, 5)
+})

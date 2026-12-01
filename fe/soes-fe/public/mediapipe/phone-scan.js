@@ -1,7 +1,9 @@
 const PhoneScan = (() => {
-  const MIN_CONFIDENCE = 0.6
-  const CANDIDATE_CONFIDENCE = 0.3
+  const MIN_CONFIDENCE = 0.78
+  const EDGE_CANDIDATE_CONFIDENCE = 0.72
   const STRONG_CONFIDENCE = 0.82
+  const MAX_DEVICES = 5
+  let scanIndex = 0
 
   async function run(detector, timestamp, crop) {
     return PhoneFrames.toOriginal(await detector.detectForVideo(crop.image, timestamp), crop)
@@ -12,9 +14,11 @@ const PhoneScan = (() => {
       .sort((a, b) => PhoneFrames.confidence(b) - PhoneFrames.confidence(a))
   }
 
-  async function confirmed(detector, frame, candidate, nextTimestamp) {
-    if (await PhoneFrames.confirm(detector, frame, candidate, nextTimestamp())) return true
-    return PhoneFrames.confirmDark(detector, frame, candidate, nextTimestamp())
+  async function confirmedScore(detector, frame, candidate, nextTimestamp) {
+    const zoomScore = await PhoneFrames.confirm(detector, frame, candidate, nextTimestamp(), MIN_CONFIDENCE)
+    if (zoomScore) return Math.max(PhoneFrames.confidence(candidate), zoomScore)
+    const darkScore = await PhoneFrames.confirmDark(detector, frame, candidate, nextTimestamp(), MIN_CONFIDENCE)
+    return darkScore ? Math.max(PhoneFrames.confidence(candidate), darkScore) : 0
   }
 
   function overlapsAny(box, list) {
@@ -30,15 +34,24 @@ const PhoneScan = (() => {
     })
   }
 
-  function withOtherStrong(primary, pool) {
-    const kept = [{ ...primary, confirmed: true }]
+  function withOtherStrong(primary, pool, scoreOverride = 0) {
+    const score = Math.max(PhoneFrames.confidence(primary), scoreOverride)
+    const updated = score > PhoneFrames.confidence(primary)
+      ? { ...primary, confirmed: true, categories: [{ ...primary.categories[0], score }, ...primary.categories.slice(1)] }
+      : { ...primary, confirmed: true }
+    const kept = [updated]
     for (const item of candidates({ detections: pool }, MIN_CONFIDENCE)) {
-      if (!overlapsAny(item.boundingBox, kept)) kept.push(item)
+      if (!overlapsAny(item.boundingBox, kept)) {
+        kept.push(item)
+        if (kept.length >= MAX_DEVICES) break
+      }
     }
     return { detections: kept }
   }
 
   async function full(detector, frame, timestamp) {
+    const mosaicInterval = detector?.delegate === 'WebGPU' ? 2 : 6
+    const runMosaic = scanIndex++ % mosaicInterval === 0
     let result = await run(detector, timestamp, PhoneFrames.full(frame))
     const strong = candidates(result, STRONG_CONFIDENCE)[0]
     if (strong) return result
@@ -49,24 +62,23 @@ const PhoneScan = (() => {
     const checked = new Set()
     for (const candidate of candidates(result, MIN_CONFIDENCE)) {
       checked.add(candidate)
-      if (await confirmed(detector, frame, candidate, nextTimestamp)) {
-        return withOtherStrong(candidate, collected)
-      }
+      const score = await confirmedScore(detector, frame, candidate, nextTimestamp)
+      if (score >= MIN_CONFIDENCE) return withOtherStrong(candidate, collected, score)
     }
+    if (!runMosaic) return { detections: [] }
 
     for (let row = 0; row < 2; row++) {
       result = await run(detector, nextTimestamp(), PhoneFrames.tileRow(frame, row))
       collected.push(...result.detections)
-      const tileStrong = candidates(result, 0.92)[0]
+      const tileStrong = candidates(result, 0.93)[0]
       if (tileStrong) return withOtherStrong(tileStrong, collected)
     }
 
-    const remaining = candidates({ detections: collected }, CANDIDATE_CONFIDENCE)
-      .filter((item) => !checked.has(item)).slice(0, 2)
+    const remaining = candidates({ detections: collected }, EDGE_CANDIDATE_CONFIDENCE)
+      .filter((item) => !checked.has(item)).slice(0, 1)
     for (const candidate of remaining) {
-      if (await confirmed(detector, frame, candidate, nextTimestamp)) {
-        return withOtherStrong(candidate, collected)
-      }
+      const score = await confirmedScore(detector, frame, candidate, nextTimestamp)
+      if (score >= MIN_CONFIDENCE) return withOtherStrong(candidate, collected, score)
     }
     return { detections: [] }
   }
