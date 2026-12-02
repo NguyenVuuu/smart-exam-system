@@ -3,6 +3,7 @@ import type * as monaco from 'monaco-editor'
 import type { TakeExamLanguage } from '../../../types/take-exam.types'
 import { PROGRAMMING_LIBRARY, type LibraryFunction } from './programming-library'
 import { getProgrammingTypeCandidates } from './programming-types'
+import { getProgrammingSnippetCandidates } from './programming-snippets'
 
 export const MONACO_LANGUAGE_IDS: Record<TakeExamLanguage, string> = {
   C: 'c',
@@ -87,7 +88,16 @@ export function registerProgrammingCompletions(monacoApi: Monaco): () => void {
           additionalTextEdits: requiredImportEdit(monacoApi, model, language, candidate),
           range,
         }))
-        return { suggestions: [...librarySuggestions, ...typeSuggestions] }
+        const snippetSuggestions: monaco.languages.CompletionItem[] = getProgrammingSnippetCandidates(language, beforeWord).map((candidate) => ({
+          label: candidate.name,
+          kind: monacoApi.languages.CompletionItemKind.Snippet,
+          detail: candidate.detail,
+          documentation: candidate.documentation,
+          insertText: candidate.snippet,
+          insertTextRules: monacoApi.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          range,
+        }))
+        return { suggestions: [...snippetSuggestions, ...librarySuggestions, ...typeSuggestions] }
       },
     }),
   )
