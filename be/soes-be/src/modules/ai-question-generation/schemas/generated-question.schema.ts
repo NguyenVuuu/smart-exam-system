@@ -154,6 +154,8 @@ export const generatedQuestionsJsonSchema = {
           },
           options: {
             type: "array",
+            description:
+              "Mảng phương án trả lời. SINGLE_CHOICE: đúng 4 phương án; MULTIPLE_CHOICE: 4-5 phương án; TRUE_FALSE: BẮT BUỘC đúng 2 phương án là 'Đúng' và 'Sai' (tuyệt đối không thêm phương án thứ 3); PROGRAMMING: mảng rỗng [].",
             items: {
               type: "object",
               required: ["content", "isCorrect"],

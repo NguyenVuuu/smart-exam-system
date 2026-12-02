@@ -11,6 +11,7 @@ export function buildCorrectionPrompt(originalPrompt: string, review?: Generatio
     `Câu đã đạt (không được lặp lại): ${JSON.stringify(review.slots.filter(Boolean).map(item => item!.title))}`,
     `Câu cần sửa (null là câu còn thiếu): ${JSON.stringify(review.rejected)}`,
     `Lỗi cần sửa: ${reviewError(review)}`,
+    'Lưu ý nếu có câu TRUE_FALSE lỗi: BẮT BUỘC viết dạng mệnh đề khẳng định (không dấu ?) và chỉ có ĐÚNG 2 phương án là "Đúng" và "Sai" với đúng 1 đáp án đúng.',
     `Yêu cầu ban đầu, trừ số lượng: ${originalPrompt}`,
     `Kết quả lượt sửa chỉ có ${count} câu trong questions, không thêm trường hay văn bản ngoài JSON.`,
   ].join('\n')

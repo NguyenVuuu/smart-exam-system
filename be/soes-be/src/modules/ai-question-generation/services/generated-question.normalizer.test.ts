@@ -132,5 +132,81 @@ describe('generated-question.normalizer', () => {
       const parsed = generatedQuestionSchema.safeParse(q)
       assert.equal(parsed.success, true)
     })
+
+    it('normalizes TRUE_FALSE with extra filler options or prefixed labels into exactly Đúng and Sai', () => {
+      const payload = {
+        questions: [
+          {
+            title: 'Trong Java, một lớp chỉ có thể kế thừa trực tiếp từ một lớp cha duy nhất.',
+            content: 'Trong Java, một lớp chỉ có thể kế thừa trực tiếp từ một lớp cha duy nhất.',
+            type: 'TRUE_FALSE',
+            difficulty: 'EASY',
+            difficultyReason: 'Nhận biết quy tắc đơn kế thừa trong Java.',
+            explanation: 'Java chỉ hỗ trợ đơn kế thừa giữa các lớp.',
+            options: [
+              { content: 'A. Đúng.', isCorrect: true },
+              { content: 'B. Sai.', isCorrect: false },
+              { content: 'C. Không xác định', isCorrect: false },
+              { content: 'D. Cả hai đều sai', isCorrect: false },
+            ],
+          },
+        ],
+      }
+
+      const normalized = normalizeObjectiveFields(payload) as typeof payload
+      const q = normalized.questions[0]
+      assert.deepEqual(q.options, [
+        { content: 'Đúng', isCorrect: true },
+        { content: 'Sai', isCorrect: false },
+      ])
+      assert.equal(generatedQuestionSchema.safeParse(q).success, true)
+    })
+
+    it('synthesizes the missing opposite option when TRUE_FALSE returns only one valid option', () => {
+      const payload = {
+        questions: [
+          {
+            title: 'Ngăn xếp (Stack) hoạt động theo nguyên tắc FIFO.',
+            content: 'Ngăn xếp (Stack) hoạt động theo nguyên tắc FIFO.',
+            type: 'TRUE_FALSE',
+            difficulty: 'EASY',
+            difficultyReason: 'Nhận biết đặc trưng cấu trúc dữ liệu Stack.',
+            explanation: 'Stack hoạt động theo nguyên tắc LIFO.',
+            options: [{ content: 'False.', isCorrect: true }],
+          },
+        ],
+      }
+
+      const normalized = normalizeObjectiveFields(payload) as typeof payload
+      const q = normalized.questions[0]
+      assert.deepEqual(q.options, [
+        { content: 'Đúng', isCorrect: false },
+        { content: 'Sai', isCorrect: true },
+      ])
+      assert.equal(generatedQuestionSchema.safeParse(q).success, true)
+    })
+
+    it('leaves malformed TRUE_FALSE untouched when the marked correct option is not Đúng/Sai', () => {
+      const payload = {
+        questions: [
+          {
+            title: 'Phát biểu kiểm thử.',
+            content: 'Phát biểu kiểm thử.',
+            type: 'TRUE_FALSE',
+            difficulty: 'EASY',
+            difficultyReason: 'Kiểm tra nhận diện lỗi.',
+            explanation: 'Giải thích.',
+            options: [
+              { content: 'Đúng', isCorrect: false },
+              { content: 'Sai', isCorrect: false },
+              { content: 'Không rõ', isCorrect: true },
+            ],
+          },
+        ],
+      }
+
+      const normalized = normalizeObjectiveFields(payload) as typeof payload
+      assert.equal(generatedQuestionSchema.safeParse(normalized.questions[0]).success, false)
+    })
   })
 })
