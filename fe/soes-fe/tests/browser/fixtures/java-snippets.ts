@@ -12,3 +12,7 @@ const editor = monaco.editor.create(document.getElementById('editor')!, {
 editor.setPosition({ lineNumber: 2, column: 5 })
 editor.focus()
 editor.onDidChangeModelContent(() => { document.getElementById('source')!.textContent = editor.getValue() })
+
+;(window as Window & { triggerSuggest: () => void }).triggerSuggest = () => {
+  editor.trigger('test', 'editor.action.triggerSuggest', {})
+}
