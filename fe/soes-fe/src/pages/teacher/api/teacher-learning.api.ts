@@ -37,6 +37,9 @@ export interface TeacherLearningAnswer {
 }
 
 export interface ProgrammingReview {
+  detectedRequirements?: Array<{ text: string; source: 'TITLE' | 'DESCRIPTION'; sourceQuote: string; ambiguous: boolean }>
+  requirementExtractionUncertain?: boolean
+  requirementAssessments?: Array<{ requirementIndex: number; status: 'COMPLIANT' | 'NEEDS_REVIEW' | 'UNCERTAIN'; reasoning: string; evidence?: string | null }>
   summary: string
   approach?: string | null
   approachEvidence?: string | null
@@ -50,6 +53,24 @@ export interface ProgrammingReview {
 }
 
 interface ApiResponse<T> { data: T }
+
+export interface SavedProgrammingReview {
+  status: string; requirements: string[]; review: ProgrammingReview | null
+  reviewedAt: string | null; decision: 'CONFIRMED' | 'DISMISSED' | null; note: string | null
+  viewedAt: string | null
+}
+export async function markProgrammingReviewViewed(attemptId: string, examQuestionId: string, reviewedAt: string) {
+  const { data } = await apiClient.post<ApiResponse<SavedProgrammingReview>>('/teacher/learning/programming-review/viewed', { attemptId, examQuestionId, reviewedAt })
+  return data.data
+}
+export async function getProgrammingReview(attemptId: string, examQuestionId: string) {
+  const { data } = await apiClient.get<ApiResponse<SavedProgrammingReview>>('/teacher/learning/programming-review', { params: { attemptId, examQuestionId } })
+  return data.data
+}
+export async function decideProgrammingReview(attemptId: string, examQuestionId: string, decision: 'CONFIRMED' | 'DISMISSED', note: string) {
+  const { data } = await apiClient.post<ApiResponse<SavedProgrammingReview>>('/teacher/learning/programming-review/decision', { attemptId, examQuestionId, decision, note })
+  return data.data
+}
 
 export async function getTeacherLearningInsights(scheduleId: string): Promise<TeacherLearningInsights> {
   const { data } = await apiClient.get<ApiResponse<TeacherLearningInsights>>(`/teacher/learning/schedules/${scheduleId}/insights`)
@@ -77,7 +98,7 @@ export async function getTeacherLearningConversation(scheduleId: string, id: str
 
 export async function reviewProgrammingSubmission(attemptId: string, examQuestionId: string): Promise<ProgrammingReview> {
   const { data } = await apiClient.post<ApiResponse<ProgrammingReview>>(
-    '/teacher/learning/programming-review', { attemptId, examQuestionId }, { timeout: 65000 },
+    '/teacher/learning/programming-review', { attemptId, examQuestionId }, { timeout: 130000 },
   )
   return data.data
 }

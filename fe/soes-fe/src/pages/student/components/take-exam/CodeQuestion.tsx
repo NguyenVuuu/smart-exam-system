@@ -7,6 +7,7 @@ import type {
 import type { RunCodeResponse } from '../../api/student-take-exam.api'
 import CodeRunResult from './code-editor/CodeRunResult'
 import { getProgrammingSource } from './code-editor/programming-starters'
+import { loopRequirementLabel } from '../../../../constants/programmingRequirements'
 
 const ProgrammingCodeEditor = lazy(() => import('./code-editor/ProgrammingCodeEditor'))
 const EDITOR_FALLBACK_HEIGHT = 'clamp(420px, 58vh, 620px)'
@@ -43,6 +44,11 @@ export default function CodeQuestion({
 
   return (
     <div className="space-y-3">
+      {(question.solutionRequirements || question.loopRequirement) && <section className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+        <h3 className="font-semibold">Yêu cầu cách giải</h3>
+        {question.loopRequirement && <p className="mt-1">{loopRequirementLabel(question.loopRequirement)}</p>}
+        {question.solutionRequirements && <p className="mt-1 whitespace-pre-wrap">{question.solutionRequirements}</p>}
+      </section>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={editorId} className="flex items-center gap-2 text-xs font-semibold text-slate-700">

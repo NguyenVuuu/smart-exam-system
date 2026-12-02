@@ -16,6 +16,7 @@ import { ReasonModal } from './SubmissionReasonModal'
 import { BulkReasonsModal } from './BulkSubmissionReasonsModal'
 import { submissionColumns } from './submissionColumns'
 import type { AdjustmentType, ChangedItem, BulkModal } from './score-adjustment-options'
+import type { ProgrammingEvidenceSelection } from '../../types/programming-evidence.types'
 
 export function ExamSubmissionsTab({
   submissions,
@@ -54,7 +55,7 @@ export function ExamSubmissionsTab({
   onViewSubmission: (submission: ExamSubmission) => void;
   onViewViolations: (submission: ExamSubmission) => void;
   violationsByStudentId?: Record<string, Array<{ id: string; evidenceImageUrl: string }>>;
-  onFinalizeOne: (submission: ExamSubmission, score: number, reason?: string, adjustmentType?: string, evidenceUrls?: string[], violationIds?: string[]) => Promise<void>;
+  onFinalizeOne: (submission: ExamSubmission, score: number, reason?: string, adjustmentType?: string, evidenceUrls?: string[], violationIds?: string[], programmingEvidence?: ProgrammingEvidenceSelection[]) => Promise<void>;
   onPrepareFinalize: (scoreOverrides: Record<string, string>, excludedStudentIds?: string[]) => Promise<Array<{
     attemptId: string;
     studentCode: string;
@@ -63,9 +64,11 @@ export function ExamSubmissionsTab({
     score: number;
     isChanged: boolean;
     violationBlocked: boolean;
+    aiReviewBlocked: boolean;
+    submission: ExamSubmission;
   }>>;
   onFinalizeAll: (
-    items: Array<{ attemptId: string; score: number; reason?: string }>,
+    items: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[]; programmingEvidence?: ProgrammingEvidenceSelection[] }>,
     excludedStudentIds?: string[],
   ) => Promise<number>;
   pendingFinalizeCount: number;
@@ -171,6 +174,11 @@ export function ExamSubmissionsTab({
   const isMakeupTarget = (submission: ExamSubmission) => makeupIsBlocking && makeupTargetIds.has(submission.studentId);
 
   const handleFinalizeOne = async (submission: ExamSubmission) => {
+    if (submission.aiRequirementReview?.unviewed) {
+      toast.warning('Vui lòng mở xem từng cảnh báo AI trước khi chốt điểm.');
+      onViewSubmission(submission);
+      return;
+    }
     if (isMakeupTarget(submission)) {
       toast.info("Sinh viên này được phép thi ca dự phòng; chỉ chốt điểm ở ca dự phòng.");
       return;
@@ -199,11 +207,11 @@ export function ExamSubmissionsTab({
     }
   };
 
-  const handleConfirmWithReason = async (reason: string, adjustmentType: AdjustmentType, evidenceUrls: string[], violationIds: string[]) => {
+  const handleConfirmWithReason = async (reason: string, adjustmentType: AdjustmentType, evidenceUrls: string[], violationIds: string[], programmingEvidence: ProgrammingEvidenceSelection[]) => {
     if (!reasonModal) return;
     setSaving(true);
     try {
-      await onFinalizeOne(reasonModal.submission, reasonModal.score, reason, adjustmentType, evidenceUrls, violationIds);
+      await onFinalizeOne(reasonModal.submission, reasonModal.score, reason, adjustmentType, evidenceUrls, violationIds, programmingEvidence);
       toast.success("Đã chốt điểm.");
       setReasonModal(null);
     } catch (error) {
@@ -219,6 +227,11 @@ export function ExamSubmissionsTab({
     try {
       // Lấy toàn bộ ca (không phân trang), áp dụng điểm user đã sửa trên UI
       const allItems = await onPrepareFinalize(scores);
+      const aiBlocked = allItems.filter((item) => item.aiReviewBlocked);
+      if (aiBlocked.length) {
+        toast.warning(`Còn ${aiBlocked.length} bài có cảnh báo AI chưa được mở xem. Vui lòng xem trước khi chốt cả ca.`);
+        return;
+      }
 
       const blocked = allItems.filter((i) => i.violationBlocked);
       if (blocked.length > 0) {
@@ -234,13 +247,7 @@ export function ExamSubmissionsTab({
       const changedItems: ChangedItem[] = allItems
         .filter((i) => i.isChanged)
         .map((i) => ({
-          submission: {
-            attemptId: i.attemptId,
-            studentCode: i.studentCode,
-            studentName: i.studentName,
-            autoScore: i.autoScore,
-            scoreAdjustments: [],
-          } as unknown as ExamSubmission,
+          submission: i.submission,
           score: i.score,
           reason: "",
           adjustmentType: 'OTHER' as AdjustmentType,
@@ -268,7 +275,7 @@ export function ExamSubmissionsTab({
     try {
       // Build override map: chỉ truyền những bài user đã sửa điểm (từ scores state)
       // + lý do cho những bài thay đổi. Hook sẽ tự dùng autoScore cho phần còn lại.
-      const overrides: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[] }> = [];
+      const overrides: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[]; programmingEvidence?: ProgrammingEvidenceSelection[] }> = [];
       // Thêm điểm đã sửa từ UI (tất cả trang)
       for (const [attemptId, raw] of Object.entries(scores)) {
         if (raw !== "" && Number.isFinite(Number(raw))) {
@@ -279,12 +286,12 @@ export function ExamSubmissionsTab({
       const reasonMap = new Map((reasonItems ?? []).map((i) => [i.submission.attemptId, i]));
       const mergedOverrides = overrides.map((item) => {
         const ri = reasonMap.get(item.attemptId)
-        return { ...item, reason: ri?.reason, adjustmentType: ri?.adjustmentType, evidenceUrls: ri?.evidenceUrls, violationIds: ri?.violationIds }
+        return { ...item, reason: ri?.reason, adjustmentType: ri?.adjustmentType, evidenceUrls: ri?.evidenceUrls, violationIds: ri?.violationIds, programmingEvidence: ri?.programmingEvidence }
       });
       // Thêm những bài có reason nhưng chưa có trong overrides (điểm chưa sửa trực tiếp)
       for (const item of reasonItems ?? []) {
         if (!overrides.some((o) => o.attemptId === item.submission.attemptId)) {
-          mergedOverrides.push({ attemptId: item.submission.attemptId, score: item.score, reason: item.reason, adjustmentType: item.adjustmentType, evidenceUrls: item.evidenceUrls, violationIds: item.violationIds });
+          mergedOverrides.push({ attemptId: item.submission.attemptId, score: item.score, reason: item.reason, adjustmentType: item.adjustmentType, evidenceUrls: item.evidenceUrls, violationIds: item.violationIds, programmingEvidence: item.programmingEvidence });
         }
       }
 
@@ -447,7 +454,7 @@ export function ExamSubmissionsTab({
           score={reasonModal.score}
           saving={saving}
           violationEvidences={violationsByStudentId[reasonModal.submission.studentId] ?? []}
-          onConfirm={(r, t, e, v) => void handleConfirmWithReason(r, t, e, v)}
+          onConfirm={(r, t, e, v, p) => void handleConfirmWithReason(r, t, e, v, p)}
           onClose={() => setReasonModal(null)}
         />
       )}

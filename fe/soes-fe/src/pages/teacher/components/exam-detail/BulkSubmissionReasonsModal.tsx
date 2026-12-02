@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ADJUSTMENT_TYPE_OPTIONS, type ChangedItem } from './score-adjustment-options'
 import { MessageSquare, CheckCircle2, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react'
+import { ProgrammingEvidencePicker } from './ProgrammingEvidencePicker'
+import { useProgrammingEvidence, evidenceReady } from './programming-evidence'
 
 export function BulkReasonsModal({
   initialItems,
@@ -21,13 +23,24 @@ export function BulkReasonsModal({
   const [cursor, setCursor] = useState(0);
 
   const current = items[cursor]!;
+  const evidenceQuery = useProgrammingEvidence(current.submission.examId, current.submission.scheduleId, current.submission.attemptId)
+  const [verifiedEvidence, setVerifiedEvidence] = useState<Record<string, boolean>>({})
   const allFilled = items.every((i) => i.reason.trim().length >= 5 && i.adjustmentType);
+  const currentReady = evidenceReady(evidenceQuery, current.adjustmentType, current.programmingEvidence ?? [])
+  const allEvidenceReady = items.every((item, index) => !['MANUAL_REVIEW', 'SYSTEM_ERROR'].includes(item.adjustmentType)
+    || (index === cursor ? currentReady : verifiedEvidence[item.submission.attemptId]))
 
   const updateField = (field: keyof ChangedItem, value: unknown) => {
+    setVerifiedEvidence(prev => ({ ...prev, [current.submission.attemptId]: false }))
     setItems((prev) =>
-      prev.map((item, idx) => (idx === cursor ? { ...item, [field]: value } : item))
+      prev.map((item, idx) => (idx === cursor ? { ...item, [field]: value,
+        ...(field === 'adjustmentType' && item.adjustmentType !== value ? { programmingEvidence: [] } : {}) } : item))
     );
   };
+  const moveTo = (next: number) => {
+    setVerifiedEvidence(prev => ({ ...prev, [current.submission.attemptId]: currentReady }))
+    setCursor(next)
+  }
 
   const systemEvidences = violationsByStudentId[current.submission.studentId] ?? []
   const showEvidencePicker = current.adjustmentType === 'VIOLATION'
@@ -42,7 +55,7 @@ export function BulkReasonsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
         {/* Header */}
         <div className="mb-1 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -58,14 +71,14 @@ export function BulkReasonsModal({
           </div>
           {/* Phân trang */}
           <div className="flex items-center gap-1 shrink-0">
-            <button type="button" onClick={() => setCursor((c) => c - 1)} disabled={cursor === 0}
+            <button type="button" onClick={() => moveTo(cursor - 1)} disabled={cursor === 0}
               className="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40">
               <ChevronLeft size={14} />
             </button>
             <span className="min-w-[3rem] text-center text-xs font-semibold text-gray-600">
               {cursor + 1} / {items.length}
             </span>
-            <button type="button" onClick={() => setCursor((c) => c + 1)} disabled={cursor === items.length - 1}
+            <button type="button" onClick={() => moveTo(cursor + 1)} disabled={cursor === items.length - 1}
               className="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40">
               <ChevronRight size={14} />
             </button>
@@ -103,15 +116,19 @@ export function BulkReasonsModal({
           </div>
         </div>
 
+        <ProgrammingEvidencePicker query={evidenceQuery} adjustmentType={current.adjustmentType}
+          value={current.programmingEvidence ?? []} onChange={value => updateField('programmingEvidence', value)} />
+
         {/* Ô lý do */}
         <div className="mb-3">
           <label className="mb-1.5 block text-sm font-semibold text-gray-700">
-            Mô tả chi tiết <span className="text-rose-500">*</span>
+            {current.adjustmentType === 'SYSTEM_ERROR' ? 'Giải thích cấu hình sai và kết quả đúng' : current.adjustmentType === 'MANUAL_REVIEW' ? 'Tiêu chí chấm tay và nhận xét' : 'Mô tả chi tiết'} <span className="text-rose-500">*</span>
           </label>
           <textarea key={cursor} value={current.reason}
             onChange={(e) => updateField('reason', e.target.value)}
             rows={2} maxLength={500}
-            placeholder="Nhập lý do (ít nhất 5 ký tự)..."
+            placeholder={current.adjustmentType === 'SYSTEM_ERROR' ? 'Nêu đáp án/testcase đã đặt sai, kết quả đúng và cách điều chỉnh điểm.'
+              : current.adjustmentType === 'MANUAL_REVIEW' ? 'Nêu tiêu chí chấm, nhận xét bài làm và căn cứ điều chỉnh điểm.' : 'Nhập lý do (ít nhất 5 ký tự)...'}
             className="w-full rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-900 outline-none focus:border-amber-400 focus:bg-white" />
           <div className="mt-1 flex items-center justify-between">
             <span className={`text-xs ${current.reason.trim().length >= 5 ? "text-emerald-600" : "text-gray-400"}`}>
@@ -148,7 +165,7 @@ export function BulkReasonsModal({
         {/* Tiến độ */}
         <div className="mb-4 flex gap-1">
           {items.map((item, idx) => (
-            <button key={idx} type="button" onClick={() => setCursor(idx)}
+            <button key={idx} type="button" onClick={() => moveTo(idx)}
               className={`h-1.5 flex-1 rounded-full transition-colors ${
                 item.reason.trim().length >= 5 && item.adjustmentType
                   ? "bg-emerald-400"
@@ -163,9 +180,12 @@ export function BulkReasonsModal({
             className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50">
             Hủy
           </button>
-          <button type="button" onClick={() => onConfirm(items)} disabled={saving || !allFilled}
+          <button type="button" onClick={() => onConfirm(items.map(item => ({ ...item,
+            violationIds: item.adjustmentType === 'VIOLATION' ? item.violationIds : [],
+            programmingEvidence: ['MANUAL_REVIEW', 'SYSTEM_ERROR'].includes(item.adjustmentType) ? item.programmingEvidence : [],
+          })))} disabled={saving || !allFilled || !allEvidenceReady}
             className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-            title={!allFilled ? "Vui lòng điền đầy đủ cho tất cả sinh viên" : undefined}>
+            title={!allFilled || !allEvidenceReady ? "Vui lòng điền lý do và chọn bằng chứng cho tất cả sinh viên" : undefined}>
             {saving ? "Đang chốt..." : `Chốt cả ca (${totalPending} bài)`}
           </button>
         </div>

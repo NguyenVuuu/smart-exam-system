@@ -19,6 +19,7 @@ export interface ExamReviewSnapshot {
   totalPoints: number | string
   sections: Array<{ id: string; title: string; description: string | null; type: 'OBJECTIVE' | 'PROGRAMMING'; targetPoints: number | string; orderIndex: number }>
   examQuestions: Array<{
+    solutionRequirements?: string | null; loopRequirement?: string | null
     id: string; sourceQuestionId: string | null; sectionId: string | null; orderIndex: number
     points: number | string; title: string; content: string; explanation: string | null
     type: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'PROGRAMMING'

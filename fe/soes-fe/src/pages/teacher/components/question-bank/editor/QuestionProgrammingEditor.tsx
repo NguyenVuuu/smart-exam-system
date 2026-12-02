@@ -191,10 +191,11 @@ export function QuestionProgrammingEditor({
                   <div className="p-3.5 space-y-3 border-t border-gray-200">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-bold text-gray-600 mb-1 uppercase">
+                        <label htmlFor={`test-input-${tc.id}`} className="block text-[11px] font-bold text-gray-600 mb-1 uppercase">
                           Dữ liệu đầu vào (STDIN)
                         </label>
                         <textarea
+                          id={`test-input-${tc.id}`}
                           rows={3}
                           value={tc.input}
                           onChange={(e) => handleUpdateTestCase(tc.id, { input: e.target.value })}
@@ -204,10 +205,11 @@ export function QuestionProgrammingEditor({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold text-gray-600 mb-1 uppercase">
+                        <label htmlFor={`test-output-${tc.id}`} className="block text-[11px] font-bold text-gray-600 mb-1 uppercase">
                           Kết quả kỳ vọng (STDOUT) *
                         </label>
                         <textarea
+                          id={`test-output-${tc.id}`}
                           rows={3}
                           value={tc.expectedOutput}
                           onChange={(e) => handleUpdateTestCase(tc.id, { expectedOutput: e.target.value })}

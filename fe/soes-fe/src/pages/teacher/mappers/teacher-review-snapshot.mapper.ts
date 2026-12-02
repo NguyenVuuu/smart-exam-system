@@ -14,6 +14,7 @@ export function toReviewExam(detail: ExamApprovalDetailDto) {
     questions: snapshot.examQuestions.map((question) => ({
       id: question.id, sourceQuestionId: question.sourceQuestionId, sectionId: question.sectionId,
       title: question.title, content: question.content, explanation: question.explanation,
+      solutionRequirements: question.solutionRequirements, loopRequirement: question.loopRequirement,
       type: question.type, difficulty: question.difficulty, language: question.language,
       points: Number(question.points), orderIndex: question.orderIndex,
       options: question.options,

@@ -1,6 +1,8 @@
 import type { DifficultyLevel, QuestionType } from './teacher-question-bank.types'
 
 export interface TeacherQuestionDto {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   id: string
   title: string
   content: string
@@ -28,6 +30,8 @@ export interface TeacherQuestionDto {
 }
 
 export interface QuestionPayload {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   subjectId: string
   title: string
   content: string

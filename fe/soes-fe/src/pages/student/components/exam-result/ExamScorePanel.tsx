@@ -1,6 +1,7 @@
 import { AlertTriangle, BookOpen, HelpCircle, Info, Wrench, X } from 'lucide-react'
 import { useState } from 'react'
 import type { AttemptResult } from '../../api/student-take-exam.api'
+import { AdjustedQuestionDetails } from './AdjustedQuestionDetails'
 
 const pendingMessages: Record<AttemptResult['reason'], string> = {
   AVAILABLE: '',
@@ -102,7 +103,7 @@ function ScoreAdjustmentButton({ adjustments }: { adjustments: ScoreAdjustmentIt
       {/* Modal chi tiết */}
       {detail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-2xl space-y-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-gray-100 bg-white p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-gray-900">Chi tiết điều chỉnh điểm</h3>
               <button onClick={() => setDetail(null)} className="rounded-lg p-1 hover:bg-gray-100">
@@ -119,12 +120,15 @@ function ScoreAdjustmentButton({ adjustments }: { adjustments: ScoreAdjustmentIt
                       {meta.icon}{meta.label}
                     </span>
                     <span className="text-sm text-gray-700">
-                      Điểm chốt: <span className="font-bold text-gray-900">{detail.newScore}đ</span>
+                      Điểm bài thi: <span className="font-bold text-gray-900">{detail.previousScore}đ → {detail.newScore}đ</span>
                     </span>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3 text-sm text-gray-700 leading-relaxed">
                     {detail.reason}
                   </div>
+                  {detail.questions?.length ? <AdjustedQuestionDetails questions={detail.questions} /> : <p className="text-xs text-slate-500">{detail.detailsAvailableAt
+                    ? `Chi tiết câu hỏi sẽ mở sau khi ca thi kết thúc: ${formatDateTime(detail.detailsAvailableAt)}.`
+                    : 'Lần điều chỉnh này chưa có bằng chứng theo từng câu được lưu. Không thể xác định câu hoặc đáp án đúng chỉ từ mô tả tự do.'}</p>}
                   <p className="text-xs text-gray-400">
                     Điều chỉnh bởi <span className="font-medium text-gray-600">{detail.adjustedBy}</span> lúc {formatDateTime(detail.adjustedAt)}
                   </p>

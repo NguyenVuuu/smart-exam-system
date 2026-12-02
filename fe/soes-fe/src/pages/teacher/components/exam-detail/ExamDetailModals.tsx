@@ -4,6 +4,8 @@ import { PROGRAMMING_LANGUAGE_LABELS } from '../../../../constants/programmingLa
 import type { Exam, ExamSubmission } from '../../types/teacher-exam.types'
 import { examStatusLabel } from '../../constants/examStatus'
 import SubmissionAnswerList from './SubmissionAnswerList'
+import { ProgrammingEvidenceView } from './ProgrammingEvidenceView'
+import { ADJUSTMENT_TYPE_OPTIONS } from './score-adjustment-options'
 
 export { default as EvidenceImageModal } from '../proctoring/EvidenceImageModal'
 
@@ -235,20 +237,26 @@ export function StudentSubmissionReviewModal({
           )}
 
           {(submission.regradeRequest || submission.scoreAdjustments?.length) && (
-            <div className="rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            <div className="max-h-[40vh] shrink-0 overflow-y-auto rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-900">
               {submission.regradeRequest && (
                 <p>
                   <span className="font-semibold">Yêu cầu phúc khảo:</span> {submission.regradeRequest.reason}
                 </p>
               )}
-              {submission.scoreAdjustments?.length ? (
-                <p className="mt-1">
-                  <span className="font-semibold">Lịch sử điều chỉnh:</span>{' '}
-                  {submission.scoreAdjustments.map((adjustment) =>
-                    `${adjustment.previousScore}đ → ${adjustment.newScore}đ, ${adjustment.adjustedBy} (${adjustment.adjustedAt})`,
-                  ).join(' • ')}
-                </p>
-              ) : null}
+              {Boolean(submission.scoreAdjustments?.length) && <p className="mt-2 font-semibold">Lịch sử điều chỉnh điểm</p>}
+              {submission.scoreAdjustments?.map(adjustment => <details key={adjustment.id} className="mt-2 max-h-80 overflow-y-auto rounded-lg border border-amber-200 bg-white p-3">
+                <summary className="cursor-pointer font-semibold">{adjustment.previousScore}đ → {adjustment.newScore}đ · {adjustment.adjustedBy} · {new Date(adjustment.adjustedAt).toLocaleString('vi-VN')}</summary>
+                <div className="mt-3 space-y-3">
+                  <p>{ADJUSTMENT_TYPE_OPTIONS.find(option => option.value === adjustment.adjustmentType)?.label ?? 'Phúc khảo'}</p>
+                  <p className="whitespace-pre-wrap">Kết luận và lý do: {adjustment.reason}</p>
+                  {adjustment.programmingEvidence && <>
+                    <p>Bản lưu bằng chứng lúc {new Date(adjustment.programmingEvidence.capturedAt).toLocaleString('vi-VN')}</p>
+                    {adjustment.programmingEvidence.questions.map(question => <div key={question.submissionId} className="space-y-2 border-t border-slate-100 pt-3">
+                      <h4 className="font-semibold text-slate-900">{question.questionTitle}</h4><ProgrammingEvidenceView question={question} />
+                    </div>)}
+                  </>}
+                </div>
+              </details>)}
             </div>
           )}
 

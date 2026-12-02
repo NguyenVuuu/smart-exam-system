@@ -9,6 +9,7 @@ import {
   updateTeacherResultRelease,
 } from "../api/teacher-exams.api";
 import { toExamSubmission } from "../mappers/teacher-exam.mapper";
+import type { ProgrammingEvidenceSelection } from '../types/programming-evidence.types'
 import type {
   ExamSubmission,
   ResultReleaseMode,
@@ -137,8 +138,8 @@ export function useTeacherExamSubmissions(examId: string, scheduleId: string) {
     await reload();
   };
 
-  const finalizeOne = async (attemptId: string, score: number, reason?: string, adjustmentType?: string, evidenceUrls?: string[], violationIds?: string[]) => {
-    await finalizeTeacherSubmissionScore(examId, scheduleId, attemptId, score, reason, adjustmentType, evidenceUrls, violationIds);
+  const finalizeOne = async (attemptId: string, score: number, reason?: string, adjustmentType?: string, evidenceUrls?: string[], violationIds?: string[], programmingEvidence?: ProgrammingEvidenceSelection[]) => {
+    await finalizeTeacherSubmissionScore(examId, scheduleId, attemptId, score, reason, adjustmentType, evidenceUrls, violationIds, programmingEvidence);
     await reload();
   };
 
@@ -159,6 +160,8 @@ export function useTeacherExamSubmissions(examId: string, scheduleId: string) {
     score: number;
     isChanged: boolean;
     violationBlocked: boolean;
+    aiReviewBlocked: boolean;
+    submission: ExamSubmission;
   }>> => {
     const allSubmissions = (
       await getAllTeacherExamSubmissions(examId, scheduleId)
@@ -181,12 +184,14 @@ export function useTeacherExamSubmissions(examId: string, scheduleId: string) {
           score,
           isChanged,
           violationBlocked,
+          aiReviewBlocked: Boolean(s.aiRequirementReview?.unviewed),
+          submission: s,
         };
       });
   };
 
   const finalizeMany = async (
-    scoreOverrides: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[] }>,
+    scoreOverrides: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[]; programmingEvidence?: ProgrammingEvidenceSelection[] }>,
     excludedStudentIds: string[] = [],
   ) => {
     const overrideMap = new Map(
@@ -203,6 +208,9 @@ export function useTeacherExamSubmissions(examId: string, scheduleId: string) {
       (submission) =>
         submission.violationCount > 0 && !submission.violationsViewed,
     ).length;
+    if (readyToFinalize.some(submission => submission.aiRequirementReview?.unviewed)) {
+      throw new Error('Còn cảnh báo AI chưa được mở xem. Vui lòng xem từng cảnh báo trước khi chốt điểm.');
+    }
     if (blockedCount > 0) {
       throw Object.assign(new Error("VIOLATIONS_NOT_VIEWED"), { blockedCount });
     }
@@ -215,6 +223,7 @@ export function useTeacherExamSubmissions(examId: string, scheduleId: string) {
         adjustmentType: override?.adjustmentType,
         evidenceUrls: override?.evidenceUrls,
         violationIds: override?.violationIds,
+        programmingEvidence: override?.programmingEvidence,
       };
     });
     if (!itemsToFinalize.length) return 0;

@@ -47,6 +47,8 @@ export interface TeacherExamDetailDto extends TeacherExamDto {
   revisionFeedback?: Array<{ questionId: string; order: number; title: string; note: string }>
   questions: Array<{
     id: string
+    solutionRequirements?: string | null
+    loopRequirement?: string | null
     sourceQuestionId: string | null
     sectionId: string | null
     title: string
@@ -148,6 +150,7 @@ export interface TeacherExamDefaultsDto {
 }
 
 export interface TeacherExamSubmissionDto {
+  aiRequirementReview?: { flagged: number; uncertain: number; pending: number; unviewed?: number }
   id: string; examId: string; scheduleId: string; attemptId: string; studentId: string
   studentCode: string; studentName: string; submittedAt: string | null
   autoScore: number | null; manualScoreOverride: number | null; finalScore: number | null
@@ -167,6 +170,7 @@ export interface TeacherExamSubmissionDto {
     resolvedAt: string | null
   }
   scoreAdjustments: Array<{
+    programmingEvidence?: import('./programming-evidence.types').ProgrammingEvidenceSnapshot | null
     id: string
     adjustmentType: 'SYSTEM_ERROR' | 'VIOLATION' | 'MANUAL_REVIEW' | 'GRADE_APPEAL' | 'OTHER'
     previousScore: number

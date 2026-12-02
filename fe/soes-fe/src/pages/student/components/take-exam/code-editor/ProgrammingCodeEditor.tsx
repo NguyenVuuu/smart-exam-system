@@ -122,11 +122,6 @@ export default function ProgrammingCodeEditor({
         </div>
       </div>
 
-      {language === 'JAVA' && <p className="border-b border-white/10 px-4 py-2 text-[11px] text-slate-400">
-        Gõ <code>main</code> / <code>psvm</code> để tạo hàm main, <code>sysout</code> / <code>sout</code> để in ra màn hình.
-        {' '}Nhấn Tab hoặc Enter để chọn gợi ý; Ctrl + Space để mở gợi ý.
-      </p>}
-
       <div id={id} className="take-exam-code__monaco" style={{ height: EDITOR_HEIGHT }}>
         <Editor
           height={EDITOR_HEIGHT}
