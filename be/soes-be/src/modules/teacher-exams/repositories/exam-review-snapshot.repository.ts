@@ -43,6 +43,7 @@ export async function readExamReviewSnapshot(tx: Prisma.TransactionClient, examI
       examQuestions: { orderBy: { orderIndex: 'asc' }, select: {
         id: true, sectionId: true, orderIndex: true, points: true, title: true, content: true,
         explanation: true, type: true, difficulty: true, language: true, sourceQuestionId: true,
+        solutionRequirements: true, loopRequirement: true,
         options: { orderBy: { orderIndex: 'asc' } },
         programmingConfig: true,
         programmingTests: true,
@@ -58,6 +59,7 @@ export async function readExamReviewSnapshot(tx: Prisma.TransactionClient, examI
       ...q,
       title: decryptField(q.title),
       content: decryptField(q.content),
+      solutionRequirements: decryptNullable(q.solutionRequirements),
       explanation: decryptNullable(q.explanation),
         options: q.options.map((o) => ({ ...o, ...openExamOption(o) })),
       programmingTests: q.programmingTests.map((test) => ({

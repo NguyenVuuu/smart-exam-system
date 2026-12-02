@@ -94,6 +94,8 @@ function buildExamHashContentV2(exam: ExamForHash) {
         sectionId: source.sectionId,
         explanation: decryptNullable(source.explanation),
         language: source.language,
+        ...(source.solutionRequirements ? { solutionRequirements: decryptNullable(source.solutionRequirements) } : {}),
+        ...(source.loopRequirement ? { loopRequirement: source.loopRequirement } : {}),
         programmingConfig: source.programmingConfig ? {
           timeLimitMs: source.programmingConfig.timeLimitMs,
           memoryLimitKb: source.programmingConfig.memoryLimitKb,

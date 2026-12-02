@@ -15,6 +15,8 @@ import { notifyUsers } from '../../notifications/notifications.service'
 import { closeAttemptProctoring } from '../../student-take-exam/services/student-take-exam.service'
 import { processGradingJobs } from '../../../jobs/attempt-grading.jobs'
 import { proctoringRiskSummary } from './proctoring-risk.policy'
+import prisma from '../../../lib/prisma'
+import { programmingEvidenceCandidates } from './programming-adjustment-evidence'
 
 function currentWebcamStatus(status: WebcamStatus, isActive: boolean): WebcamStatus {
   return !isActive && status === 'ACTIVE' ? 'DISCONNECTED' : status
@@ -419,6 +421,12 @@ export async function cameraReport(teacherId: string, examId: string, scheduleId
   }
 }
 
+export async function getProgrammingAdjustmentEvidence(teacherId: string, examId: string, scheduleId: string, attemptId: string) {
+  await requireClosedSchedule(teacherId, examId, scheduleId)
+  if (!await repo.findProgrammingEvidenceAccess(teacherId, examId, scheduleId, attemptId)) throw new NotFoundError('Exam submission not found')
+  return programmingEvidenceCandidates(prisma, attemptId)
+}
+
 export async function grade(
   teacherId: string,
   userId: string,
@@ -438,7 +446,7 @@ export async function grade(
   if (!['PENDING', 'IN_REVIEW'].includes(appeal.status)) {
     throw new ConflictError('This grade appeal has already been completed')
   }
-  const result = await repo.overrideScore(teacherId, userId, examId, scheduleId, attemptId, data.score, data.reason, data.adjustmentType, data.evidenceUrls, data.violationIds)
+  const result = await repo.overrideScore(teacherId, userId, examId, scheduleId, attemptId, data.score, data.reason, data.adjustmentType, data.evidenceUrls, data.violationIds, data.programmingEvidence)
   if (!result) throw new NotFoundError('Exam submission not found')
   const dto = toExamSubmissionDto(result)
   const appealUpdate = {
@@ -481,7 +489,7 @@ export async function finalizeScore(
   data: FinalizeScoreBody,
 ) {
   return finalizeScores(teacherId, userId, examId, scheduleId, {
-    items: [{ attemptId, score: data.score, reason: data.reason, adjustmentType: data.adjustmentType, evidenceUrls: data.evidenceUrls, violationIds: data.violationIds }],
+    items: [{ attemptId, score: data.score, reason: data.reason, adjustmentType: data.adjustmentType, evidenceUrls: data.evidenceUrls, violationIds: data.violationIds, programmingEvidence: data.programmingEvidence }],
   })
 }
 
@@ -499,6 +507,9 @@ export async function finalizeScores(
 
   const result = await repo.finalizeScores({ teacherId, userId, examId, scheduleId, items: data.items })
   if (!result) throw new NotFoundError('Exam submissions not found')
+  if (result.blockedAiReviewAttemptIds?.length) {
+    throw new ConflictError('Còn câu có cảnh báo AI chưa được mở xem. Vui lòng mở từng cảnh báo yêu cầu trước khi chốt điểm.')
+  }
   if (result.blockedMakeupAttemptIds.length) {
     throw new ConflictError('Sinh viên được phép thi ca dự phòng chỉ được chốt điểm ở ca dự phòng')
   }

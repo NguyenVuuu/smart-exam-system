@@ -28,6 +28,7 @@ router.post('/exams/:id/schedules/:scheduleId/makeup', asyncHandler(controller.c
 router.get('/exams/:id/schedules/:scheduleId/makeup-eligibility', asyncHandler(controller.getMakeupEligibility))
 router.post('/exams/:id/schedules/:scheduleId/cancel', asyncHandler(controller.cancelSchedule))
 router.get('/exams/:id/schedules/:scheduleId/submissions', asyncHandler(controller.listSubmissions))
+router.get('/exams/:id/schedules/:scheduleId/submissions/:attemptId/programming-evidence', asyncHandler(controller.programmingAdjustmentEvidence))
 router.get('/exams/:id/schedules/:scheduleId/violations', asyncHandler(controller.listViolations))
 router.get('/exams/:id/schedules/:scheduleId/proctoring-sessions', asyncHandler(controller.listProctoringSessions))
 router.get('/exams/:id/schedules/:scheduleId/camera-report', asyncHandler(controller.cameraReport))

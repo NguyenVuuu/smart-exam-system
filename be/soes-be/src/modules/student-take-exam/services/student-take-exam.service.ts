@@ -5,6 +5,7 @@ import { examConfig } from "../../../config";
 import { logger } from '../../../lib/logger'
 import { decryptField, decryptNullable } from '../../../lib/encryption'
 import { openExamOption } from '../../../lib/exam-option-secret'
+import { studentAdjustmentQuestions } from './score-adjustment-details'
 import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../../services/evidence-storage.service'
 import prisma from '../../../lib/prisma'
 import type { AttemptReviewItem, StartExamResult, ExamContentResult, SubmitExamResult, AttemptStatusResult, AttemptResult } from "../types";
@@ -385,6 +386,8 @@ export async function getExamContent(
         points,
         draftSourceCode: savedAnswer?.draftSourceCode ?? null,
         language: q.language ?? 'JAVA',
+        solutionRequirements: decryptNullable(q.solutionRequirements),
+        loopRequirement: q.loopRequirement,
         programmingConfig: {
           timeLimitMs: q.programmingConfig?.timeLimitMs ?? 2000,
           memoryLimitMb: Math.round((q.programmingConfig?.memoryLimitKb ?? 262144) / 1024),
@@ -726,6 +729,9 @@ export async function getAttemptResult(
             previousScore: Number(adj.previousScore),
             newScore: Number(adj.newScore),
             reason: adj.reason,
+            questions: studentAdjustmentQuestions(adj.programmingEvidence, attemptId, adj.reason,
+              new Map(attempt.attemptQuestions.map(question => [question.examQuestion.id, question.displayOrder])), now >= schedule.endTime),
+            detailsAvailableAt: now < schedule.endTime ? schedule.endTime : null,
             evidenceUrls: resolvedEvidenceUrls,
             adjustedBy: adj.adjustedBy.user.fullName,
             adjustedAt: adj.createdAt,

@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { decryptField } from '../../../lib/encryption'
+import { readProgrammingEvidence } from '../services/programming-adjustment-evidence'
 import type { ExamSubmissionDto } from '../dtos/teacher-exam-grading.dto'
 import type { submissionInclude } from '../repositories/teacher-exam-grading.repository'
 
@@ -7,9 +8,11 @@ type SubmissionRow = Prisma.ExamAttemptGetPayload<{ include: typeof submissionIn
 
 export function toExamSubmissionDto(row: SubmissionRow): ExamSubmissionDto {
   const gradeAppeal = row.gradeAppeals[0]
-  const latestSubmissionByQuestion = new Map(
-    row.programmingSubmissions.map((submission) => [submission.examQuestionId, submission]),
-  )
+  const latestSubmissionByQuestion = new Map<string, SubmissionRow['programmingSubmissions'][number]>()
+  for (const submission of row.programmingSubmissions) {
+    if (!latestSubmissionByQuestion.has(submission.examQuestionId)) latestSubmissionByQuestion.set(submission.examQuestionId, submission)
+  }
+  const reviews = [...latestSubmissionByQuestion.values()].filter(item => item.aiReviewStatus !== 'PENDING' || item.examQuestion?.solutionRequirements || item.examQuestion?.loopRequirement)
   const sections = new Map(row.examSchedule.exam.sections.map((section) => [section.id, {
     id: section.id, title: section.title, score: 0, maxScore: Number(section.targetPoints),
   }]))
@@ -48,6 +51,12 @@ export function toExamSubmissionDto(row: SubmissionRow): ExamSubmissionDto {
     endedBy: row.endedBy,
     proctorActionReason: row.status === 'INVALIDATED' ? row.invalidationReason : row.endedBy === 'PROCTOR' ? row.forceSubmitReason : null,
     violationCount: row._count.violations,
+    aiRequirementReview: {
+      flagged: reviews.filter(item => item.aiReviewStatus === 'FLAGGED' && !item.aiReviewDecision).length,
+      uncertain: reviews.filter(item => item.aiReviewStatus === 'UNCERTAIN' && !item.aiReviewDecision).length,
+      pending: reviews.filter(item => ['PENDING', 'QUEUED_AUTO', 'PROCESSING', 'FAILED'].includes(item.aiReviewStatus)).length,
+      unviewed: reviews.filter(item => ['FLAGGED', 'UNCERTAIN'].includes(item.aiReviewStatus) && !item.aiReviewViewedAt && !item.aiReviewDecision).length,
+    },
     violationsViewed: row._count.violations === 0 || row.violationsViewedAt !== null,
     violationsViewedAt: row.violationsViewedAt,
     isMakeup: row.examSchedule.makeupOfScheduleId !== null,
@@ -59,6 +68,7 @@ export function toExamSubmissionDto(row: SubmissionRow): ExamSubmissionDto {
       resolvedAt: gradeAppeal.handledAt,
     } : undefined,
     scoreAdjustments: row.scoreAdjustments.map((adj) => ({
+      programmingEvidence: readProgrammingEvidence(adj.programmingEvidence),
       id: adj.id,
       adjustmentType: adj.adjustmentType,
       previousScore: Number(adj.previousScore),

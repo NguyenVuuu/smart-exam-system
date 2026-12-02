@@ -68,6 +68,7 @@ export function toExamQuestionsDto(questions: ExamDetailRow['examQuestions']) {
     id: question.id, sourceQuestionId: question.sourceQuestionId, sectionId: question.sectionId,
     title: decryptField(question.title), content: decryptField(question.content), explanation: decryptNullable(question.explanation), type: question.type,
     difficulty: question.difficulty, language: question.language,
+    solutionRequirements: decryptNullable(question.solutionRequirements), loopRequirement: question.loopRequirement,
     points: Number(question.points), orderIndex: question.orderIndex,
     topics: question.topics.map((topic) => ({ id: topic.topicId, code: topic.code, name: topic.name })),
     options: question.options.map((option) => ({ id: option.id, ...openExamOption(option) })),

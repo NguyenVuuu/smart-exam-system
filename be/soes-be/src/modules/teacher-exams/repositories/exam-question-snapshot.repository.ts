@@ -3,6 +3,8 @@ import { encryptField, encryptNullable } from '../../../lib/encryption'
 import { sealExamOption } from '../../../lib/exam-option-secret'
 
 export interface SnapshotSource {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   id: string
   title: string
   content: string
@@ -50,6 +52,8 @@ export function createExamQuestion(tx: Prisma.TransactionClient, examId: string,
       sectionId: input.sectionId,
       title: encryptField(source.title),
       content: encryptField(source.content),
+      solutionRequirements: encryptNullable(source.type === 'PROGRAMMING' ? source.solutionRequirements?.trim() || null : null),
+      loopRequirement: source.type === 'PROGRAMMING' ? source.loopRequirement ?? null : null,
       explanation: encryptNullable(source.explanation),
       type: source.type,
       difficulty: source.difficulty,

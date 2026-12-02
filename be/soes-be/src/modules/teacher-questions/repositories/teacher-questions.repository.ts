@@ -161,6 +161,7 @@ export function createQuestion(ownerId: string, data: QuestionBody) {
   return prisma.question.create({
     data: {
       ...question, title: encryptField(question.title), content: encryptField(question.content),
+      solutionRequirements: encryptNullable(question.solutionRequirements ?? null),
       explanation: encryptNullable(question.explanation ?? null), ownerId, source: 'MANUAL',
       options: { create: optionsWithOrder(options) },
       ...(programming && {
@@ -205,6 +206,7 @@ export function updateQuestion(
     return tx.question.update({
       where: { id }, data: {
         ...question, title: encryptField(question.title), content: encryptField(question.content),
+        solutionRequirements: encryptNullable(question.solutionRequirements ?? null),
         explanation: encryptNullable(question.explanation ?? null),
         options: { create: optionsWithOrder(options) },
         ...(programming && {

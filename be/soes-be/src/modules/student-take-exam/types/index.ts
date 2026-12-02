@@ -111,6 +111,8 @@ export interface AttemptResult {
   reason: 'AVAILABLE' | 'GRADING' | 'PENDING_RELEASE' | 'NEVER'
   reviewItems: AttemptReviewItem[]
   scoreAdjustments: Array<{
+    questions?: import('../services/score-adjustment-details').StudentAdjustedQuestion[]
+    detailsAvailableAt?: Date | null
     id: string
     adjustmentType: string
     previousScore: number
