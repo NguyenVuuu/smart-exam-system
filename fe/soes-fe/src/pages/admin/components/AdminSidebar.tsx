@@ -332,12 +332,12 @@ export default function AdminSidebar() {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-[#e11d48] text-white font-bold text-xs flex items-center justify-center shrink-0">
-              TQ
+              {user?.fullName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—'}
             </div>
             {!isCollapsed && (
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-white truncate">
-                  {user?.fullName ?? 'Trần Quang Huy'}
+                  {user?.fullName ?? 'Chưa có thông tin'}
                 </p>
                 <p className="text-[11px] text-slate-400 font-normal truncate">
                   {user?.role === 'EDUCATION_OFFICER' ? 'Giáo vụ' : 'Quản trị viên'}

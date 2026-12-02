@@ -15,11 +15,11 @@ export interface PublicSystemSettings {
 }
 
 const DEFAULT_PUBLIC_SETTINGS: PublicSystemSettings = {
-  organizationName: 'Trường Đại học Công nghệ & Khảo thí SOES',
+  organizationName: '',
   shortName: 'SOES',
   slogan: 'Hệ thống thi và đánh giá trực tuyến thông minh',
-  supportEmail: 'hotro.khaothi@soes.edu.vn',
-  supportHotline: '1900 6868',
+  supportEmail: '',
+  supportHotline: '',
   copyright: '© 2026 SOES - Smart Online Exam System. All rights reserved.',
   timezone: 'Asia/Ho_Chi_Minh',
   dateFormat: 'DD/MM/YYYY',

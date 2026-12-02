@@ -101,11 +101,11 @@ export default function AdminTopBar() {
             className="flex items-center gap-2.5 p-1 pr-2 rounded-full hover:bg-slate-800/60 transition-colors"
           >
             <div className="w-8 h-8 rounded-full bg-[#e11d48] text-white font-bold text-xs flex items-center justify-center shrink-0">
-              TQ
+              {user?.fullName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—'}
             </div>
             <div className="text-left hidden sm:block">
               <p className="text-xs font-semibold text-white leading-tight">
-                {user?.fullName ?? 'Trần Quang Huy'}
+                {user?.fullName ?? 'Chưa có thông tin'}
               </p>
               <p className="text-[11px] text-slate-400 font-normal leading-none mt-0.5">
                 {user?.role === 'EDUCATION_OFFICER' ? 'Giáo vụ' : 'Quản trị viên'}
@@ -117,7 +117,7 @@ export default function AdminTopBar() {
           {openUserMenu && (
             <div className="absolute right-0 top-11 w-56 bg-[#0e1726] border border-slate-800 rounded-2xl shadow-2xl z-30 py-2 font-sans">
               <div className="px-4 py-2 border-b border-slate-800">
-                <p className="text-xs font-bold text-white">{user?.fullName ?? 'Trần Quang Huy'}</p>
+                <p className="text-xs font-bold text-white">{user?.fullName ?? 'Chưa có thông tin'}</p>
                 <p className="text-[11px] text-[#10b981] font-semibold">
                   Tài khoản {user?.role === 'EDUCATION_OFFICER' ? 'Giáo vụ' : 'Quản trị viên'}
                 </p>
