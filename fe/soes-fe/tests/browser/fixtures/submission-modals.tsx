@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { ReasonModal } from '../../../src/pages/teacher/components/exam-detail/SubmissionReasonModal'
 import { BulkReasonsModal } from '../../../src/pages/teacher/components/exam-detail/BulkSubmissionReasonsModal'
@@ -28,4 +29,5 @@ export function Fixture() {
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Fixture root is missing')
-createRoot(root).render(<Fixture />)
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+createRoot(root).render(<QueryClientProvider client={queryClient}><Fixture /></QueryClientProvider>)
