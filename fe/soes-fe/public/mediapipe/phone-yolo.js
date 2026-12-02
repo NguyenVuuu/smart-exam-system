@@ -3,8 +3,8 @@ const PhoneYolo = (() => {
   const SIZE = 640
   const MIN_SCORE = 0.25
   const MODEL = {
-    file: 'yolo11n-devices.onnx?v=81fc71eff0e4',
-    name: 'yolo11n-devices', version: '81fc71eff0e4', classIndex: 67,
+    file: 'yolo11n-devices.onnx?v=652bebf966f4',
+    name: 'yolo11n-devices', version: '652bebf966f4', classIndex: 67,
   }
   let canvas = null
 
@@ -73,8 +73,28 @@ const PhoneYolo = (() => {
   async function create() {
     ort.env.wasm.wasmPaths = new URL('../yolo/', self.location.href).href
     ort.env.wasm.numThreads = 1
-    const session = await ort.InferenceSession.create(
-      new URL(`../models/${MODEL.file}`, self.location.href).href, { executionProviders: ['wasm'] })
+    const modelUrl = new URL(`../models/${MODEL.file}`, self.location.href).href
+    let session = null
+    let delegate = 'WASM'
+    if (typeof navigator !== 'undefined' && navigator.gpu) {
+      try {
+        session = await ort.InferenceSession.create(modelUrl, { executionProviders: ['webgpu'] })
+        const warmup = new ort.Tensor('float32', new Float32Array(3 * SIZE * SIZE), [1, 3, SIZE, SIZE])
+        let out
+        try { out = await session.run({ [session.inputNames[0]]: warmup }) }
+        finally {
+          if (out) for (const tensor of Object.values(out)) tensor.dispose()
+          warmup.dispose()
+        }
+        delegate = 'WebGPU'
+      } catch {
+        if (session) { try { await session.release() } catch { /* ignore */ } }
+        session = null
+      }
+    }
+    if (!session) {
+      session = await ort.InferenceSession.create(modelUrl, { executionProviders: ['wasm'] })
+    }
     const buffers = []
     async function detect(image) {
       const pixels = buffers.pop() ?? new Float32Array(3 * SIZE * SIZE)
@@ -93,7 +113,7 @@ const PhoneYolo = (() => {
       }
     }
     return {
-      delegate: 'WASM',
+      delegate,
       detectForVideo: detect,
       close() { void session.release() },
     }

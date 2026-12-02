@@ -29,7 +29,7 @@ const faceLandmarks = (centerX, centerY) => Array.from({ length: 60 }, (_, index
 }))
 
 async function harness({ failGpu = false, failInference = false, mode = 'phone' } = {}) {
-  const messages = [], calls = [], delegates = [], stamps = [], draws = []
+  const messages = [], calls = [], delegates = [], stamps = [], draws = [], rects = []
   let phones = phoneResult()
   let darkPhones = { detections: [] }
   let edgePhones = () => ({ detections: [] })
@@ -66,7 +66,7 @@ async function harness({ failGpu = false, failInference = false, mode = 'phone' 
           fillStyle: '',
           drawImage: (...args) => { owner.darkened = false; owner.lastDraw = args.slice(1); owner.lastDraws ??= []; owner.lastDraws.push(owner.lastDraw); draws.push(owner.lastDraw) },
           fillRect() { if (context.fillStyle === '#000000') owner.lastDraws = []; if (context.fillStyle === 'rgba(0,0,0,0.3)') owner.darkened = true },
-          strokeRect() {}, fillText: (value) => stamps.push(value),
+          strokeRect: (...args) => rects.push(args), fillText: (value) => stamps.push(value),
         }
         return context
       }
@@ -79,7 +79,7 @@ async function harness({ failGpu = false, failInference = false, mode = 'phone' 
   vm.runInContext(source, context)
   await self.onmessage({ data: { type: 'init', mode } })
   return {
-    messages, calls, delegates, stamps, draws,
+    messages, calls, delegates, stamps, draws, rects,
     setPhones: (value) => { phones = value },
     setDarkPhones: (value) => { darkPhones = value },
     setEdgePhones: (value) => { edgePhones = value },
@@ -127,17 +127,21 @@ test('detects a phone on the first frame without repeating one continuous appear
   assert.deepEqual(h.stamps, events.map((event) => event.evidence.metadata.capturedAt))
 })
 
-test('a phone leaving and reappearing is reported again without a time cooldown', async () => {
+test('brief flicker does not spam duplicate reports, while leaving and reappearing after cooldown reports again', async () => {
   const h = await harness()
   assert.ok((await h.frame(0)).evidence)
-  await h.frame(100)
   h.setPhones({ detections: [] })
   assert.equal((await h.frame(200)).evidence, null)
   h.setPhones(phoneResult())
-  const second = await h.frame(300)
+  assert.equal((await h.frame(400)).evidence, null)
+  h.setPhones({ detections: [] })
+  assert.equal((await h.frame(600)).evidence, null)
+  assert.equal((await h.frame(2200)).evidence, null)
+  h.setPhones(phoneResult())
+  const second = await h.frame(3200)
   assert.equal(second.kind, 'phone')
   assert.ok(second.evidence)
-  assert.equal(second.evidence.metadata.capturedAt, new Date(1700000000300).toISOString())
+  assert.equal(second.evidence.metadata.capturedAt, new Date(1700000003200).toISOString())
 })
 
 test('captures a phone first visible on the next phone frame', async () => {
@@ -179,13 +183,11 @@ test('low confidence does not create evidence', async () => {
   assert.equal(h.messages.filter((m) => m.evidence).length, 0)
 })
 
-test('a weak rear-side device needs a matching darkened scan of the same frame', async () => {
+test('weak noise below threshold is rejected even with a weak darkened match', async () => {
   const h = await harness()
   h.setPhones(phoneResult(0.34))
   h.setDarkPhones(phoneResult(0.38))
-  const event = await h.frame(0)
-  assert.equal(event.evidence.metadata.confidence, 0.34)
-  assert.equal(event.evidence.metadata.observedDurationMs, 0)
+  assert.equal((await h.frame(0)).evidence, null)
 })
 
 test('a dark-screen candidate is checked before scanning the rest of the frame', async () => {
@@ -194,7 +196,7 @@ test('a dark-screen candidate is checked before scanning the rest of the frame',
   h.setDarkPhones(phoneResult(0.82))
   const event = await h.frame(0)
   assert.ok(event.evidence)
-  assert.equal(event.evidence.metadata.confidence, 0.8)
+  assert.equal(event.evidence.metadata.confidence, 0.82)
   assert.equal(h.calls.length, 3)
 })
 
@@ -268,13 +270,13 @@ test('a single weak false match is rejected without same-frame corroboration', a
   assert.equal(result.evidence, null)
 })
 
-test('a weak phone can be corroborated at a second scale in the same frame', async () => {
+test('a borderline phone can be corroborated at a second scale in the same frame', async () => {
   const h = await harness()
-  h.setPhones(phoneResult(0.6))
+  h.setPhones(phoneResult(0.79))
   h.setEdgePhones((draw) => {
     if (Array.isArray(draw[0])) return { detections: [] }
     const [sx, sy, sw, sh, dx, dy, dw, dh] = draw
-    const result = phoneResult(0.8)
+    const result = phoneResult(0.84)
     result.detections[0].boundingBox = {
       originX: dx + (100 - sx) * dw / sw,
       originY: dy + (80 - sy) * dh / sh,
@@ -284,7 +286,7 @@ test('a weak phone can be corroborated at a second scale in the same frame', asy
   })
   const result = await h.frame(0)
   assert.equal(result.evidence.metadata.observedDurationMs, 0)
-  assert.equal(result.evidence.metadata.confidence, 0.6)
+  assert.equal(result.evidence.metadata.confidence, 0.84)
 })
 
 test('a small low-confidence phone at the edge is confirmed in the same captured frame', async () => {
@@ -292,11 +294,11 @@ test('a small low-confidence phone at the edge is confirmed in the same captured
   h.setPhones({ detections: [] })
   h.setEdgePhones((draw) => {
     if (Array.isArray(draw[0])) return draw[0][1] > 0 ?
-      tilePhoneResult(draw, 3, { originX: 578, originY: 410, width: 22, height: 31 }, 0.55) : { detections: [] }
+      tilePhoneResult(draw, 3, { originX: 578, originY: 410, width: 22, height: 31 }, 0.74) : { detections: [] }
     const [sx, sy, sw, sh, dx, dy, dw, dh] = draw
     if (!(sw < 100 && sx > 0 && sy > 0)) return { detections: [] }
     return { detections: [{
-      categories: [{ categoryName: 'cell phone', score: 0.8 }],
+      categories: [{ categoryName: 'cell phone', score: 0.85 }],
       boundingBox: {
         originX: dx + (578 - sx) * dw / sw,
         originY: dy + (410 - sy) * dh / sh,
@@ -305,7 +307,7 @@ test('a small low-confidence phone at the edge is confirmed in the same captured
     }] }
   })
   const result = await h.frame(0)
-  assert.equal(result.evidence.metadata.confidence, 0.55)
+  assert.equal(result.evidence.metadata.confidence, 0.85)
   assert.deepEqual(JSON.parse(JSON.stringify(result.evidence.metadata.boundingBox)), {
     originX: 578, originY: 410, width: 22, height: 31,
   })
@@ -387,15 +389,43 @@ test('slow inference reduces frequency while face confirmation remains active', 
   assert.equal((await h.frame(1250)).issue, 'MULTIPLE_FACES')
 })
 
-test('draws bounding boxes for multiple phones detected in the same frame', async () => {
+test('draws boxes for multiple high-confidence devices while ignoring weak secondary clutter', async () => {
   const h = await harness()
   h.setPhones({
     detections: [
       { categories: [{ categoryName: 'handheld device', score: 0.91 }], boundingBox: { originX: 460, originY: 200, width: 120, height: 180 } },
       { categories: [{ categoryName: 'handheld device', score: 0.85 }], boundingBox: { originX: 40, originY: 210, width: 110, height: 170 } },
+      { categories: [{ categoryName: 'handheld device', score: 0.66 }], boundingBox: { originX: 250, originY: 210, width: 40, height: 40 } },
     ],
   })
   const first = await h.frame(0)
   assert.ok(first.evidence)
   assert.equal(first.evidence.metadata.confidence, 0.91)
+  assert.equal(h.rects.length, 2)
+})
+
+test('negative frames skip mosaic tile scans between intervals for fast response', async () => {
+  const h = await harness()
+  h.setPhones({ detections: [] })
+  await h.frame(0)
+  const afterMosaic = h.calls.length
+  assert.equal(afterMosaic, 3)
+  await h.frame(200)
+  await h.frame(400)
+  await h.frame(600)
+  assert.equal(h.calls.length, afterMosaic + 3)
+})
+
+test('caps drawn evidence boxes at 5 devices even when more are detected', async () => {
+  const h = await harness()
+  h.setPhones({
+    detections: Array.from({ length: 6 }, (_, index) => ({
+      categories: [{ categoryName: 'handheld device', score: 0.95 - index * 0.02 }],
+      boundingBox: { originX: 20 + index * 95, originY: 160, width: 70, height: 140 },
+    })),
+  })
+  const first = await h.frame(0)
+  assert.ok(first.evidence)
+  assert.equal(first.evidence.metadata.confidence, 0.95)
+  assert.equal(h.rects.length, 5)
 })

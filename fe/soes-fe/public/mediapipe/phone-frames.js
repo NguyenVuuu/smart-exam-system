@@ -90,7 +90,7 @@ const PhoneFrames = (() => {
     return intersection / Math.max(1, first.width * first.height + second.width * second.height - intersection) >= 0.35
   }
 
-  async function confirm(detector, frame, detection, timestamp, threshold = 0.65) {
+  async function confirm(detector, frame, detection, timestamp, threshold = 0.68) {
     const box = detection.boundingBox
     const padding = Math.max(box.width, box.height) * 0.75
     const sourceX = Math.max(0, box.originX - padding)
@@ -100,20 +100,35 @@ const PhoneFrames = (() => {
     cropCanvas ??= new OffscreenCanvas(INPUT_SIZE, INPUT_SIZE)
     const crop = draw(frame, sourceX, sourceY, sourceWidth, sourceHeight, cropCanvas)
     const result = toOriginal(await detector.detectForVideo(crop.image, timestamp), crop)
-    return result.detections.some((item) => confidence(item) >= threshold &&
-      item.categories[0]?.categoryName === detection.categories[0]?.categoryName && overlaps(box, item.boundingBox))
+    let bestScore = 0
+    for (const item of result.detections) {
+      const score = confidence(item)
+      if (score >= threshold &&
+        item.categories[0]?.categoryName === detection.categories[0]?.categoryName &&
+        overlaps(box, item.boundingBox) && score > bestScore) {
+        bestScore = score
+      }
+    }
+    return bestScore
   }
 
-  async function confirmDark(detector, frame, detection, timestamp, threshold = 0.3) {
+  async function confirmDark(detector, frame, detection, timestamp, threshold = 0.65) {
     const crop = full(frame)
     const context = crop.image.getContext('2d')
-    if (!context) return false
+    if (!context) return 0
     context.fillStyle = 'rgba(0,0,0,0.3)'
     context.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE)
     const result = toOriginal(await detector.detectForVideo(crop.image, timestamp), crop)
-    return result.detections.some((item) => confidence(item) >= threshold &&
-      item.categories[0]?.categoryName === detection.categories[0]?.categoryName &&
-      overlaps(detection.boundingBox, item.boundingBox))
+    let bestScore = 0
+    for (const item of result.detections) {
+      const score = confidence(item)
+      if (score >= threshold &&
+        item.categories[0]?.categoryName === detection.categories[0]?.categoryName &&
+        overlaps(detection.boundingBox, item.boundingBox) && score > bestScore) {
+        bestScore = score
+      }
+    }
+    return bestScore
   }
 
   return { full, tileRow, toOriginal, confidence, confirm, confirmDark }
