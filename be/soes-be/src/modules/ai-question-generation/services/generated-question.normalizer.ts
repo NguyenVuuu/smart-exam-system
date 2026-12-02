@@ -38,6 +38,42 @@ export function safeTruncate(text: string, maxLength = 200): string {
   return `${trimmed.slice(0, cutPoint).trimEnd()}...`;
 }
 
+function normalizeTrueFalseLabel(text: string): "Đúng" | "Sai" | null {
+  const cleaned = text
+    .trim()
+    .replace(/^(?:[A-Da-d]|\d+)\s*[.):\-]\s*/, "")
+    .replace(/[.:\s]+$/g, "")
+    .toLocaleLowerCase("vi");
+  if (["true", "đúng", "true (đúng)", "đúng (true)", "true/đúng", "đúng/true"].includes(cleaned)) return "Đúng";
+  if (["false", "sai", "false (sai)", "sai (false)", "false/sai", "sai/false"].includes(cleaned)) return "Sai";
+  return null;
+}
+
+function normalizeTrueFalseOptions(options: Array<{ content?: string; isCorrect?: boolean }>) {
+  for (const option of options) {
+    if (!option || typeof option.content !== "string") continue;
+    const label = normalizeTrueFalseLabel(option.content);
+    if (label) option.content = label;
+  }
+
+  const correctOptions = options.filter((opt) => opt?.isCorrect === true);
+  if (correctOptions.length !== 1) return options;
+
+  const trueOpt = options.find((opt) => opt?.content === "Đúng");
+  const falseOpt = options.find((opt) => opt?.content === "Sai");
+  const correctLabel = normalizeTrueFalseLabel(String(correctOptions[0]?.content ?? ""));
+  if (!correctLabel) return options;
+
+  if ((trueOpt && falseOpt) || options.length === 1) {
+    const isTrueCorrect = correctLabel === "Đúng";
+    return [
+      { content: "Đúng", isCorrect: isTrueCorrect },
+      { content: "Sai", isCorrect: !isTrueCorrect },
+    ];
+  }
+  return options;
+}
+
 export function normalizeObjectiveFields(payload: unknown) {
   if (!payload || typeof payload !== "object") return payload;
   const questions = (payload as { questions?: unknown }).questions;
@@ -113,12 +149,7 @@ export function normalizeObjectiveFields(payload: unknown) {
       });
 
       if (q.type === "TRUE_FALSE" && Array.isArray(q.options)) {
-        q.options.forEach((option) => {
-          if (!option || typeof option.content !== "string") return;
-          const label = option.content.trim().toLocaleLowerCase("vi");
-          if (label === "true" || label === "đúng") option.content = "Đúng";
-          if (label === "false" || label === "sai") option.content = "Sai";
-        });
+        q.options = normalizeTrueFalseOptions(q.options);
       }
     } else {
       delete (q as { sourceLocation?: string | null }).sourceLocation;
