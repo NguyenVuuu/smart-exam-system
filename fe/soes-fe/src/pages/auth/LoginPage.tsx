@@ -115,11 +115,11 @@ export default function LoginPage() {
       {/* Footer */}
       <footer className="mt-6 text-center text-xs text-gray-400">
         <p>{systemSettings.copyright || '© 2026 SOES - Smart Online Exam System'}</p>
-        <p className="mt-1 text-[11px] text-gray-400">
-          Hotline: <span className="font-semibold text-gray-600">{systemSettings.supportHotline || '1900 6868'}</span>
-          {' · '}
-          Email: <span className="font-semibold text-gray-600">{systemSettings.supportEmail || 'hotro.khaothi@soes.edu.vn'}</span>
-        </p>
+        {(systemSettings.supportHotline || systemSettings.supportEmail) && <p className="mt-1 text-[11px] text-gray-400">
+          {systemSettings.supportHotline && <>Hotline: <span className="font-semibold text-gray-600">{systemSettings.supportHotline}</span></>}
+          {systemSettings.supportHotline && systemSettings.supportEmail && ' · '}
+          {systemSettings.supportEmail && <>Email: <span className="font-semibold text-gray-600">{systemSettings.supportEmail}</span></>}
+        </p>}
       </footer>
     </div>
   )

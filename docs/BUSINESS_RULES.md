@@ -117,7 +117,7 @@ Rule:
 - Moi material thuoc mot course offering.
 - File name unique trong cung course offering.
 - Metadata file duoc luu trong DB.
-- File hoc tap luu bang storage provider duoc cau hinh, hien tai uu tien Supabase cho materials.
+- File hoc tap luu bang AWS S3 thong qua storage service cua backend.
 - `aiEnabled` cho biet material co duoc phep dung trong AI generation hay khong.
 
 ## 4. Ngan hang cau hoi
@@ -373,8 +373,8 @@ Violation co `source`: `WEBCAM`, `SCREEN`, `BROWSER`, `PROCTOR`.
 
 ### BR-31: Evidence
 
-- Evidence luu file trong MinIO khi storage san sang.
-- Co fallback local evidence neu upload MinIO loi.
+- Evidence luu file trong AWS S3 evidence bucket.
+- Loi upload khong duoc am tham ghi vao local storage; client co the retry khi ket noi tro lai.
 - DB luu metadata trong `ViolationEvidence`; `Violation.evidenceUrls` la legacy JSON.
 - Evidence type: `WEBCAM_IMAGE`, `SCREEN_IMAGE`.
 - Prefix khuyen nghi dung `proctoringStoragePath` tren schedule.

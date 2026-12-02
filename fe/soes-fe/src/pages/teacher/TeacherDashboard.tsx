@@ -16,11 +16,32 @@ import { useAuthStore } from '../../store/authStore'
 import TeacherSidebar from './components/TeacherSidebar'
 import TeacherTopBar from './components/TeacherTopBar'
 import { useTeacherCourses } from './hooks/useTeacherCourses'
+import { useEffect } from 'react'
+import { useAccountQuery } from '../../hooks/useAccountQuery'
+import { getQuestionAudit } from './api/teacher-questions.api'
+import { getDashboardMonitoring } from './api/teacher-dashboard.api'
+import { violationTypeLabels } from './constants/violationLog.constants'
+import { formatDateTime } from '../../utils/date.utils'
+
+const loadAudit = () => getQuestionAudit({ page: 1, pageSize: 1 })
 
 export default function TeacherDashboard() {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
-  const { courses, currentSemesterId, currentSemesterName } = useTeacherCourses()
+  const { courses, currentSemesterId, currentSemesterName, loading, error, retry } = useTeacherCourses()
+  const audit = useAccountQuery(['teacher-dashboard-audit'], loadAudit)
+  const monitoring = useAccountQuery(['teacher-dashboard-monitoring'], getDashboardMonitoring)
+  const { reload: reloadMonitoring } = monitoring
+  useEffect(() => {
+    const timer = window.setInterval(() => void reloadMonitoring(), 30_000)
+    return () => window.clearInterval(timer)
+  }, [reloadMonitoring])
+  const courseValue = (value: number) => loading ? 'Đang tải…' : error ? '—' : value
+  const refresh = () => {
+    retry()
+    void audit.reload()
+    void monitoring.reload()
+  }
   const currentCourses = courses.filter(({ semesterId }) => semesterId === currentSemesterId)
   const currentStudentCount = currentCourses.reduce((total, course) => total + course.totalStudents, 0)
   const currentExamCount = currentCourses.reduce((total, course) => total + course.totalExams, 0)
@@ -38,16 +59,18 @@ export default function TeacherDashboard() {
             <div className="absolute right-0 top-0 translate-x-4 -translate-y-4 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
             <div className="relative z-10 max-w-2xl">
               <span className="px-2.5 py-1 bg-white/20 text-white rounded-full text-xs font-medium tracking-wide uppercase">
-                {currentSemesterName ?? 'Chưa thiết lập học kỳ hiện tại'}
+                {loading ? 'Đang tải học kỳ…' : error ? 'Không thể tải học kỳ' : currentSemesterName ?? 'Chưa thiết lập học kỳ hiện tại'}
               </span>
               <h1 className="text-2xl font-bold mt-2 tracking-tight">
                 Xin chào, {user?.fullName ?? 'Giảng viên'}!
               </h1>
               <p className="text-xs text-blue-100 mt-1 leading-relaxed">
-                Hệ thống SOES ghi nhận 2 bài thi sắp diễn ra, ca thi trực tuyến đang mở và 2 cảnh báo cần rà soát.
+                {monitoring.isError ? 'Không thể tải tổng quan giám sát.' : !monitoring.data ? 'Đang tải tổng quan giám sát…' :
+                  `${monitoring.data.openScheduleCount} ca coi thi đang mở, ${monitoring.data.violationCount} sự kiện giám sát được ghi nhận trong các ca này.`}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 mt-4">
+                <button type="button" onClick={refresh} className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-semibold text-xs rounded-xl">Làm mới</button>
                 <button
                   onClick={() => navigate('/teacher/proctoring')}
                   className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5"
@@ -66,14 +89,18 @@ export default function TeacherDashboard() {
             </div>
           </div>
 
+          {(error || audit.isError || monitoring.isError) && <p role="alert" className="text-sm text-rose-600">
+            Không thể tải một số dữ liệu tổng quan. Nhấn Làm mới để thử lại.
+          </p>}
+
           {/* Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Lớp HP Phụ Trách</p>
-                <p className="text-2xl font-bold text-gray-900">{currentCourses.length}</p>
+                <p className="text-2xl font-bold text-gray-900">{courseValue(currentCourses.length)}</p>
                 <p className="text-xs text-emerald-600 font-medium flex items-center gap-1">
-                  <span>{currentCourses.filter(({ status }) => status === 'ACTIVE').length} lớp đang mở</span>
+                  <span>{loading || error ? 'Chưa có dữ liệu' : `${currentCourses.filter(({ status }) => status === 'ACTIVE').length} lớp đang mở`}</span>
                 </p>
               </div>
               <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -84,7 +111,7 @@ export default function TeacherDashboard() {
             <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Tổng Sinh Viên</p>
-                <p className="text-2xl font-bold text-gray-900">{currentStudentCount}</p>
+                <p className="text-2xl font-bold text-gray-900">{courseValue(currentStudentCount)}</p>
                 <p className="text-xs text-gray-400">Đã ghi danh kỳ này</p>
               </div>
               <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -95,8 +122,8 @@ export default function TeacherDashboard() {
             <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Câu Hỏi Cần Rà Soát</p>
-                <p className="text-2xl font-bold text-rose-600">4</p>
-                <p className="text-xs text-rose-600 font-medium">Thiếu đáp án/test case/giải thích</p>
+                <p className="text-2xl font-bold text-rose-600">{audit.isError ? '—' : audit.data ? audit.data.summary.requiredQuestionCount + audit.data.summary.warningQuestionCount : 'Đang tải…'}</p>
+                <p className="text-xs text-rose-600 font-medium">Câu hỏi có lỗi hoặc cảnh báo chất lượng</p>
               </div>
               <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                 <AlertCircle size={20} />
@@ -105,9 +132,9 @@ export default function TeacherDashboard() {
 
             <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500">Kỳ Thi Đã Công Bố</p>
-                <p className="text-2xl font-bold text-emerald-600">{currentExamCount}</p>
-                <p className="text-xs text-emerald-600 font-medium">Đã mở cho SV làm bài</p>
+                <p className="text-xs font-medium text-gray-500">Ca Thi Theo Lớp</p>
+                <p className="text-2xl font-bold text-emerald-600">{courseValue(currentExamCount)}</p>
+                <p className="text-xs text-emerald-600 font-medium">Tổng số ca thi gắn với các lớp kỳ này</p>
               </div>
               <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <FileCheck size={20} />
@@ -202,7 +229,9 @@ export default function TeacherDashboard() {
               </div>
 
               <div className="space-y-3">
-                {currentCourses.map((course) => (
+                {loading && <p role="status" className="py-6 text-center text-xs text-gray-500">Đang tải lớp học phần…</p>}
+                {error && <p className="py-6 text-center text-xs text-rose-600">{error}</p>}
+                {!loading && !error && currentCourses.map((course) => (
                   <div
                     key={course.id}
                     onClick={() => navigate(`/teacher/courses/${course.id}`)}
@@ -230,7 +259,7 @@ export default function TeacherDashboard() {
                     </button>
                   </div>
                 ))}
-                {currentCourses.length === 0 && (
+                {!loading && !error && currentCourses.length === 0 && (
                   <p className="py-6 text-center text-xs text-gray-500">
                     Chưa có lớp học phần được phân công trong học kỳ hiện tại.
                   </p>
@@ -242,25 +271,20 @@ export default function TeacherDashboard() {
             <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm space-y-4 h-fit">
               <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
                 <AlertTriangle size={15} className="text-amber-500" />
-                Cảnh Báo Ca Thi Đang Mở
+                Sự Kiện Giám Sát Ca Thi Đang Mở
               </h2>
 
               <div className="space-y-3">
-                <div className="p-3 bg-rose-50/70 border border-rose-100 rounded-xl space-y-1">
-                  <div className="flex justify-between items-center text-xs font-bold text-rose-800">
-                    <span>Phạm Đức Anh (US000013)</span>
-                    <span className="text-xs text-rose-600 font-mono">10:14:20</span>
-                  </div>
-                  <p className="text-xs text-rose-700">Webcam không phát hiện khuôn mặt quá 15 giây.</p>
-                </div>
-
-                <div className="p-3 bg-amber-50/70 border border-amber-100 rounded-xl space-y-1">
-                  <div className="flex justify-between items-center text-xs font-bold text-amber-800">
-                    <span>Trần Minh Nam (US000011)</span>
-                    <span className="text-xs text-amber-600 font-mono">10:12:05</span>
-                  </div>
-                  <p className="text-xs text-amber-700">Phát hiện chuyển tab trình duyệt ra ngoài.</p>
-                </div>
+                {monitoring.isError ? <p className="text-xs text-rose-600">Không thể tải sự kiện giám sát.</p> : !monitoring.data ?
+                  <p role="status" className="text-xs text-gray-500">Đang tải sự kiện giám sát…</p> :
+                  monitoring.data.violations.length === 0 ? <p className="text-xs text-gray-500">Chưa ghi nhận sự kiện giám sát trong các ca coi thi đang mở.</p> :
+                  monitoring.data.violations.map((violation) => <div key={violation.id} className="p-3 bg-amber-50/70 border border-amber-100 rounded-xl space-y-1">
+                    <div className="flex flex-wrap justify-between gap-2 text-xs font-bold text-amber-800">
+                      <span>{violation.studentName} ({violation.studentCode})</span>
+                      <time dateTime={violation.timestamp} className="text-xs font-mono">{formatDateTime(violation.timestamp)}</time>
+                    </div>
+                    <p className="text-xs text-amber-700">{violationTypeLabels[violation.type] ?? violation.type}</p>
+                  </div>)}
               </div>
 
               <button

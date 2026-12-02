@@ -129,7 +129,7 @@ Tai lieu hoc tap theo course offering:
 
 - `title`, `fileName`, `objectName`, `fileSize`, `contentType`, `storagePath`
 - `checksum`
-- `storageProvider`: `LOCAL`, `SUPABASE`, `MINIO`
+- `storageProvider`: `LOCAL`, `SUPABASE`, `S3`
 - `aiEnabled`
 - `courseOfferingId`, `uploaderId`
 

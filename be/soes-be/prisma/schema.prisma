@@ -1277,7 +1277,6 @@ enum FileStorageProvider {
   S3
   LOCAL
   SUPABASE
-  MINIO
 }
 
 enum ProgrammingLanguage {

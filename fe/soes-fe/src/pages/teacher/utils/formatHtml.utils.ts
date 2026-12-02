@@ -148,11 +148,11 @@ export function formatPlainTextToHtml(content?: string | null): string {
       .replace(/<br\s*\/?>/gi, '\n')
   }
 
-  // 3. Kiểm tra nếu đã chứa thẻ HTML cấu trúc và không còn marker markdown chưa xử lý
-  const hasStructuredHtml = /<\/?(?:h[1-6]|ul|ol|li|pre|code|table|blockquote)\b/i.test(raw)
-  const hasMarkdownMarkers = /^#{1,6}\s+|```|^[-*+]\s+/m.test(raw)
-  if (hasStructuredHtml && !hasMarkdownMarkers) {
-    return cleanMathAndEscapes(raw)
+  // Editor HTML is already formatted. Rewrapping paragraphs can trigger an
+  // endless controlled-editor update loop; processing math can also alter code.
+  const hasStructuredHtml = /<\/?(?:p|div|br|hr|img|h[1-6]|ul|ol|li|pre|code|table|blockquote)\b/i.test(raw)
+  if (hasStructuredHtml) {
+    return raw
   }
 
   // 4. Bảo vệ code blocks khỏi các xử lý xuống dòng hoặc inline format

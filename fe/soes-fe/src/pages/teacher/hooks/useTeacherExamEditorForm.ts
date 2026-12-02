@@ -27,6 +27,7 @@ import {
 import { POSITIVE_INTEGER_REGEX } from '../utils/teacherValidation.utils'
 import * as examApi from '../api/teacher-exams.api'
 import type { TeacherExamQuestionInput } from '../api/teacher-exams.api'
+import { useAuthStore } from '../../../store/authStore'
 
 const toExamQuestionInput = (item: ExamQuestionItem): TeacherExamQuestionInput => {
   const placement = { points: normalizePoint(item.points), sectionId: item.sectionId }
@@ -82,6 +83,7 @@ export function useTeacherExamEditorForm({
   currentSemesterId,
 }: UseTeacherExamEditorFormParams) {
   const navigate = useNavigate()
+  const user = useAuthStore((state) => state.user)
   const [, setSearchParams] = useSearchParams()
   const initializedSourceId = useRef<string | null>(null)
   const persistedExamId = useRef<string | null>(null)
@@ -284,10 +286,10 @@ export function useTeacherExamEditorForm({
 
     const newQuestion: Question = {
       id: `q-manual-${Date.now()}`,
-      subjectId: savedQ.subjectId || 'sub-01',
-      subjectName: savedQ.subjectName || 'Lập trình Java căn bản',
-      teacherId: 'gv-01',
-      teacherName: 'TS. Nguyễn Văn Giảng',
+      subjectId: savedQ.subjectId || selectedSubjectId,
+      subjectName: savedQ.subjectName || selectedSubject.subjectName,
+      teacherId: user?.profileId ?? '',
+      teacherName: user?.fullName ?? '',
       bankScope: 'PERSONAL',
       reviewStatus: 'PRIVATE',
       type: savedQ.type || (examType === 'PROGRAMMING' ? 'PROGRAMMING' : 'SINGLE_CHOICE'),

@@ -15,7 +15,6 @@ import 'tinymce/skins/ui/oxide/skin.min.css'
 import contentUiCss from 'tinymce/skins/ui/oxide/content.min.css?raw'
 import contentDefaultCss from 'tinymce/skins/content/default/content.min.css?raw'
 import { useMemo } from 'react'
-import { formatPlainTextToHtml } from '../../../utils/formatHtml.utils'
 import type { Editor as TinyMCEEditor } from 'tinymce'
 import { resolveStorageAssetUrls } from '../../../../../utils/storage-assets'
 
@@ -36,7 +35,9 @@ export default function RichTextEditor({
   height = 280,
   onInit,
 }: RichTextEditorProps) {
-  const normalizedValue = useMemo(() => formatPlainTextToHtml(resolveStorageAssetUrls(value)), [value])
+  // Callers format imported text once. Keep editor output unchanged while typing
+  // so TinyMCE and React do not repeatedly normalize each other's HTML.
+  const normalizedValue = useMemo(() => resolveStorageAssetUrls(value), [value])
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white focus-within:border-blue-500">

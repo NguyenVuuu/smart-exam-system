@@ -4,6 +4,41 @@ import type * as monaco from 'monaco-editor'
 import { getLibraryCandidates, registerProgrammingCompletions } from '../../src/pages/student/components/take-exam/code-editor/programming-completions'
 import { getProgrammingSource } from '../../src/pages/student/components/take-exam/code-editor/programming-starters'
 import { getProgrammingTypeCandidates } from '../../src/pages/student/components/take-exam/code-editor/programming-types'
+import { getProgrammingSnippetCandidates } from '../../src/pages/student/components/take-exam/code-editor/programming-snippets'
+
+test('Java main and sysout expand in Monaco and Tab moves out of the print argument', async ({ page }) => {
+  test.setTimeout(30_000)
+  await page.goto('/tests/browser/fixtures/java-snippets.html')
+  const input = page.getByRole('textbox', { name: 'Editor content' })
+  await expect(input).toBeFocused()
+  await page.keyboard.type('main')
+  await page.evaluate(() => (window as Window & { acceptSuggestion: () => Promise<void> }).acceptSuggestion())
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#source')).toContainText('public static void main(String[] args)')
+  await page.keyboard.type('sysout')
+  await page.evaluate(() => (window as Window & { acceptSuggestion: () => Promise<void> }).acceptSuggestion())
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('"Hello"')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type(' // done')
+  const source = page.locator('#source')
+  await expect(source).toContainText('System.out.println(')
+  await expect(source).toContainText('"Hello"')
+  await expect(source).toContainText('); // done')
+  await expect(source).not.toContainText('sysout')
+})
+
+test('Java templates are scoped to fresh Java lines, not C, C++ or member access', () => {
+  const snippets = getProgrammingSnippetCandidates('JAVA', '    ')
+  expect(snippets.find(({ name }) => name === 'main')?.snippet).toBe('public static void main(String[] args) {\n\t$0\n}')
+  expect(snippets.find(({ name }) => name === 'psvm')?.snippet).toBe(snippets.find(({ name }) => name === 'main')?.snippet)
+  expect(snippets.find(({ name }) => name === 'sysout')?.snippet).toBe('System.out.println(${1});$0')
+  expect(snippets.find(({ name }) => name === 'sout')?.snippet).toBe(snippets.find(({ name }) => name === 'sysout')?.snippet)
+  for (const language of ['C', 'CPP'] as const) expect(getProgrammingSnippetCandidates(language, '')).toEqual([])
+  for (const prefix of ['System.', 'other.', '// ', 'String text = "']) {
+    expect(getProgrammingSnippetCandidates('JAVA', prefix)).toEqual([])
+  }
+})
 
 test('shows a valid program until the student has written or saved source', () => {
   expect(getProgrammingSource('CPP', undefined, undefined)).toContain('int main()')
@@ -58,7 +93,7 @@ test('registers Java completions with the typed range and cleans up providers', 
       constructor(public startLineNumber: number, public startColumn: number, public endLineNumber: number, public endColumn: number) {}
     },
     languages: {
-      CompletionItemKind: { Class: 1, Function: 2, Keyword: 3 },
+      CompletionItemKind: { Class: 1, Function: 2, Keyword: 3, Snippet: 4 },
       CompletionItemInsertTextRule: { InsertAsSnippet: 4 },
       registerCompletionItemProvider(language: string, provider: monaco.languages.CompletionItemProvider) {
         providers.set(language, provider)
@@ -105,6 +140,20 @@ test('registers Java completions with the typed range and cleans up providers', 
     insertText: 'ArrayList',
     range: { startColumn: 1, endColumn: 7 },
     additionalTextEdits: [{ text: 'import java.util.ArrayList;\n', range: { startLineNumber: 1, startColumn: 1 } }],
+  })
+  const snippetModel = {
+    getValue: () => '    sysout',
+    getPositionAt: () => ({ lineNumber: 1, column: 1 }),
+    getLineContent: () => '    sysout',
+    getWordUntilPosition: () => ({ word: 'sysout', startColumn: 5, endColumn: 11 }),
+  } as unknown as monaco.editor.ITextModel
+  const snippetCompletions = await Promise.resolve(providers.get('java')!.provideCompletionItems(
+    snippetModel, { lineNumber: 1, column: 11 } as monaco.Position,
+    {} as monaco.languages.CompletionContext, {} as monaco.CancellationToken,
+  ))
+  expect(snippetCompletions?.suggestions.find(({ label }) => label === 'sysout')).toMatchObject({
+    kind: 4, insertText: 'System.out.println(${1});$0', insertTextRules: 4,
+    range: { startColumn: 5, endColumn: 11 },
   })
   dispose()
   expect(providers.size).toBe(0)

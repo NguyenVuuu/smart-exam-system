@@ -38,7 +38,7 @@ export default function AdminUsersPage() {
   const [phone, setPhone] = useState('')
   const [userDepartmentId, setUserDepartmentId] = useState('NONE')
   const [userStatus, setUserStatus] = useState<AdminUser['status']>('ACTIVE')
-  const [importText, setImportText] = useState('US000007, Nguyễn Văn Hùng, hung.nv@soes.edu.vn')
+  const [importText, setImportText] = useState('')
 
   const filteredUsers = useMemo(() => data.users.filter((item) =>
     (group === 'STAFF' ? (item.role === 'ADMIN' || item.role === 'EDUCATION_OFFICER') &&

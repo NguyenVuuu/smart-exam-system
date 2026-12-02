@@ -15,7 +15,6 @@ import AdminTablePanel from './components/AdminTablePanel'
 import AdminToolbar from './components/AdminToolbar'
 import { useAdminSemesters } from './hooks/useAdminSemesters'
 
-const academicYearOptions = ['2024 - 2025', '2025 - 2026', '2026 - 2027']
 const termOptions: Array<{ value: AcademicYear['term']; label: string }> = [
   { value: 1, label: 'Học kỳ 1' },
   { value: 2, label: 'Học kỳ 2' },
@@ -27,7 +26,18 @@ export default function AdminAcademicPage() {
   const { items, loading, error, create, activate, retry } = useAdminSemesters()
   const [yearFilter, setYearFilter] = useState('ALL')
   const [status, setStatus] = useState<'ALL' | AcademicYear['status']>('ALL')
-  const [selectedAcademicYear, setSelectedAcademicYear] = useState('2025 - 2026')
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState(() => {
+    const year = new Date().getFullYear()
+    return `${year} - ${year + 1}`
+  })
+  const academicYearOptions = [...new Set([
+    ...items.map((item) => item.academicYear),
+    selectedAcademicYear,
+    ...[-1, 0, 1].map((offset) => {
+      const year = new Date().getFullYear() + offset
+      return `${year} - ${year + 1}`
+    }),
+  ])].sort()
   const [selectedTerm, setSelectedTerm] = useState<AcademicYear['term']>(1)
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')

@@ -13,8 +13,7 @@ Codebase hien tai gom:
 - Socket.IO cho realtime proctoring va WebRTC signaling.
 - Gemini cho AI question generation.
 - Judge0 CE cho cham bai lap trinh.
-- Supabase Storage cho course materials, question images, AI source files va system assets.
-- MinIO cho proctoring evidence.
+- AWS S3 cho course materials, question images, AI source files, system assets va proctoring evidence.
 
 ## 2. Doi tuong su dung va Mo hinh Tai khoan
 
@@ -101,7 +100,7 @@ Role: `STUDENT`.
 
 - `Post` theo lop hoc phan, co `DRAFT`, `PUBLISHED`, `HIDDEN`, pin va attachments.
 - `Material` theo lop hoc phan, unique file name trong tung course offering.
-- Storage provider ho tro `LOCAL`, `SUPABASE`, `MINIO`; tai lieu hoc tap hien dung Supabase.
+- Storage provider ho tro `LOCAL`, `SUPABASE`, `S3`; runtime hien dung S3.
 
 ### Ngan hang cau hoi
 
@@ -166,7 +165,7 @@ He thong theo doi:
 - Screen share: stopped, permission denied.
 - Proctor manual capture: webcam/screen evidence.
 
-Realtime dung Socket.IO va WebRTC signaling. Evidence luu metadata trong DB va file trong MinIO, fallback local evidence co endpoint `/api/local-evidence` cho Teacher/Admin.
+Realtime dung Socket.IO va WebRTC signaling. Evidence luu metadata trong DB va file trong S3; endpoint `/api/local-evidence` chi con de doc du lieu local legacy neu con.
 
 ### Notification, audit va phuc khao
 
@@ -191,12 +190,12 @@ Backend:
 - Zod validation.
 - Socket.IO va Socket.IO Redis adapter.
 - ioredis.
-- Supabase JS, MinIO client.
+- AWS S3 SDK.
 - Gemini SDK `@google/genai`.
 
 Infrastructure local:
 
-- `docker-compose.yml` chay PostgreSQL, Redis, MinIO, Judge0 DB/server/workers.
+- `docker-compose.yml` chay PostgreSQL, Redis, Judge0 DB/server/workers.
 - Frontend va backend chay rieng bang `npm run dev` trong tung thu muc.
 
 ## 5. Kien truc

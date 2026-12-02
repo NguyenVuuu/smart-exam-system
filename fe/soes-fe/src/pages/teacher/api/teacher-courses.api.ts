@@ -16,7 +16,12 @@ export async function getTeacherCourses() {
   const response = await apiClient.get<ApiResponse<TeacherCoursesResponse>>('/teacher/course-offerings', {
     params: { page: 1, pageSize: 100 },
   })
-  return response.data.data
+  const first = response.data.data
+  const remaining = await Promise.all(Array.from({ length: Math.max(0, first.pagination.totalPages - 1) },
+    (_, index) => apiClient.get<ApiResponse<TeacherCoursesResponse>>('/teacher/course-offerings', {
+      params: { page: index + 2, pageSize: 100 },
+    }).then(({ data }) => data.data)))
+  return { ...first, items: [first, ...remaining].flatMap((page) => page.items) }
 }
 
 export async function getTeacherCourseDetail(id: string) {

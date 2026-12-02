@@ -13,6 +13,7 @@ import TakeExamHeader from './components/take-exam/TakeExamHeader'
 import TakeExamProgress from './components/take-exam/TakeExamProgress'
 import './components/take-exam/take-exam.css'
 import { useExamIntegrityGuard } from './hooks/take-exam/useExamIntegrityGuard'
+import { useExamFullscreenCleanup } from './hooks/take-exam/useExamFullscreenCleanup'
 import { cancelScheduledExamScreenShareStop, isExamScreenShareStreamLive, scheduleExamScreenShareStop, stopActiveExamScreenShareStream, type ExamScreenShareStatus, useExamScreenShare } from './hooks/take-exam/useExamScreenShare'
 import { useExamWebcam } from './hooks/take-exam/useExamWebcam'
 import { captureScreenEvidence, useScreenShareViolationMonitor } from './hooks/take-exam/useScreenShareViolationMonitor'
@@ -51,6 +52,7 @@ function toSessionScreenShareStatus(status: ExamScreenShareStatus, stream: Media
 }
 
 export default function StudentTakeExamPage() {
+  useExamFullscreenCleanup()
   const { courseOfferingId, scheduleId } = useParams<{
     courseOfferingId: string
     scheduleId: string

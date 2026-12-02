@@ -13,13 +13,12 @@ Express/TypeScript Backend
     |
     +-- PostgreSQL / Prisma
     +-- Redis
-    +-- Supabase Storage
-    +-- MinIO
+    +-- AWS S3
     +-- Gemini API
     +-- Judge0 CE
 ```
 
-Backend va frontend khong nam trong `docker-compose.yml`; compose chi cung cap local infrastructure: PostgreSQL, Redis, MinIO va Judge0.
+Backend va frontend khong nam trong `docker-compose.yml`; compose chi cung cap local infrastructure: PostgreSQL, Redis va Judge0. File storage dung AWS S3.
 
 ## Frontend
 
@@ -62,7 +61,7 @@ Stack hien tai:
 - Redis cho refresh token store, token blacklist va live state.
 - Zod validators.
 - Socket.IO va Redis adapter.
-- Supabase/MinIO storage clients.
+- AWS S3 storage client.
 - Gemini va Judge0 integration.
 
 `src/app.ts` mount cac route chinh:
@@ -188,8 +187,7 @@ Redis duoc dung de luu live session state va ho tro nhieu backend instance.
 
 ## Storage
 
-- Supabase Storage: course materials, question images, AI source files, system logo/assets.
-- MinIO: proctoring evidence (`ViolationEvidence`) qua bucket cau hinh.
+- AWS S3: course materials, question images, AI source files, system logo/assets va proctoring evidence (`ViolationEvidence`).
 - Local fallback evidence: `/api/local-evidence`, chi Teacher/Admin duoc doc.
 - PostgreSQL chi luu metadata/path/object key, khong luu binary file.
 

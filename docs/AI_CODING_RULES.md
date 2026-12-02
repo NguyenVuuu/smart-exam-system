@@ -217,7 +217,7 @@ Log:
 
 ## 10. File Upload Rules
 
-All uploaded files must be stored in MinIO.
+All uploaded files must be stored in AWS S3 through the backend storage service.
 
 Never store files inside the application server filesystem.
 
