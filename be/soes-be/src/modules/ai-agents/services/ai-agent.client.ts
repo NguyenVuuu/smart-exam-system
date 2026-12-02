@@ -100,4 +100,4 @@ export const requestQuestionDraftAgent = (payload: unknown, timeoutMs: number) =
   requestAgent('/v1/teacher/question-draft', payload, z.record(z.string(), z.unknown()), timeoutMs)
 
 export const requestProgrammingReviewAgent = (payload: unknown) =>
-  requestAgent('/v1/teacher/programming-review', payload, programmingReviewAnswerSchema)
+  requestAgent('/v1/teacher/programming-review', payload, programmingReviewAnswerSchema, Math.max(aiAgentConfig.timeoutMs, 120_000))

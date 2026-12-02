@@ -99,6 +99,7 @@ export function toGetAttemptResultResponseDto(result: AttemptResult): GetAttempt
     reviewAvailableAt: result.reviewAvailableAt?.toISOString() ?? null,
     scoreAdjustments: result.scoreAdjustments.map((adj) => ({
       ...adj,
+      detailsAvailableAt: adj.detailsAvailableAt?.toISOString() ?? null,
       adjustedAt: adj.adjustedAt instanceof Date ? adj.adjustedAt.toISOString() : adj.adjustedAt,
     })),
   }

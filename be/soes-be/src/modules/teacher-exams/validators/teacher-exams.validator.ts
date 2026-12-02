@@ -61,6 +61,8 @@ const examQuestionPlacementSchema = z.object({
 })
 
 const inlineExamQuestionSchema = z.object({
+  solutionRequirements: z.string().trim().max(2000).refine(value => value.split(/\r?\n/).filter(line => line.trim()).length <= 19, 'Tối đa 19 yêu cầu cách giải.').optional().nullable(),
+  loopRequirement: z.enum(['ANY', 'FOR_OR_WHILE', 'WHILE', 'FOR']).optional().nullable(),
   title: z.string().trim().min(1).max(1000),
   content: z.string().trim().min(1),
   explanation: z.string().trim().optional().nullable(),

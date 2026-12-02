@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import { startProgrammingReviewJobs, stopProgrammingReviewJobs } from './jobs/programming-review.jobs'
 import { createServer } from 'http'
 import app from './app'
 import { startExamAttemptJobs, stopExamAttemptJobs } from './jobs/exam-attempt.jobs'
@@ -36,7 +37,7 @@ async function shutdown() {
   const drained = new Promise<void>(resolve => httpServer.close(() => resolve()))
   let completed = false
   try {
-    await Promise.all([stopExamAttemptJobs(), stopExamAnchorJobs(), stopFaceReviewImageJobs(), stopAttemptGradingJobs(), stopAiSourceRetentionJobs()])
+    await Promise.all([stopExamAttemptJobs(), stopExamAnchorJobs(), stopFaceReviewImageJobs(), stopAttemptGradingJobs(), stopAiSourceRetentionJobs(), stopProgrammingReviewJobs()])
     await stopProctoringRealtime()
     await drained
     await prisma.$disconnect()
@@ -74,6 +75,7 @@ async function startServer(): Promise<void> {
     stopPerformance = startPerformanceReporting(realtimeConnectionCount)
     startExamAttemptJobs()
     startAttemptGradingJobs()
+    startProgrammingReviewJobs()
     startExamAnchorJobs()
     startAiSourceRetentionJobs()
     if (process.env.FACE_VERIFICATION_ENABLED === 'true') startFaceReviewImageJobs()

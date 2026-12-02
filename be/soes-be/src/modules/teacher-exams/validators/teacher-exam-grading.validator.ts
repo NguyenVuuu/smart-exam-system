@@ -21,6 +21,15 @@ const violationTypeSchema = z.enum([
 ])
 
 export const submissionQuerySchema = z.object(paginationFields)
+const programmingEvidenceSchema = z.array(z.object({
+  submissionId: z.string().uuid(), fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  feedback: z.object({ explanation: z.string().trim().min(5).max(1000),
+    correctedOptionIds: z.array(z.string().uuid()).min(1).max(20).optional(),
+    scoreAfter: z.number().min(0).max(1000).optional() }).optional(),
+  parts: z.array(z.enum(['REQUIREMENTS', 'SOURCE_CODE', 'TEST_CASES', 'AI_REVIEW', 'ANSWER_KEY'])).min(1).max(5)
+    .refine(parts => new Set(parts).size === parts.length, 'Duplicate evidence parts')
+    .refine(parts => parts.some(part => part !== 'AI_REVIEW'), 'AI review must accompany original evidence'),
+})).max(20).optional()
 export const violationQuerySchema = z.object({
   ...paginationFields,
   keyword: z.string().trim().max(100).optional(),
@@ -28,6 +37,7 @@ export const violationQuerySchema = z.object({
   violationType: violationTypeSchema.optional(),
 })
 export const manualGradeSchema = z.object({
+  programmingEvidence: programmingEvidenceSchema,
   score: z.coerce.number().min(0).max(1000),
   reason: z.string().trim().min(5).max(1000),
   adjustmentType: z.enum(['SYSTEM_ERROR', 'VIOLATION', 'MANUAL_REVIEW', 'GRADE_APPEAL', 'OTHER']).optional(),
@@ -35,6 +45,7 @@ export const manualGradeSchema = z.object({
   violationIds: z.array(z.string().uuid()).max(20).optional(),
 })
 export const finalizeScoreSchema = z.object({
+  programmingEvidence: programmingEvidenceSchema,
   score: z.coerce.number().min(0).max(1000),
   reason: z.string().trim().min(5).max(1000).optional(),
   adjustmentType: z.enum(['SYSTEM_ERROR', 'VIOLATION', 'MANUAL_REVIEW', 'GRADE_APPEAL', 'OTHER']).optional(),
@@ -43,6 +54,7 @@ export const finalizeScoreSchema = z.object({
 })
 export const bulkFinalizeScoresSchema = z.object({
   items: z.array(z.object({
+    programmingEvidence: programmingEvidenceSchema,
     attemptId: z.string().min(1),
     score: z.coerce.number().min(0).max(1000),
     reason: z.string().trim().min(5).max(1000).optional(),

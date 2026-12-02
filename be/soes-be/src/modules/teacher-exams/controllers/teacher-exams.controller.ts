@@ -196,6 +196,10 @@ export const finalizeSubmissionScore = async (req: Request, res: Response) => {
     req.user!.profileId, req.user!.id, id, scheduleId, attemptId!, finalizeScoreSchema.parse(req.body),
   ))
 }
+export const programmingAdjustmentEvidence = async (req: Request, res: Response) => {
+  const { id, scheduleId, attemptId } = gradingParams.parse(req.params)
+  send(res, await gradingService.getProgrammingAdjustmentEvidence(req.user!.profileId, id, scheduleId, attemptId!))
+}
 export const finalizeSubmissionScores = async (req: Request, res: Response) => {
   const { id, scheduleId } = gradingParams.parse(req.params)
   send(res, await gradingService.finalizeScores(

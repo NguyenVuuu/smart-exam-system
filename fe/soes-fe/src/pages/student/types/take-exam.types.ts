@@ -10,6 +10,8 @@ export interface TakeExamChoiceOption {
 }
 
 export interface TakeExamQuestion {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   id: string
   orderIndex: number
   type: TakeExamQuestionType

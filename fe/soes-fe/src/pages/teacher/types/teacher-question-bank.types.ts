@@ -21,6 +21,8 @@ export interface TestCase {
 }
 
 export interface Question {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   id: string
   subjectId: string
   subjectName: string

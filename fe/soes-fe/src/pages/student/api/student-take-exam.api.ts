@@ -49,6 +49,8 @@ export interface AttemptResult {
   reason: 'AVAILABLE' | 'GRADING' | 'PENDING_RELEASE' | 'NEVER'
   reviewItems: AttemptReviewItem[]
   scoreAdjustments: Array<{
+    questions?: import('../types/score-adjustment.types').StudentAdjustedQuestion[]
+    detailsAvailableAt?: string | null
     id: string
     adjustmentType: 'SYSTEM_ERROR' | 'VIOLATION' | 'MANUAL_REVIEW' | 'GRADE_APPEAL' | 'OTHER'
     previousScore: number
@@ -252,6 +254,8 @@ interface ApiTakeExamQuestion {
   answer?: string[]
   draftSourceCode?: string | null
   language?: string
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   programmingConfig?: {
     timeLimitMs: number
     memoryLimitMb: number
@@ -270,6 +274,8 @@ function toTakeExamQuestion(q: ApiTakeExamQuestion): TakeExamQuestion {
     content: q.content,
     points: q.points,
     language: isCoding ? (q.language as TakeExamQuestion['language']) : undefined,
+    solutionRequirements: isCoding ? q.solutionRequirements : undefined,
+    loopRequirement: isCoding ? q.loopRequirement : undefined,
     programmingConfig: isCoding ? q.programmingConfig : undefined,
     options: isCoding ? undefined : q.options,
     answer: isCoding

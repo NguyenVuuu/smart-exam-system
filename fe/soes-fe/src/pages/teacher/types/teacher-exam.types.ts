@@ -127,6 +127,7 @@ export interface StudentCodingSubmissionResult {
 }
 
 export interface GradeAdjustment {
+  programmingEvidence?: import('./programming-evidence.types').ProgrammingEvidenceSnapshot | null
   id: string
   adjustmentType: 'SYSTEM_ERROR' | 'VIOLATION' | 'MANUAL_REVIEW' | 'GRADE_APPEAL' | 'OTHER'
   previousScore: number
@@ -146,6 +147,7 @@ export interface RegradeRequest {
 }
 
 export interface ExamSubmission {
+  aiRequirementReview?: { flagged: number; uncertain: number; pending: number; unviewed?: number }
   id: string
   examId: string
   scheduleId: string

@@ -303,6 +303,7 @@ export function copyExam(sourceId: string, teacherId: string) {
           // Decrypt trước khi truyền vào createExamQuestion (vì createExamQuestion sẽ encrypt lại)
           title: decryptField(question.title),
           content: decryptField(question.content),
+          solutionRequirements: decryptNullable(question.solutionRequirements),
           explanation: decryptNullable(question.explanation),
           topics: question.topics.map((topic) => ({ id: topic.topicId, code: topic.code, name: topic.name })),
           options: question.options.map((o) => ({

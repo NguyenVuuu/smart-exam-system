@@ -29,6 +29,8 @@ export const questionBodySchema = z.object({
   subjectId: id,
   title: z.string().trim().min(3).max(200),
   content: z.string().trim().max(10000).optional().nullable(),
+  solutionRequirements: z.string().trim().max(2000).refine(value => value.split(/\r?\n/).filter(line => line.trim()).length <= 19, 'Tối đa 19 yêu cầu cách giải.').optional().nullable(),
+  loopRequirement: z.enum(['ANY', 'FOR_OR_WHILE', 'WHILE', 'FOR']).optional().nullable(),
   explanation: z.string().trim().max(5000).optional().nullable(),
   type: z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'PROGRAMMING']),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
@@ -48,6 +50,8 @@ export const questionBodySchema = z.object({
   }
 }).transform((data) => ({
   ...data,
+  solutionRequirements: data.type === 'PROGRAMMING' ? data.solutionRequirements?.trim() || null : null,
+  loopRequirement: data.type === 'PROGRAMMING' ? data.loopRequirement ?? null : null,
   content: data.type === 'PROGRAMMING' ? data.content!.trim() : (data.content?.trim() || data.title),
 }))
 

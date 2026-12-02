@@ -496,6 +496,8 @@ model Question {
   id                 String                        @id @default(uuid())
   title              String
   content            String
+  solutionRequirements String?
+  loopRequirement    String?
   explanation        String?
   type               QuestionType
   difficulty         QuestionDifficulty
@@ -761,6 +763,8 @@ model ExamQuestion {
   // Snapshot của Question tại thời điểm thêm vào Exam
   title                  String
   content                String
+  solutionRequirements   String?
+  loopRequirement        String?
   explanation            String?
   type                   QuestionType
   difficulty             QuestionDifficulty
@@ -954,6 +958,7 @@ model ScoreAdjustment {
   reason           String
   evidenceUrls     String[]            @default([])
   violationIds     String[]            @default([])
+  programmingEvidence String?
   createdAt        DateTime            @default(now())
   attempt          ExamAttempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   adjustedBy       Teacher             @relation("TeacherScoreAdjustments", fields: [adjustedById], references: [id])
@@ -1023,6 +1028,17 @@ model ProgrammingSubmission {
   memoryUsedKb    Int?
   compilerOutput  String?
   runtimeError    String?
+  aiReviewStatus  String                            @default("PENDING")
+  aiReview        Json?
+  aiReviewAttempts Int                              @default(0)
+  aiReviewStartedAt DateTime?
+  aiReviewedAt    DateTime?
+  aiReviewDecision String?
+  aiReviewDecisionNote String?
+  aiReviewDecidedBy String?
+  aiReviewDecidedAt DateTime?
+  aiReviewViewedAt DateTime?
+  aiReviewViewedBy String?
   submittedAt     DateTime                          @default(now())
   createdAt       DateTime                          @default(now())
   updatedAt       DateTime                          @updatedAt
@@ -1034,6 +1050,7 @@ model ProgrammingSubmission {
 
   @@unique([attemptId, examQuestionId, submissionNo])
   @@index([attemptId, examQuestionId, submittedAt])
+  @@index([aiReviewStatus, aiReviewStartedAt])
 }
 
 model ProgrammingSubmissionTestResult {

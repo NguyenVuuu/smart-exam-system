@@ -71,6 +71,8 @@ function toQuestionSnapshot(question: AutoQuestionPoolItem): SnapshotSource {
     id: question.id,
     title: decryptField(question.title),
     content: decryptField(question.content),
+    solutionRequirements: decryptNullable(question.solutionRequirements),
+    loopRequirement: question.loopRequirement,
     explanation: decryptNullable(question.explanation),
     type: question.type,
     difficulty: question.difficulty,
@@ -173,6 +175,8 @@ function toInlineSnapshot(
 ): SnapshotSource {
   return {
     id: `inline-${index + 1}`,
+    solutionRequirements: question.solutionRequirements,
+    loopRequirement: question.loopRequirement,
     title: question.title,
     content: question.content,
     explanation: question.explanation ?? null,

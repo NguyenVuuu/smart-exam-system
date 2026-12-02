@@ -22,6 +22,16 @@ export const programmingReviewSchema = z.object({
 })
 
 export const programmingReviewAnswerSchema = z.object({
+  analysisVersion: z.number().int().min(1).max(3).optional(),
+  detectedRequirements: z.array(z.object({
+    text: z.string().min(1).max(600), source: z.enum(['TITLE', 'DESCRIPTION']),
+    sourceQuote: z.string().min(1).max(1000), ambiguous: z.boolean().default(false),
+  })).max(20).default([]),
+  requirementExtractionUncertain: z.boolean().default(false),
+  requirementAssessments: z.array(z.object({
+    requirementIndex: z.number().int().min(0).max(19), status: z.enum(['COMPLIANT', 'NEEDS_REVIEW', 'UNCERTAIN']),
+    reasoning: z.string().min(1).max(600), evidence: z.string().max(300).nullable().optional(),
+  })).max(20).default([]),
   summary: z.string().min(1).max(800),
   approach: z.string().max(600).nullable().optional(),
   approachEvidence: z.string().max(300).nullable().optional(),

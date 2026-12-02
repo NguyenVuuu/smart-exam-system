@@ -1,5 +1,6 @@
 import { Wrench, AlertTriangle, BookOpen, HelpCircle, type LucideIcon } from 'lucide-react'
 import type { ExamSubmission } from '../../types/teacher-exam.types'
+import type { ProgrammingEvidenceSelection } from '../../types/programming-evidence.types'
 
 export type AdjustmentType = 'SYSTEM_ERROR' | 'VIOLATION' | 'MANUAL_REVIEW' | 'OTHER'
 
@@ -18,6 +19,7 @@ export interface ChangedItem {
   adjustmentType: AdjustmentType;
   evidenceUrls: string[];
   violationIds: string[];
+  programmingEvidence?: ProgrammingEvidenceSelection[];
 }
 
 /** Trạng thái modal bulk */

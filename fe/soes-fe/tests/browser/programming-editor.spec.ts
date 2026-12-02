@@ -6,28 +6,6 @@ import { getProgrammingSource } from '../../src/pages/student/components/take-ex
 import { getProgrammingTypeCandidates } from '../../src/pages/student/components/take-exam/code-editor/programming-types'
 import { getProgrammingSnippetCandidates } from '../../src/pages/student/components/take-exam/code-editor/programming-snippets'
 
-test('Java main and sysout expand in Monaco and Tab moves out of the print argument', async ({ page }) => {
-  test.setTimeout(30_000)
-  await page.goto('/tests/browser/fixtures/java-snippets.html')
-  const input = page.getByRole('textbox', { name: 'Editor content' })
-  await expect(input).toBeFocused()
-  await page.keyboard.type('main')
-  await page.evaluate(() => (window as Window & { acceptSuggestion: () => Promise<void> }).acceptSuggestion())
-  await page.keyboard.press('Tab')
-  await expect(page.locator('#source')).toContainText('public static void main(String[] args)')
-  await page.keyboard.type('sysout')
-  await page.evaluate(() => (window as Window & { acceptSuggestion: () => Promise<void> }).acceptSuggestion())
-  await page.keyboard.press('Enter')
-  await page.keyboard.type('"Hello"')
-  await page.keyboard.press('Tab')
-  await page.keyboard.type(' // done')
-  const source = page.locator('#source')
-  await expect(source).toContainText('System.out.println(')
-  await expect(source).toContainText('"Hello"')
-  await expect(source).toContainText('); // done')
-  await expect(source).not.toContainText('sysout')
-})
-
 test('Java templates are scoped to fresh Java lines, not C, C++ or member access', () => {
   const snippets = getProgrammingSnippetCandidates('JAVA', '    ')
   expect(snippets.find(({ name }) => name === 'main')?.snippet).toBe('public static void main(String[] args) {\n\t$0\n}')

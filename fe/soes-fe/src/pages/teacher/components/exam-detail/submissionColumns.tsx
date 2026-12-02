@@ -1,4 +1,5 @@
 import { CheckCircle2, Eye, MessageSquare, RefreshCw, ShieldAlert } from 'lucide-react'
+import SubmissionAiReviewBadge from './SubmissionAiReviewBadge'
 import type { Dispatch, SetStateAction } from 'react'
 import AppBadge from '../../../../components/common/AppBadge'
 import type { ColumnDef } from '../../../../components/common/DataTable'
@@ -35,6 +36,7 @@ export function submissionColumns({ scores, setScores, saving, onViewSubmission,
       render: (s) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-bold text-gray-900">{s.studentName}</span>
+          <SubmissionAiReviewBadge submission={s} onOpen={() => onViewSubmission(s)} />
           {s.isMakeup && (
             <span className="inline-flex w-fit items-center gap-1 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
               <RefreshCw size={9} />
@@ -189,9 +191,11 @@ export function submissionColumns({ scores, setScores, saving, onViewSubmission,
             <button
               type="button"
               onClick={() => void handleFinalizeOne(submission)}
-              disabled={saving || submission.status === "PUBLISHED" || isMakeupTarget(submission)}
+              disabled={saving || submission.status === "PUBLISHED" || isMakeupTarget(submission) || Boolean(submission.aiRequirementReview?.unviewed)}
               title={
-                isMakeupTarget(submission)
+                submission.aiRequirementReview?.unviewed
+                  ? "Cần mở xem tất cả cảnh báo AI trước khi chốt điểm"
+                  : isMakeupTarget(submission)
                   ? "Sinh viên sẽ thi ở ca dự phòng"
                   : isScoreChanged(submission, parsedScore(submission))
                   ? "Chốt điểm (đã chỉnh sửa — cần lý do)"

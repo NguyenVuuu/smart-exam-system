@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import prisma from '../../../lib/prisma'
 import { writeAuditLog } from '../../audit-logs/audit-log.writer'
 import { findSubmissionPage } from './submission-page.repository'
+import { captureProgrammingEvidence, type ProgrammingEvidenceSelection } from '../services/programming-adjustment-evidence'
 
 /** Tìm ca dự phòng đang còn chạy (chưa kết thúc) của ca gốc */
 export const findActiveMakeupSchedule = (sourceScheduleId: string) =>
@@ -11,6 +12,13 @@ export const findActiveMakeupSchedule = (sourceScheduleId: string) =>
       status: { in: ['DRAFT', 'SCHEDULED', 'OPEN'] },
     },
     select: { id: true, title: true, status: true, startTime: true, endTime: true },
+  })
+
+export const findProgrammingEvidenceAccess = (teacherId: string, examId: string, scheduleId: string, attemptId: string) =>
+  prisma.examAttempt.findFirst({
+    where: { id: attemptId, courseOffering: { teacherId },
+      examSchedule: { examId, ...gradingAccess(teacherId), OR: [{ id: scheduleId }, { makeupOfScheduleId: scheduleId }, { makeupSchedules: { some: { id: scheduleId } } }] } },
+    select: { id: true },
   })
 
 export const submissionInclude = {
@@ -29,7 +37,7 @@ export const submissionInclude = {
     orderBy: { examQuestion: { orderIndex: 'asc' as const } },
   },
   programmingSubmissions: {
-    include: { testResults: { include: { testCase: true } } },
+    include: { testResults: { include: { testCase: true } }, examQuestion: { select: { solutionRequirements: true, loopRequirement: true } } },
     orderBy: { submissionNo: 'desc' as const },
   },
   gradeAppeals: {
@@ -568,6 +576,7 @@ export function overrideScore(
   adjustmentType?: string,
   evidenceUrls?: string[],
   violationIds?: string[],
+  programmingEvidence?: ProgrammingEvidenceSelection[],
 ) {
   return prisma.$transaction(async (tx) => {
     const attempt = await tx.examAttempt.findFirst({
@@ -584,6 +593,7 @@ export function overrideScore(
       select: { id: true, totalScore: true },
     })
     if (!attempt) return null
+    const evidenceSnapshot = await captureProgrammingEvidence(tx, attemptId, adjustmentType, programmingEvidence)
     const updated = await tx.examAttempt.update({
       where: { id: attemptId },
       data: { manualScore: score, totalScore: score, status: 'PUBLISHED', version: { increment: 1 },
@@ -610,6 +620,7 @@ export function overrideScore(
         reason,
         evidenceUrls: evidenceUrls ?? [],
         violationIds: violationIds ?? [],
+        programmingEvidence: evidenceSnapshot,
       },
     })
     await writeAuditLog(tx, {
@@ -625,7 +636,7 @@ export function finalizeScores(input: {
   userId: string
   examId: string
   scheduleId: string
-  items: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[] }>
+  items: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[]; programmingEvidence?: ProgrammingEvidenceSelection[] }>
 }) {
   return prisma.$transaction(async (tx) => {
     const attemptIds = input.items.map((item) => item.attemptId)
@@ -655,9 +666,26 @@ export function finalizeScores(input: {
         student: { select: { userId: true } },
         _count: { select: { violations: true } },
         violationsViewedAt: true,
+        programmingSubmissions: {
+          orderBy: { submissionNo: 'desc' },
+          select: { examQuestionId: true, aiReviewStatus: true, aiReviewViewedAt: true, aiReviewDecision: true },
+        },
       },
     })
     if (attempts.length !== attemptIds.length) return null
+
+    // Only the latest submitted code for each question can block finalization.
+    const blockedAiReviewAttemptIds = attempts.filter(attempt => {
+      const seen = new Set<string>()
+      return attempt.programmingSubmissions.some(submission => {
+        if (seen.has(submission.examQuestionId)) return false
+        seen.add(submission.examQuestionId)
+        return ['FLAGGED', 'UNCERTAIN'].includes(submission.aiReviewStatus) && !submission.aiReviewViewedAt && !submission.aiReviewDecision
+      })
+    }).map(attempt => attempt.id)
+    if (blockedAiReviewAttemptIds.length) {
+      return { blockedAiReviewAttemptIds, blockedAttemptIds: [], blockedMakeupAttemptIds: [], requiresReason: [], updated: [] }
+    }
 
     // Sinh viên đã được cấp quyền ở ca dự phòng không được chốt lại điểm ca gốc.
     // Giữ kiểm tra này ở repository để không thể bypass bằng cách gọi API trực tiếp.
@@ -729,7 +757,9 @@ export function finalizeScores(input: {
       const score = item.score
       const previousScore = attempt.totalScore === null ? null : Number(attempt.totalScore)
       const autoScore = attempt.autoScore === null ? null : Number(attempt.autoScore)
-      const scoreChanged = autoScore !== null && score !== autoScore
+      const scoreChanged = autoScore === null ? score !== 0 : score !== autoScore
+      const evidenceSnapshot = scoreChanged && item.reason?.trim()
+        ? await captureProgrammingEvidence(tx, attempt.id, item.adjustmentType, item.programmingEvidence) : undefined
 
       updated.push(await tx.examAttempt.update({
         where: { id: attempt.id },
@@ -785,6 +815,7 @@ export function finalizeScores(input: {
             reason: item.reason.trim(),
             evidenceUrls: item.evidenceUrls ?? [],
             violationIds: item.violationIds ?? [],
+            programmingEvidence: evidenceSnapshot,
           },
         })
       }

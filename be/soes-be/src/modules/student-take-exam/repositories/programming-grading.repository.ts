@@ -62,6 +62,7 @@ export function saveProgrammingGrade(input: ProgrammingGradeInput) {
         clientRequestId: randomUUID(),
         submissionNo,
         sourceCode: input.sourceCode,
+        aiReviewStatus: input.sourceCode.trim() ? 'QUEUED_AUTO' : 'SKIPPED',
         language: input.language,
         status: input.status,
         score: input.score,

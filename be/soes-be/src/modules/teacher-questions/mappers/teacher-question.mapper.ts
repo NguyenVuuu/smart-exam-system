@@ -13,6 +13,7 @@ export function toTeacherQuestionDto(row: QuestionRow): TeacherQuestionDto {
     id: row.id, title: decryptField(row.title), content: decryptField(row.content), explanation: decryptNullable(row.explanation),
     type: row.type, difficulty: row.difficulty, aiDifficultyReason: row.aiDifficultyReason,
     source: row.source, language: row.language,
+    solutionRequirements: decryptNullable(row.solutionRequirements), loopRequirement: row.loopRequirement,
     subject: { id: row.subject.id, code: row.subject.code, name: row.subject.name },
     topics: row.topics.map(({ topic }) => topic),
     owner: { id: row.owner.id, fullName: row.owner.user.fullName },

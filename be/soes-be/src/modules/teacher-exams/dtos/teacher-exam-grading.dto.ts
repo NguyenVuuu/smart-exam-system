@@ -1,4 +1,5 @@
 export interface ScoreAdjustmentDto {
+  programmingEvidence?: import('../services/programming-adjustment-evidence').ProgrammingEvidenceSnapshot | null
   id: string
   adjustmentType: 'SYSTEM_ERROR' | 'VIOLATION' | 'MANUAL_REVIEW' | 'GRADE_APPEAL' | 'OTHER'
   previousScore: number
@@ -10,6 +11,7 @@ export interface ScoreAdjustmentDto {
 }
 
 export interface ExamSubmissionDto {
+  aiRequirementReview?: { flagged: number; uncertain: number; pending: number; unviewed: number }
   id: string
   examId: string
   scheduleId: string

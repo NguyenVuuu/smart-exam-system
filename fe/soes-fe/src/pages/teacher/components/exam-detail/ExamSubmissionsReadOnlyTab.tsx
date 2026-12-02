@@ -1,5 +1,6 @@
 import { Eye, ExternalLink, ShieldAlert, ClipboardCheck, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
+import SubmissionAiReviewBadge from './SubmissionAiReviewBadge'
 import { useNavigate } from 'react-router-dom'
 import AppBadge from '../../../../components/common/AppBadge'
 import AppSelect from '../../../../components/common/AppSelect'
@@ -156,7 +157,7 @@ export function ExamSubmissionsReadOnlyTab({
       header: 'Sinh viên',
       width: '210px',
       render: (s) => (
-        <span className="text-sm font-bold text-gray-900">{s.studentName}</span>
+        <div><span className="text-sm font-bold text-gray-900">{s.studentName}</span><SubmissionAiReviewBadge submission={s} onOpen={() => onViewSubmission(s)} /></div>
       ),
     },
     {

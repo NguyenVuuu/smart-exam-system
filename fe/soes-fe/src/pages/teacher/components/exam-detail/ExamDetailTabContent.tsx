@@ -219,8 +219,8 @@ export default function ExamDetailTabContent({
             }
             return acc
           }, {})}
-          onFinalizeOne={async (submission, score, reason, adjustmentType, evidenceUrls, violationIds) => {
-            await submissionData.finalizeOne(submission.attemptId, score, reason, adjustmentType, evidenceUrls, violationIds)
+          onFinalizeOne={async (submission, score, reason, adjustmentType, evidenceUrls, violationIds, programmingEvidence) => {
+            await submissionData.finalizeOne(submission.attemptId, score, reason, adjustmentType, evidenceUrls, violationIds, programmingEvidence)
           }}
           onPrepareFinalize={submissionData.prepareFinalize}
           onFinalizeAll={submissionData.finalizeMany}

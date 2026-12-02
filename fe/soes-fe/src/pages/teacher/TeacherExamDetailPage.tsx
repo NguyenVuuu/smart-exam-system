@@ -390,7 +390,7 @@ function TeacherExamDetailContent({
         onCloseEvidence={() => setSelectedEvidenceUrl(null)}
         onViewEvidence={setSelectedEvidenceUrl}
         viewingSubmission={viewingSubmission}
-        onCloseViewingSubmission={() => setViewingSubmission(null)}
+        onCloseViewingSubmission={() => { setViewingSubmission(null); void submissionData.reload() }}
         viewingViolationSubmission={viewingViolationSubmission}
         onCloseViolationSubmission={() => setViewingViolationSubmission(null)}
         violations={submissionViolations}

@@ -1,4 +1,4 @@
-import { HelpCircle, X } from 'lucide-react'
+import { HelpCircle, Info, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { Editor as TinyMCEEditor } from 'tinymce'
 import type { ExamType } from '../../types/teacher-exam.types'
@@ -15,6 +15,8 @@ import { QuestionProgrammingEditor } from './editor/QuestionProgrammingEditor'
 import { uploadImagesInHtml } from '../../api/teacher-questions.api'
 import { getApiErrorMessage } from '../../../../api/errors'
 import { formatPlainTextToHtml } from '../../utils/formatHtml.utils'
+import { loopRequirementLabel } from '../../../../constants/programmingRequirements'
+import { ProgrammingRequirementsHelp } from './editor/ProgrammingRequirementsHelp'
 
 interface QuestionEditorModalProps {
   isOpen: boolean
@@ -57,6 +59,9 @@ function QuestionEditorContent({
     return 'SINGLE_CHOICE'
   })
   const [title, setTitle] = useState(initialQuestion?.title || '')
+  const [solutionRequirements, setSolutionRequirements] = useState(initialQuestion?.solutionRequirements || '')
+  const [loopRequirement, setLoopRequirement] = useState(initialQuestion?.loopRequirement || '')
+  const [requirementsHelpOpen, setRequirementsHelpOpen] = useState(false)
   const [content, setContent] = useState(() => formatPlainTextToHtml(initialQuestion?.content || ''))
   const contentEditorRef = useRef<TinyMCEEditor | null>(null)
   const [explanation, setExplanation] = useState(initialQuestion?.explanation || '')
@@ -154,6 +159,8 @@ function QuestionEditorContent({
       title: normalizedTitle,
       content: normalizedContent,
       explanation,
+      solutionRequirements: questionType === 'PROGRAMMING' ? solutionRequirements.trim() || null : null,
+      loopRequirement: questionType === 'PROGRAMMING' ? loopRequirement || null : null,
       subjectId: selectedSubjectObj?.id,
       subjectName: selectedSubjectObj?.name,
       ...(questionType === 'SINGLE_CHOICE' || questionType === 'MULTIPLE_CHOICE' || questionType === 'TRUE_FALSE'
@@ -253,6 +260,31 @@ function QuestionEditorContent({
             questionTypeOptions={questionTypeOptions}
           />
 
+          {questionType === 'PROGRAMMING' && <section className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-blue-900">AI đối chiếu yêu cầu đề bài</h3>
+              <button type="button" onClick={() => setRequirementsHelpOpen(true)} aria-haspopup="dialog" aria-label="Hướng dẫn AI đối chiếu yêu cầu"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue-600">
+                <Info size={16} /> Hướng dẫn
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">Chỉ cần viết rõ yêu cầu trong tiêu đề và mô tả. AI tự đọc đề để đối chiếu bài làm; không cần nhập lại ở đây.</p>
+            {loopRequirement && <div className="flex items-center justify-between gap-2 text-xs text-slate-700">
+              <span>Ràng buộc đã lưu: {loopRequirementLabel(loopRequirement)}</span>
+              <button type="button" onClick={() => setLoopRequirement('')} className="font-semibold text-blue-700 underline">Xóa ràng buộc cũ</button>
+            </div>}
+            <details open={initialQuestion?.solutionRequirements ? true : undefined} className="rounded-lg border border-blue-100 bg-white p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-blue-800">Thêm yêu cầu bổ sung (tùy chọn)</summary>
+              <p className="mt-2 text-xs text-slate-500">Để trống nếu mô tả đã đủ rõ. Nội dung bổ sung cũng hiển thị cho sinh viên.</p>
+              <label className="mt-2 block text-xs font-semibold text-slate-700">Nội dung bổ sung cho đề (mỗi dòng một yêu cầu)
+                <textarea value={solutionRequirements} onChange={event => setSolutionRequirements(event.target.value)} maxLength={2000} rows={3}
+                  placeholder="Ví dụ: Không dùng Arrays.sort hoặc Collections.sort."
+                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white p-3 text-xs font-normal" />
+              </label>
+            </details>
+            <p className="text-xs text-slate-600">AI hỗ trợ rà soát; giảng viên quyết định, điểm testcase không tự thay đổi.</p>
+          </section>}
+
           {questionType !== 'PROGRAMMING' ? (
             <QuestionOptionsEditor
               questionType={questionType}
@@ -308,6 +340,7 @@ function QuestionEditorContent({
           </button>
         </div>
       </div>
+      {requirementsHelpOpen && <ProgrammingRequirementsHelp onClose={() => setRequirementsHelpOpen(false)} />}
     </div>
   )
 }

@@ -70,6 +70,7 @@ export const toExamDetail = (dto: TeacherExamDetailDto): Exam => ({
       content: item.content,
       explanation: item.explanation ?? undefined,
       options: item.options,
+      solutionRequirements: item.solutionRequirements, loopRequirement: item.loopRequirement,
       programmingLanguage: item.language ?? undefined,
       timeLimitMs: item.programmingConfig?.timeLimitMs,
       memoryLimitMb: item.programmingConfig?.memoryLimitMb,

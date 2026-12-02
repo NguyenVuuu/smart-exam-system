@@ -174,8 +174,10 @@ class PublicTestFailure(BaseModel):
 
 
 class ProgrammingReviewRequest(ModelSelection):
-    questionTitle: str = Field(min_length=1, max_length=300)
-    questionContent: str = Field(min_length=1, max_length=5000)
+    requirements: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(default_factory=list, max_length=20)
+    loopPolicy: Literal["ANY", "FOR_OR_WHILE", "WHILE", "FOR"] | None = None
+    questionTitle: str = Field(min_length=1, max_length=1000)
+    questionContent: str = Field(min_length=1, max_length=20000)
     language: Literal["C", "CPP", "JAVA"]
     sourceCode: str = Field(min_length=1, max_length=20000)
     submissionStatus: str = Field(min_length=1, max_length=50)
@@ -186,7 +188,29 @@ class ProgrammingReviewRequest(ModelSelection):
     publicTestFailures: list[PublicTestFailure] = Field(default_factory=list, max_length=3)
 
 
+class RequirementAssessment(BaseModel):
+    requirementIndex: int = Field(ge=0, le=19)
+    status: Literal["COMPLIANT", "NEEDS_REVIEW", "UNCERTAIN"]
+    reasoning: str = Field(min_length=1, max_length=600)
+    evidence: str | None = Field(default=None, max_length=300)
+
+
+class DetectedProgrammingRequirement(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+    source: Literal["TITLE", "DESCRIPTION"]
+    sourceQuote: str = Field(min_length=1, max_length=1000)
+    ambiguous: bool = False
+
+
+class ProgrammingRequirementExtraction(BaseModel):
+    detectedRequirements: list[DetectedProgrammingRequirement] = Field(max_length=20)
+    requirementExtractionUncertain: bool
+
+
 class ProgrammingReview(BaseModel):
+    detectedRequirements: list[DetectedProgrammingRequirement] = Field(default_factory=list, max_length=20)
+    requirementExtractionUncertain: bool = False
+    requirementAssessments: list[RequirementAssessment] = Field(default_factory=list, max_length=20)
     summary: str = Field(min_length=1, max_length=800)
     approach: str | None = Field(default=None, max_length=600)
     approachEvidence: str | None = Field(default=None, max_length=300)

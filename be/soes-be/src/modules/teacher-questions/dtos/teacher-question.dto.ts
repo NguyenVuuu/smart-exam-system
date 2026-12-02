@@ -3,6 +3,8 @@ export interface QuestionOptionDto {
 }
 
 export interface TeacherQuestionDto {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   id: string; title: string; content: string; explanation: string | null
   type: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'PROGRAMMING'
   difficulty: 'EASY' | 'MEDIUM' | 'HARD'; aiDifficultyReason: string | null; source: string

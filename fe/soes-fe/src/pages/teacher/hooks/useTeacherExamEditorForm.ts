@@ -42,6 +42,8 @@ const toExamQuestionInput = (item: ExamQuestionItem): TeacherExamQuestionInput =
     question: {
       title: question.title,
       content: question.content || question.title,
+      solutionRequirements: question.type === 'PROGRAMMING' ? question.solutionRequirements?.trim() || null : null,
+      loopRequirement: question.type === 'PROGRAMMING' ? question.loopRequirement || null : null,
       explanation: question.explanation ?? null,
       type: question.type,
       difficulty: question.difficulty,
@@ -298,6 +300,7 @@ export function useTeacherExamEditorForm({
       content: savedQ.content || '',
       explanation: savedQ.explanation,
       options: savedQ.options,
+      solutionRequirements: savedQ.solutionRequirements, loopRequirement: savedQ.loopRequirement,
       programmingLanguage: savedQ.programmingLanguage,
       timeLimitMs: savedQ.timeLimitMs,
       memoryLimitMb: savedQ.memoryLimitMb,

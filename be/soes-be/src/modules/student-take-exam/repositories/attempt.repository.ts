@@ -57,6 +57,8 @@ export async function findAttemptWithContent(
               content: true,
               type: true,
               language: true,
+              solutionRequirements: true,
+              loopRequirement: true,
               points: true,
               programmingConfig: true,
               options: {
@@ -454,6 +456,7 @@ export async function findAttemptResult(attemptId: string, scheduleId: string, s
           newScore: true,
           reason: true,
           evidenceUrls: true,
+          programmingEvidence: true,
           violationIds: true,
           createdAt: true,
           adjustedBy: { select: { user: { select: { fullName: true } } } },

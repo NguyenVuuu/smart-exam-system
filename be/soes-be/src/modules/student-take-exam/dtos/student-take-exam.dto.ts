@@ -25,6 +25,8 @@ export interface ExamContentChoiceQuestionDto {
 
 // Programming questions
 export interface ExamContentProgrammingQuestionDto {
+  solutionRequirements?: string | null
+  loopRequirement?: string | null
   id:              string
   orderIndex:      number
   content:         string
@@ -109,6 +111,8 @@ export interface GetAttemptResultResponseDto {
   reason: 'AVAILABLE' | 'GRADING' | 'PENDING_RELEASE' | 'NEVER'
   reviewItems: AttemptReviewItemDto[]
   scoreAdjustments: Array<{
+    questions?: import('../services/score-adjustment-details').StudentAdjustedQuestion[]
+    detailsAvailableAt?: string | null
     id: string
     adjustmentType: string
     previousScore: number

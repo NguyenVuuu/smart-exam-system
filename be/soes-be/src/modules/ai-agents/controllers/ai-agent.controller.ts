@@ -6,7 +6,8 @@ import { suggestQuestionTopic } from '../services/topic-suggestion.service'
 import { askAgentSchema, conversationParamSchema, conversationQuerySchema, createPracticeSchema, examDraftRequestSchema, practiceParamSchema, programmingReviewSchema, reviewExplanationParamsSchema, reviewExplanationSchema, runPracticeSampleBodySchema, runPracticeSampleParamsSchema, scheduleParamSchema, submitPracticeSchema, topicSuggestionRequestSchema } from '../validators/ai-agent.validator'
 import { getStudentMaterials } from '../services/student-material.service'
 import { createStudentPractice, getStudentPractice, listStudentPractice, runStudentPracticeSample, submitStudentPractice } from '../services/student-practice.service'
-import { reviewProgrammingSubmission } from '../services/programming-review.service'
+import { reviewProgrammingSubmission, getProgrammingReview, decideProgrammingReview, markProgrammingReviewViewed } from '../services/programming-review.service'
+import { z } from 'zod'
 import { explainStudentReviewQuestion } from '../services/student-review-explanation.service'
 
 export const studentAsk = async (req: Request, res: Response) => {
@@ -73,4 +74,17 @@ export const teacherTopicSuggestion = async (req: Request, res: Response) => sen
 export const teacherProgrammingReview = async (req: Request, res: Response) => {
   const { attemptId, examQuestionId } = programmingReviewSchema.parse(req.body)
   return send(res, await reviewProgrammingSubmission(req.user!.profileId, req.user!.id, attemptId, examQuestionId))
+}
+
+export const teacherProgrammingReviewGet = async (req: Request, res: Response) => {
+  const { attemptId, examQuestionId } = programmingReviewSchema.parse(req.query)
+  return send(res, await getProgrammingReview(req.user!.profileId, attemptId, examQuestionId))
+}
+export const teacherProgrammingReviewViewed = async (req: Request, res: Response) => {
+  const input = programmingReviewSchema.extend({ reviewedAt: z.string().datetime() }).parse(req.body)
+  return send(res, await markProgrammingReviewViewed(req.user!.profileId, req.user!.id, input))
+}
+export const teacherProgrammingReviewDecision = async (req: Request, res: Response) => {
+  const input = programmingReviewSchema.extend({ decision: z.enum(['CONFIRMED', 'DISMISSED']), note: z.string().trim().min(5).max(1000) }).parse(req.body)
+  return send(res, await decideProgrammingReview(req.user!.profileId, req.user!.id, input))
 }

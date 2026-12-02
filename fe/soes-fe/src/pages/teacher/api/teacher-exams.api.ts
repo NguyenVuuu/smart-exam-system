@@ -73,6 +73,7 @@ type ExamQuestionPlacement = { points: number; sectionId?: string }
 export type TeacherExamQuestionInput = ExamQuestionPlacement & (
   | { source: 'QUESTION_BANK'; questionId: string }
   | { source: 'INLINE'; question: {
+      solutionRequirements?: string | null; loopRequirement?: string | null
       title: string; content: string; explanation?: string | null
       type: Question['type']; difficulty: Question['difficulty']
       topicIds?: string[]
@@ -404,6 +405,11 @@ export const markTeacherSubmissionViolationsViewed = (
   attemptId: string,
 ) => apiClient.post(`/teacher/exams/${examId}/schedules/${scheduleId}/submissions/${attemptId}/violations/viewed`)
 
+export async function getProgrammingAdjustmentEvidence(examId: string, scheduleId: string, attemptId: string) {
+  const { data } = await apiClient.get<{ data: import('../types/programming-evidence.types').ProgrammingEvidenceQuestion[] }>(`/teacher/exams/${examId}/schedules/${scheduleId}/submissions/${attemptId}/programming-evidence`)
+  return data.data
+}
+
 export const finalizeTeacherSubmissionScore = (
   examId: string,
   scheduleId: string,
@@ -413,12 +419,13 @@ export const finalizeTeacherSubmissionScore = (
   adjustmentType?: string,
   evidenceUrls?: string[],
   violationIds?: string[],
-) => apiClient.patch(`/teacher/exams/${examId}/schedules/${scheduleId}/submissions/${attemptId}/final-score`, { score, reason, adjustmentType, evidenceUrls, violationIds })
+  programmingEvidence?: import('../types/programming-evidence.types').ProgrammingEvidenceSelection[],
+) => apiClient.patch(`/teacher/exams/${examId}/schedules/${scheduleId}/submissions/${attemptId}/final-score`, { score, reason, adjustmentType, evidenceUrls, violationIds, programmingEvidence })
 
 export const finalizeTeacherSubmissionScores = (
   examId: string,
   scheduleId: string,
-  items: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[] }>,
+  items: Array<{ attemptId: string; score: number; reason?: string; adjustmentType?: string; evidenceUrls?: string[]; violationIds?: string[]; programmingEvidence?: import('../types/programming-evidence.types').ProgrammingEvidenceSelection[] }>,
 ) => apiClient.patch(`/teacher/exams/${examId}/schedules/${scheduleId}/final-scores`, { items })
 
 export const updateTeacherResultRelease = (
