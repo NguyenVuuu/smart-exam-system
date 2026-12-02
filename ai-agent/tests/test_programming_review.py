@@ -9,12 +9,17 @@ from soes_agent.programming_review import review_programming_submission
 @pytest.mark.asyncio
 async def test_programming_review_uses_judge_summary_without_hidden_cases():
     class Model:
+        def __init__(self):
+            self.calls = 0
+
         def with_structured_output(self, schema, *, method):
-            assert schema.__name__ == "ProgrammingReview"
             assert method == "function_calling"
+            self.calls += 1
             return self
 
         async def ainvoke(self, messages):
+            if self.calls == 1:
+                return {"detectedRequirements": [], "requirementExtractionUncertain": False}
             system, human = messages
             assert "Không suy đoán input" in system[1]
             payload = json.loads(human[1])
@@ -39,10 +44,17 @@ async def test_programming_review_uses_judge_summary_without_hidden_cases():
 @pytest.mark.asyncio
 async def test_programming_review_cannot_recommend_changing_judge_score():
     class Model:
+        def __init__(self):
+            self.calls = 0
+
         def with_structured_output(self, _schema, *, method):
+            assert method == "function_calling"
+            self.calls += 1
             return self
 
         async def ainvoke(self, _messages):
+            if self.calls == 1:
+                return {"detectedRequirements": [], "requirementExtractionUncertain": False}
             return {
                 "summary": "Nên tăng điểm cho bài này.",
                 "suggestions": ["Cộng điểm vì mã có vẻ đúng."],
@@ -62,10 +74,17 @@ async def test_programming_review_cannot_recommend_changing_judge_score():
 @pytest.mark.asyncio
 async def test_review_receives_only_explicit_public_failure_and_compiler_evidence():
     class Model:
+        def __init__(self):
+            self.calls = 0
+
         def with_structured_output(self, _schema, *, method):
+            assert method == "function_calling"
+            self.calls += 1
             return self
 
         async def ainvoke(self, messages):
+            if self.calls == 1:
+                return {"detectedRequirements": [], "requirementExtractionUncertain": False}
             payload = json.loads(messages[1][1])
             assert payload["publicTestFailures"] == [{
                 "input": "2", "expectedOutput": "4", "actualOutput": "3",
@@ -92,10 +111,17 @@ async def test_algorithm_and_complexity_need_exact_code_evidence():
     source = "for (int i = 0; i < n; i++) { sum += values[i]; }"
 
     class Model:
+        def __init__(self):
+            self.calls = 0
+
         def with_structured_output(self, _schema, *, method):
+            assert method == "function_calling"
+            self.calls += 1
             return self
 
         async def ainvoke(self, _messages):
+            if self.calls == 1:
+                return {"detectedRequirements": [], "requirementExtractionUncertain": False}
             return {
                 "summary": "Judge ghi nhận 2/2 test đạt.",
                 "approach": "Duyệt mảng một lượt để tính tổng.",
