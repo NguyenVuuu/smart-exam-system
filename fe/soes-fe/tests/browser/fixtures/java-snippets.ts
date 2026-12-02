@@ -6,7 +6,7 @@ registerProgrammingCompletions(monaco as Monaco)
 const editor = monaco.editor.create(document.getElementById('editor')!, {
   value: 'public class Main {\n    \n}', language: 'java',
   automaticLayout: true, minimap: { enabled: false },
-  quickSuggestions: { other: true, comments: false, strings: false },
+  quickSuggestions: false,
   snippetSuggestions: 'top', tabCompletion: 'on',
 })
 editor.setPosition({ lineNumber: 2, column: 5 })
