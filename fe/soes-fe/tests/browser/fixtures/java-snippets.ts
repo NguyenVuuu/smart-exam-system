@@ -13,6 +13,8 @@ editor.setPosition({ lineNumber: 2, column: 5 })
 editor.focus()
 editor.onDidChangeModelContent(() => { document.getElementById('source')!.textContent = editor.getValue() })
 
-;(window as Window & { triggerSuggest: () => void }).triggerSuggest = () => {
+;(window as Window & { acceptSuggestion: () => Promise<void> }).acceptSuggestion = async () => {
   editor.trigger('test', 'editor.action.triggerSuggest', {})
+  await new Promise((resolve) => window.setTimeout(resolve, 50))
+  editor.trigger('test', 'acceptSelectedSuggestion', {})
 }
