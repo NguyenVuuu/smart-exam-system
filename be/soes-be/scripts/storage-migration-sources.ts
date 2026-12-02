@@ -1,19 +1,15 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Client, type BucketItem } from 'minio'
-import { requireSupabase, minioConfig } from './legacy-storage.config'
+import { requireSupabase } from './legacy-storage.config'
 import { storageBuckets } from '../src/config/storage'
 
 export interface SourceFile {
-  provider: 'SUPABASE' | 'MINIO' | 'LOCAL'
+  provider: 'SUPABASE' | 'LOCAL'
   sourceBucket: string
   key: string
   targetCategory: string
   contentType: string
 }
-
-const minio = new Client({ endPoint: minioConfig.endPoint, port: minioConfig.port, useSSL: minioConfig.useSSL,
-  accessKey: minioConfig.accessKey, secretKey: minioConfig.secretKey })
 
 const legacyBuckets = () => ({
   [storageBuckets.courseMaterials]: process.env.SUPABASE_COURSE_MATERIAL_BUCKET || 'course-materials',
@@ -43,13 +39,6 @@ export async function inventorySources(): Promise<SourceFile[]> {
       }
     }
   }
-  if (await minio.bucketExists(minioConfig.evidenceBucket)) {
-    for await (const item of minio.listObjectsV2(minioConfig.evidenceBucket, '', true)) {
-      const object = item as BucketItem
-      if (object.name) files.push({ provider: 'MINIO', sourceBucket: minioConfig.evidenceBucket,
-        key: object.name, targetCategory: 'evidence', contentType: imageMime(object.name) })
-    }
-  }
   await inventoryLocal(path.resolve('uploads/evidence'), '', files)
   return files
 }
@@ -77,7 +66,5 @@ export async function readSource(file: SourceFile): Promise<Buffer> {
     if (error || !data) throw new Error('Cannot read Supabase source object')
     return Buffer.from(await data.arrayBuffer())
   }
-  const chunks: Buffer[] = []
-  for await (const chunk of await minio.getObject(file.sourceBucket, file.key)) chunks.push(Buffer.from(chunk))
-  return Buffer.concat(chunks)
+  return readFile(path.resolve('uploads/evidence', file.key))
 }

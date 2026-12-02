@@ -10,7 +10,7 @@ import {
   ViolationType,
 } from '@prisma/client'
 
-const EVIDENCE_BUCKET = process.env.MINIO_EVIDENCE_BUCKET ?? 'soes-evidence'
+const EVIDENCE_BUCKET = process.env.AWS_S3_EVIDENCE_BUCKET ?? 'soes-proctoring-evidence'
 
 type ViolationSeedTemplate = {
   type: ViolationType
@@ -171,7 +171,7 @@ export async function seedViolations(prisma: PrismaClient): Promise<Violation[]>
           where: { id: `seed-evidence-${violationId}` },
           update: {
             evidenceType: template.evidenceType,
-            storageProvider: FileStorageProvider.MINIO,
+            storageProvider: FileStorageProvider.S3,
             bucket: EVIDENCE_BUCKET,
             objectName,
             storagePath: `${storageRoot}/${folder}/${attempt.id}`,
@@ -185,7 +185,7 @@ export async function seedViolations(prisma: PrismaClient): Promise<Violation[]>
             id: `seed-evidence-${violationId}`,
             violationId,
             evidenceType: template.evidenceType,
-            storageProvider: FileStorageProvider.MINIO,
+            storageProvider: FileStorageProvider.S3,
             bucket: EVIDENCE_BUCKET,
             objectName,
             storagePath: `${storageRoot}/${folder}/${attempt.id}`,

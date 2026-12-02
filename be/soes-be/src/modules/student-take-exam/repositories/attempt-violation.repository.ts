@@ -70,7 +70,7 @@ interface CreateViolationInput {
     fileName: string
     contentType: string
     fileSize?: number
-    storageProvider?: 'MINIO' | 'LOCAL' | 'S3'
+    storageProvider?: 'LOCAL' | 'S3'
   }>
 }
 

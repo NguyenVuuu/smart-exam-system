@@ -39,7 +39,7 @@ async function copyVerified(file: SourceFile) {
 
 async function updateMetadata() {
   const materials = await prisma.material.findMany({ where: { storageProvider: 'SUPABASE' }, select: { id: true, storagePath: true } })
-  const evidence = await prisma.violationEvidence.findMany({ where: { storageProvider: { in: ['MINIO', 'LOCAL'] } },
+  const evidence = await prisma.violationEvidence.findMany({ where: { storageProvider: 'LOCAL' },
     select: { id: true, objectName: true, storageProvider: true, bucket: true } })
   const attachments = await prisma.postAttachment.findMany({ select: { id: true, storagePath: true } })
   const localMaterials = await prisma.material.findMany({ where: { storageProvider: 'LOCAL' }, select: { id: true, storagePath: true } })
@@ -81,7 +81,7 @@ async function main() {
   const files = await inventorySources()
   await writeFile(path.join(output, 'inventory.json'), JSON.stringify(files, null, 2))
   console.log(JSON.stringify({ mode: apply ? 'APPLY' : 'DRY_RUN', objects: files.length,
-    sources: Object.fromEntries(['SUPABASE', 'MINIO', 'LOCAL'].map(provider => [provider, files.filter(file => file.provider === provider).length])) }))
+    sources: Object.fromEntries(['SUPABASE', 'LOCAL'].map(provider => [provider, files.filter(file => file.provider === provider).length])) }))
   if (!apply) return
   for (let index = 0; index < files.length; index += 2) {
     await Promise.all(files.slice(index, index + 2).map(copyVerified))
