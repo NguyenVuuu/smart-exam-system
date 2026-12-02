@@ -7,7 +7,7 @@ test('programming review is scoped to the teacher, submitted attempt, and select
   assert.equal(where.attempt.courseOffering.teacherId, 'teacher-1')
   assert.equal(where.attemptId, 'attempt-1')
   assert.equal(where.examQuestionId, 'question-1')
-  assert.deepEqual(where.attempt.status.in, ['AUTO_SUBMITTED', 'GRADED', 'PUBLISHED'])
+  assert.deepEqual(where.attempt.status.in, ['AUTO_SUBMITTED', 'GRADED', 'GRADING', 'PUBLISHED'])
   assert.equal(where.attempt.invalidatedAt, null)
   assert.equal(where.examQuestion.type, 'PROGRAMMING')
 })

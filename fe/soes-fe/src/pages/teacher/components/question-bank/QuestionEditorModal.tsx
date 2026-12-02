@@ -115,7 +115,10 @@ function QuestionEditorContent({
       { id: 'tc-2', input: '20', expectedOutput: '77', isHidden: true },
     ],
   )
-  const [expandedTcIds, setExpandedTcIds] = useState<string[]>(['tc-1'])
+  const [expandedTcIds, setExpandedTcIds] = useState<string[]>(() => {
+    const firstTestCaseId = initialQuestion?.testCases?.[0]?.id
+    return firstTestCaseId ? [firstTestCaseId] : ['tc-1']
+  })
   const [validationErrors, setValidationErrors] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
