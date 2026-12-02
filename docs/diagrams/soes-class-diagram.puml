@@ -816,7 +816,7 @@ enum AIGenerationStatus {
 enum FileStorageProvider {
   LOCAL
   SUPABASE
-  MINIO
+  S3
 }
 
 enum ProgrammingLanguage {

@@ -16,7 +16,7 @@ SOES là hệ thống thi trực tuyến thông minh gồm backend Express/TypeS
 
 - Backend: Node.js, Express 5, TypeScript, Prisma, PostgreSQL, Redis, Socket.IO, Zod.
 - Frontend: React 19, Vite 8, TypeScript, Tailwind CSS 4, TanStack Query, Zustand, Axios, Socket.IO Client, Monaco Editor, MediaPipe Tasks Vision.
-- Tích hợp: Gemini AI, Judge0 CE, MinIO, Supabase Storage.
+- Tích hợp: Gemini AI, Judge0 CE, AWS S3.
 
 ## Chạy môi trường local
 
@@ -26,7 +26,7 @@ SOES là hệ thống thi trực tuyến thông minh gồm backend Express/TypeS
 docker compose up -d
 ```
 
-Docker Compose hiện khởi tạo PostgreSQL, Redis, MinIO và Judge0. Frontend/backend chạy bằng script riêng trong từng thư mục.
+Docker Compose hiện khởi tạo PostgreSQL, Redis và Judge0. Frontend/backend chạy bằng script riêng trong từng thư mục; file storage dùng AWS S3.
 
 2. Cài backend:
 
@@ -81,6 +81,5 @@ Frontend (`fe/soes-fe`):
 
 - PostgreSQL là nguồn dữ liệu chính.
 - Redis dùng cho refresh token, blacklist token, Socket.IO adapter và live proctoring session state.
-- MinIO dùng cho bằng chứng gian lận/proctoring evidence.
-- Supabase Storage dùng cho tài liệu học tập, ảnh câu hỏi, file nguồn AI và system assets.
+- AWS S3 dùng cho tài liệu học tập, ảnh câu hỏi, file nguồn AI, system assets và bằng chứng proctoring.
 - Judge0 CE dùng để chạy/chấm câu hỏi lập trình.

@@ -26,7 +26,7 @@ Các điểm khác biệt cốt lõi của SOES gồm:
 - **Chấm thi đa dạng:** hỗ trợ trắc nghiệm một lựa chọn, nhiều lựa chọn, đúng/sai và câu hỏi lập trình. Câu hỏi lập trình được chạy/chấm qua Judge0 CE với test công khai và test ẩn.
 - **Quản trị minh bạch:** phân quyền theo vai trò, audit log, quy trình duyệt câu hỏi/đề, công bố điểm theo chính sách và phúc khảo theo từng bài thi.
 - **Blockchain bảo chứng đề thi:** tính SHA-256 của phiên bản đề đã công bố, neo mã băm lên Ethereum Sepolia và cho phép đối chiếu lại để phát hiện nội dung bị thay đổi. Blockchain chỉ lưu dấu vân tay và metadata tối thiểu, không lưu nội dung đề, đáp án hay thông tin sinh viên.
-- **Kiến trúc có khả năng mở rộng:** frontend React/Vite, backend Express/TypeScript theo modular monolith, PostgreSQL/Prisma, Redis, Socket.IO, Supabase Storage, MinIO và các dịch vụ AI/chấm code chuyên biệt.
+- **Kiến trúc có khả năng mở rộng:** frontend React/Vite, backend Express/TypeScript theo modular monolith, PostgreSQL/Prisma, Redis, Socket.IO, AWS S3 và các dịch vụ AI/chấm code chuyên biệt.
 
 SOES hướng đến các trường đại học, cao đẳng, trung tâm đào tạo và đơn vị tổ chức kiểm tra nội bộ có nhu cầu số hóa đánh giá nhưng vẫn cần kiểm soát học vụ, bảo mật đề thi và tính toàn vẹn của bài làm.
 
@@ -81,8 +81,8 @@ SOES chưa đặt mục tiêu thay thế toàn bộ hệ thống quản lý đà
 - AI: Gemini trực tiếp và AI Agent Python dùng FastAPI/LangChain/LangGraph; RAG truy xuất từ tài liệu được phép sử dụng.
 - Chấm lập trình: Judge0 CE; hỗ trợ Java, C và C++ theo cấu hình câu hỏi.
 - Blockchain: Ethereum Sepolia Testnet, smart contract `ExamHashRegistry`, thư viện ethers; backend lưu `contentHash`, transaction hash và thời điểm anchor trong dữ liệu đề thi.
-- Lưu trữ: Supabase Storage cho tài liệu học tập, ảnh câu hỏi và file nguồn AI; MinIO cho evidence giám sát.
-- Hạ tầng cục bộ: Docker Compose cung cấp PostgreSQL, Redis, MinIO và Judge0; môi trường production sẽ được chuẩn hóa theo nhu cầu triển khai.
+- Lưu trữ: AWS S3 cho tài liệu học tập, ảnh câu hỏi, file nguồn AI, system assets và evidence giám sát.
+- Hạ tầng cục bộ: Docker Compose cung cấp PostgreSQL, Redis và Judge0; môi trường production sẽ được chuẩn hóa theo nhu cầu triển khai.
 
 ### Phạm vi nền tảng
 
@@ -154,8 +154,7 @@ Phần nhân sự là dự toán theo giai đoạn khởi nghiệp; nhóm có th
 | Tài nguyên | Mục đích sử dụng | Đơn vị dự toán |
 |---|---|---|
 | PostgreSQL và Redis | Dữ liệu nghiệp vụ, session, cache và trạng thái realtime | Theo tháng |
-| Supabase Storage | Tài liệu học tập, ảnh câu hỏi và file nguồn AI | Theo dung lượng/lưu lượng |
-| MinIO hoặc object storage | Evidence webcam, screen và bằng chứng vi phạm | Theo dung lượng |
+| AWS S3 | Tài liệu học tập, ảnh câu hỏi, file nguồn AI và evidence webcam/screen | Theo dung lượng/lưu lượng |
 | Judge0 CE | Biên dịch, chạy và chấm câu hỏi lập trình | Theo hạ tầng |
 | Ethereum Sepolia/RPC provider | Ghi và đọc hash đề thi, kiểm tra transaction | Theo giao dịch/gói dịch vụ |
 | Gemini/AI Agent | Sinh câu hỏi, RAG, luyện tập và giải thích | Theo lượt/token |

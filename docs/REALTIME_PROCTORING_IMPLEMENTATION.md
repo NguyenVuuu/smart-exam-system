@@ -2,7 +2,7 @@
 
 ## Scope
 
-Realtime proctoring hiện dùng kết hợp REST API, Socket.IO, Redis, WebRTC, MinIO và PostgreSQL.
+Realtime proctoring hiện dùng kết hợp REST API, Socket.IO, Redis, WebRTC, AWS S3 và PostgreSQL.
 
 REST API là nguồn sự thật cho dữ liệu bền vững:
 
@@ -142,7 +142,7 @@ Khi tạo/end/review violation, backend broadcast tương ứng tới schedule r
 
 ## Evidence Storage
 
-Evidence binary lưu ở MinIO. Database chỉ lưu metadata trong `ViolationEvidence`.
+Evidence binary lưu ở AWS S3. Database chỉ lưu metadata trong `ViolationEvidence`.
 
 Evidence types:
 
@@ -158,12 +158,12 @@ proctoring/{semester}/{subject}/{schedule-slug}/{examScheduleId}/screen/{attempt
 
 Production behavior:
 
-- Nếu MinIO upload thất bại và `NODE_ENV=production`, request thất bại.
+- Nếu S3 upload thất bại, request thất bại và client có thể retry.
 - Presigned URL dùng để xem evidence.
 
 Development behavior:
 
-- Có local fallback trừ khi `MINIO_REQUIRE_EVIDENCE_STORAGE=true`.
+- Không có local fallback cho evidence mới.
 
 ## Screen Monitoring
 
