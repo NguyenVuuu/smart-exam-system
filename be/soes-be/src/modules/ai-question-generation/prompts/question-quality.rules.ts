@@ -11,7 +11,7 @@ export const objectiveRules = [
   '- title là câu hỏi/mệnh đề ĐẦY ĐỦ từ 3 đến 200 ký tự, gồm cả mã nguồn nếu có; ưu tiên 120-170 ký tự để không vượt giới hạn. Thiết kế tình huống ngắn ngay từ đầu, không cắt bỏ dữ kiện. Chỉ trả content khi schema yêu cầu, khi đó content phải giống title.',
   '- SINGLE_CHOICE: đúng 4 phương án, đúng 1 đáp án đúng. MULTIPLE_CHOICE: 4-5 phương án, ít nhất 2 đáp án đúng.',
   '- TRUE_FALSE: BẮT BUỘC là một MỆNH ĐỀ KHẲNG ĐỊNH (tuyệt đối KHÔNG viết dạng câu hỏi, KHÔNG có dấu "?" ở cuối, KHÔNG dùng từ nghi vấn như "có phải... không", "là gì", "nào"); đúng 2 phương án "Đúng"/"Sai" (hoặc "True"/"False" nếu là tiếng Anh) và đúng 1 đáp án đúng.',
-  '- Phương án khác nhau, không để đáp án lộ do dài/ngắn hay cách diễn đạt; giải thích rõ bản chất kiến thức dẫn tới đáp án đúng (không lặp lại đáp án, không thêm câu chung chung về các phương án sai).',
+  '- Phương án khác nhau, cùng phạm trù ngữ nghĩa và độ dài tương đương đáp án đúng; mỗi phương án nhiễu phải mô phỏng một ngộ nhận thực tế (nhầm điều kiện biên, nhầm từ khóa/toán tử gần giống, nhầm thứ tự thực thi), tuyệt đối không tạo nhiễu lệch chủ đề, vô nghĩa hay lộ đáp án do dài/ngắn bất thường.',
   '- Câu đọc code/tìm lỗi/dự đoán output là trắc nghiệm, không phải PROGRAMMING.',
   '- Chỉ trả các trường trong schema. Nếu schema yêu cầu: language = null, testCases = [], timeLimitMs = 2000, memoryLimitMb = 256, maxCodeSizeKb = 256.',
   '- explanation tối đa 5000 ký tự, difficultyReason từ 3 đến 1000 ký tự; mỗi phương án từ 1 đến 1000 ký tự.',

@@ -8,6 +8,19 @@ import { createPracticeSet, getPracticeSet, listPracticeSets, submitPracticeSet,
 import StudentMaterialPicker from './StudentMaterialPicker'
 import PracticeProgrammingQuestion from './PracticeProgrammingQuestion'
 
+function buildAdaptiveTopicInstruction(topic: TopicInsight | undefined, kind: 'CHOICE' | 'PROGRAMMING') {
+  if (!topic) return ''
+  const weakFoundation = topic.percentage < 50
+  if (kind === 'PROGRAMMING') {
+    return weakFoundation
+      ? `Tạo bài lập trình củng cố nền tảng về ${topic.name}, chú trọng cấu trúc cơ bản, đầu vào/đầu ra rõ ràng và tránh lỗi cài đặt hay gặp.`
+      : `Tạo bài lập trình vận dụng về ${topic.name}, tập trung xử lý trường hợp biên, phân tích luồng xử lý và tránh bẫy logic.`
+  }
+  return weakFoundation
+    ? `Tạo câu hỏi trắc nghiệm củng cố kiến thức nền về ${topic.name}, tập trung định nghĩa cốt lõi, cơ chế hoạt động và các nhầm lẫn cơ bản.`
+    : `Tạo câu hỏi trắc nghiệm vận dụng về ${topic.name}, ưu tiên phân biệt trường hợp, đọc hiểu luồng thực thi và tránh lỗi sai thường gặp.`
+}
+
 export default function StudentPracticePanel({ materials, topics, initialTopicId }: {
   materials: StudyMaterial[]; topics: TopicInsight[]; initialTopicId?: string
 }) {
@@ -18,10 +31,9 @@ export default function StudentPracticePanel({ materials, topics, initialTopicId
   const [materialId, setMaterialId] = useState(initialMaterials.length === 1 ? initialMaterials[0].id : '')
   const [focusTopicId, setFocusTopicId] = useState(initialTopic?.needsPractice ? initialTopic.topicId : '')
   const [kind, setKind] = useState<'CHOICE' | 'PROGRAMMING'>('CHOICE')
-  const [instruction, setInstruction] = useState(initialTopic
-    ? `Tạo bài luyện về ${initialTopic.name}, ưu tiên khái niệm cốt lõi, ví dụ áp dụng và lỗi thường gặp.`
-    : '')
-  const [questionCount, setQuestionCount] = useState('0')
+  const [instruction, setInstruction] = useState(() => buildAdaptiveTopicInstruction(initialTopic, 'CHOICE'))
+  const [instructionCustomized, setInstructionCustomized] = useState(false)
+  const [questionCount, setQuestionCount] = useState(initialTopic ? '5' : '0')
   const [sets, setSets] = useState<PracticeSummary[]>([])
   const [current, setCurrent] = useState<PracticeSet | null>(null)
   const [choices, setChoices] = useState<Record<string, number>>({})
@@ -88,7 +100,14 @@ export default function StudentPracticePanel({ materials, topics, initialTopicId
           { value: '', label: 'Ôn tập chung' },
           ...weakTopics.map((topic) => ({ value: topic.topicId,
             label: `${topic.name} · ${topic.percentage}% qua ${topic.questionCount} lượt trả lời` })),
-        ]} onChange={setFocusTopicId} ariaLabel="Chủ đề yếu cần ưu tiên"
+        ]} onChange={(value) => {
+          setFocusTopicId(value)
+          if (!instructionCustomized) {
+            const selectedTopic = weakTopics.find((t) => t.topicId === value)
+            setInstruction(buildAdaptiveTopicInstruction(selectedTopic, kind))
+          }
+          if (value && questionCount === '0') setQuestionCount('5')
+        }} ariaLabel="Chủ đề yếu cần ưu tiên"
           buttonClassName="h-11 border-slate-200" />
       </div>}
       <div className="space-y-2">
@@ -96,12 +115,22 @@ export default function StudentPracticePanel({ materials, topics, initialTopicId
         <AppSelect value={kind} options={[
           { value: 'CHOICE', label: 'Trắc nghiệm' },
           { value: 'PROGRAMMING', label: 'Viết mã (chấm bằng Judge)' },
-        ]} onChange={(value) => setKind(value as 'CHOICE' | 'PROGRAMMING')}
+        ]} onChange={(value) => {
+          const nextKind = value as 'CHOICE' | 'PROGRAMMING'
+          setKind(nextKind)
+          if (!instructionCustomized) {
+            const activeTopic = topics.find((t) => t.topicId === focusTopicId)
+            setInstruction(buildAdaptiveTopicInstruction(activeTopic, nextKind))
+          }
+        }}
           ariaLabel="Loại bài luyện" buttonClassName="h-11 border-slate-200" />
       </div>
       <div className="space-y-2">
         <label htmlFor="practice-instruction" className="block text-sm font-semibold text-slate-700">4. Bạn muốn luyện nội dung nào? <span className="font-normal text-slate-400">(tùy chọn)</span></label>
-        <textarea id="practice-instruction" value={instruction} onChange={(event) => setInstruction(event.target.value)}
+        <textarea id="practice-instruction" value={instruction} onChange={(event) => {
+          setInstruction(event.target.value)
+          setInstructionCustomized(event.target.value.trim().length > 0)
+        }}
           maxLength={500} rows={3} placeholder={kind === 'PROGRAMMING' ? 'Ví dụ: Tạo bài Java về vòng lặp và mảng, có đầu vào, đầu ra và trường hợp biên.' : 'Ví dụ: Tạo câu hỏi về vòng lặp và mảng Java, có giải thích đáp án.'}
           className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
         <p className="text-right text-xs text-slate-400">{instruction.length}/500 ký tự</p>
