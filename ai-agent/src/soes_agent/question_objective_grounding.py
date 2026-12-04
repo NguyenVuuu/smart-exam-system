@@ -21,6 +21,7 @@ class ObjectiveAnswerVerdict(BaseModel):
     correctIndexes: list[int] = Field(default_factory=list)
     qualityAccepted: bool
     difficultyMatched: bool = True
+    distractorsPlausible: bool = True
 
 
 class ObjectiveAnswerVerdicts(BaseModel):
@@ -107,6 +108,9 @@ async def verify_objective_answers(model, candidates: list[tuple[dict[str, Any],
          "Kiểm tra thêm difficultyMatched: true nếu thao tác tư duy của câu hỏi thực sự khớp độ khó gắn nhãn "
          "(EASY = nhận biết/nhớ định nghĩa; MEDIUM = thông hiểu cơ chế/theo dõi luồng; HARD = phân tích nhiều điều kiện/tình huống mới); "
          "đặt difficultyMatched=false nếu câu chỉ hỏi nhớ định nghĩa đơn giản nhưng lại gắn nhãn MEDIUM hoặc HARD. "
+         "Kiểm tra thêm distractorsPlausible: với SINGLE_CHOICE/MULTIPLE_CHOICE, đặt true chỉ khi các phương án sai "
+         "cùng phạm trù ngữ nghĩa, độ dài tương đương và mô phỏng ngộ nhận thực tế (đặt false nếu có phương án ngô nghê, "
+         "lệch chủ đề hoặc lộ đáp án); với TRUE_FALSE đặt true. "
          "Trả về correctIndexes là danh sách chỉ số các đáp án đúng (0-based) suy ra từ nguồn; "
          "nếu là TRUE_FALSE và câu hỏi là câu nghi vấn có dấu '?' hoặc không rõ đúng/sai từ nguồn, đặt qualityAccepted=false. "
          "Nếu không suy ra được đáp án chắc chắn từ nguồn, đặt qualityAccepted=false và correctIndexes=[]."),
@@ -123,7 +127,8 @@ async def verify_objective_answers(model, candidates: list[tuple[dict[str, Any],
             by_index.setdefault(verdict.itemIndex, []).append(verdict)
     accepted: set[int] = set()
     for index, choices in by_index.items():
-        if len(choices) != 1 or not choices[0].qualityAccepted or not choices[0].difficultyMatched:
+        if (len(choices) != 1 or not choices[0].qualityAccepted
+                or not choices[0].difficultyMatched or not choices[0].distractorsPlausible):
             continue
         expected = _expected_correct_indexes(candidates[index][0])
         actual = sorted(set(choices[0].correctIndexes))
