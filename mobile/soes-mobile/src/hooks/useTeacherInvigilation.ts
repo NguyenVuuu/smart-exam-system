@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useRef, useState } from 'react'
 import { listInvigilation } from '../api/teacher-invigilation.api'
 import type { InvigilationAssignment, InvigilationStatus } from '../types/teacher-invigilation.types'
 
@@ -28,10 +29,10 @@ export function useTeacherInvigilation() {
     finally { if (id === requestId.current) { setLoading(false); setRefreshing(false) } }
   }, [keyword, status])
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { void load(1) }, 250)
     return () => { clearTimeout(timer); requestId.current += 1 }
-  }, [load])
+  }, [load]))
 
   return { items, keyword, setKeyword, status, setStatus, page, totalPages, loading, refreshing, error,
     refresh: () => void load(page || 1, true), retry: () => void load(page || 1),

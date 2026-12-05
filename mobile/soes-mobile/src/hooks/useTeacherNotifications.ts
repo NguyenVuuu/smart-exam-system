@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import { listTeacherNotifications, readAllTeacherNotifications, readTeacherNotification } from '../api/teacher-notifications.api'
 import type { TeacherNotification } from '../types/teacher-notifications.types'
@@ -30,10 +31,10 @@ export function useTeacherNotifications() {
     finally { if (id === requestId.current) { setLoading(false); setRefreshing(false) } }
   }, [])
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { void load(1) }, 0)
     return () => { clearTimeout(timer); requestId.current += 1 }
-  }, [load])
+  }, [load]))
 
   async function markRead(item: TeacherNotification) {
     if (item.isRead) return

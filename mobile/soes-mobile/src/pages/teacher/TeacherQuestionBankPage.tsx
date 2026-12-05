@@ -1,5 +1,6 @@
+import { useFocusEffect } from 'expo-router'
 import { BackToTopFlatList } from '../../components/ui/BackToTop'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import { archiveQuestion, assignQuestionTopics, listQuestions, restoreQuestion, shareQuestion } from '../../api/teacher-questions.api'
@@ -54,11 +55,11 @@ export function TeacherQuestionBankPage() {
     } catch { if (currentRequest === requestId.current) setError(true) }
     finally { if (currentRequest === requestId.current) { setLoading(false); setRefreshing(false) } }
   }, [filters, applyPage])
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     requestId.current += 1
-    const timer = setTimeout(() => { setItems([]); void load(1, scope, keyword, type) }, 250)
+    const timer = setTimeout(() => { void load(1, scope, keyword, type) }, keyword.trim() ? 250 : 0)
     return () => { clearTimeout(timer); requestId.current += 1 }
-  }, [scope, keyword, type, load])
+  }, [scope, keyword, type, load]))
   async function runAction(question: TeacherQuestion, action: (id: string) => Promise<unknown>, success: string, failure: string) {
     if (actionId) return
     setActionId(question.id)

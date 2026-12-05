@@ -1,5 +1,6 @@
+import { useFocusEffect } from 'expo-router'
 import { BackToTopFlatList } from '../../components/ui/BackToTop'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { ScreenHeader } from '../../components/ui/ScreenHeader'
 import { ScreenState } from '../../components/ui/ScreenState'
@@ -32,11 +33,11 @@ export function TeacherCoursesScreen() {
     finally { if (currentRequest === requestId.current) { setLoading(false); setRefreshing(false) } }
   }, [])
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     requestId.current += 1
-    const timer = setTimeout(() => { setCourses([]); setLoading(true); void load(1, keyword) }, 250)
+    const timer = setTimeout(() => { setLoading(true); void load(1, keyword) }, keyword.trim() ? 250 : 0)
     return () => { clearTimeout(timer); requestId.current += 1 }
-  }, [keyword, load])
+  }, [keyword, load]))
 
   return <View style={styles.root}>
     <View style={styles.header}><ScreenHeader title="Lớp học phần" description="Các lớp bạn đang phụ trách" /><SearchField value={keyword} onChangeText={setKeyword} placeholder="Tìm lớp hoặc môn học" /></View>
