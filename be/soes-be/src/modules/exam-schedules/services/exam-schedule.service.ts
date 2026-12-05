@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt'
+import { logger } from '../../../lib/logger'
 import { ConflictError, NotFoundError, ValidationError } from '../../../errors/AppError'
 import { toPagination } from '../../../utils/pagination'
 import { runSerializable } from '../../../utils/transaction'
@@ -97,12 +98,15 @@ export async function listReadyExams() {
 }
 
 export async function create(createdById: string, data: ScheduleBody) {
-  const input = await prepareInput(data)
-  await requireVerifiedExamAnchor(input.examId)
+  const startedAt = Date.now()
+  const [input] = await Promise.all([prepareInput(data), requireVerifiedExamAnchor(data.examId)])
+  const verifiedAt = Date.now()
   const row = await runSerializable(async (tx) => {
     const durationMinutes = await validateContext(tx, input)
     return repo.createSchedule(tx, { ...input, durationMinutes }, createdById)
   })
+  logger.info('Admin schedule creation completed', { verificationMs: verifiedAt - startedAt,
+    transactionMs: Date.now() - verifiedAt, elapsedMs: Date.now() - startedAt })
   return toExamScheduleDto(row)
 }
 

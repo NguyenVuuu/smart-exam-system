@@ -41,7 +41,8 @@ Initial files: teacher `useTeacherExams.ts`, shared frontend request/cache hooks
 
 - Initial workspace contains only unrelated untracked `measure-learning-ai.ts`, `docs/erd`, `outputs`, `research`; exclude them from commits.
 - Task 1: completed. Default/example/local FACE_COOLDOWN_SECONDS set to 30. Seven retry tests and backend build passed. Recognition thresholds and retry counts unchanged; local .env excluded from commit.
-- Task 2: pending investigation.
+- Task 2: completed. Teacher creation no longer repeats the local hash query immediately before full local/stored/on-chain verification. Notification recipients use one atomic Prisma createManyAndReturn batch; a 200-recipient fixture verifies one batch rather than 200 per-recipient transactions. Admin password hashing and mandatory blockchain verification run concurrently; serializable conflict/integrity validation is retained. RPC provider is reused, and teacher/admin creation stage timings are logged without private content. Backend build and targeted schedule/notification/integrity tests pass.
+- Read-only local baseline: duplicate local hash 58 ms and full blockchain verification 1,567 ms. After provider reuse, independent cold/warm verification samples were 2,133/765 ms, both VALID. RPC variability means these are not a controlled speedup claim or an end-to-end schedule benchmark. No real schedules/notifications were created for the measurement. Docker PostgreSQL/Redis had been stopped and were started for read-only verification; Judge0 was not started.
 - Task 3: pending investigation.
 
 ## Rollback

@@ -43,8 +43,15 @@ export function isBlockchainConfigured(): boolean {
   )
 }
 
+let cachedProvider: { url: string; provider: JsonRpcProvider } | undefined
+
 function getProvider() {
-  return new JsonRpcProvider(process.env.BLOCKCHAIN_RPC_URL)
+  const url = process.env.BLOCKCHAIN_RPC_URL ?? ''
+  if (cachedProvider?.url !== url) {
+    cachedProvider?.provider.destroy()
+    cachedProvider = { url, provider: new JsonRpcProvider(url) }
+  }
+  return cachedProvider.provider
 }
 
 function getSigner() {

@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { logger } from '../../../lib/logger';
 import {
   ConflictError,
   NotFoundError,
@@ -14,7 +15,7 @@ import type { ScheduleWriteInput } from "../../exam-schedules/types/exam-schedul
 import * as repo from "../repositories/teacher-exam-schedule.repository";
 import { notifyUsers } from "../../notifications/notifications.service";
 import type { TeacherExamScheduleBody, TeacherMakeupScheduleBody } from "../validators/teacher-exam-schedule.validator";
-import { requireVerifiedExamAnchor, verifyExamIntegrityFast } from "./exam-blockchain.service";
+import { requireVerifiedExamAnchor } from "./exam-blockchain.service";
 
 async function toWriteInput(
   teacherId: string,
@@ -81,16 +82,10 @@ async function context(
       "Course offering is unavailable or belongs to another subject or semester",
     );
 
-  // Kiểm tra hash cục bộ trước, sau đó xác minh độc lập với bản ghi trên chain.
   if (!exam.contentHash) {
     throw new ConflictError('Đề thi chưa có hash nội dung; vui lòng thử lại sau khi hệ thống ghi nhận đề.');
   }
-  const intact = await verifyExamIntegrityFast(examId, exam.contentHash);
-  if (!intact) {
-    throw new ConflictError(
-      "Không thể tạo ca thi: nội dung đề thi không khớp với bản ghi bảo mật. Đề thi có thể đã bị chỉnh sửa trái phép.",
-    );
-  }
+  // Full verification already compares freshly computed, stored and on-chain hashes.
   await requireVerifiedExamAnchor(examId);
 
   return { exam, course };
@@ -137,7 +132,9 @@ export async function create(
   examId: string,
   data: TeacherExamScheduleBody,
 ) {
+  const startedAt = Date.now();
   const { exam, course } = await context(teacherId, examId, data.courseOfferingId);
+  const verifiedAt = Date.now();
   const input = await toWriteInput(teacherId, examId, exam.title, course.code, {
     ...data, durationMinutes: exam.defaultDurationMinutes,
   });
@@ -146,13 +143,16 @@ export async function create(
       return scheduleRepo.createSchedule(tx, input, userId);
     });
   const dto = toExamScheduleDto(row);
+  const createdAt = Date.now();
   const targets = await repo.listCourseStudentNotificationTargets(data.courseOfferingId);
-  await Promise.all(targets.map((target) => notifyUsers(
-    [target.userId],
+  await notifyUsers(
+    targets.map(target => target.userId),
     "Ca thi mới",
     `Giảng viên vừa tạo ca thi "${dto.title}" cho lớp ${course.code}.`,
-    { link: `/student/course-offerings/${target.courseOfferingId}/exam-schedules/${dto.id}` },
-  )));
+    { link: `/student/course-offerings/${data.courseOfferingId}/exam-schedules/${dto.id}` },
+  );
+  logger.info('Teacher schedule creation completed', { verificationMs: verifiedAt - startedAt,
+    creationMs: createdAt - verifiedAt, notificationMs: Date.now() - createdAt, elapsedMs: Date.now() - startedAt });
   return dto;
 }
 
