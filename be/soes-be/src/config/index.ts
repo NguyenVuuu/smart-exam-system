@@ -160,7 +160,7 @@ export const faceVerificationConfig = {
   },
 
   get cooldownSeconds(): number {
-    return boundedInteger(process.env.FACE_COOLDOWN_SECONDS, 120, 30, 900)
+    return boundedInteger(process.env.FACE_COOLDOWN_SECONDS, 30, 30, 900)
   },
 
   get failuresPerCycle(): number {

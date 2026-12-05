@@ -76,7 +76,7 @@ describe('exam face retry scope', () => {
     } as unknown as RetryDb
     const state = await examRetryState(db, 'student-1', 'schedule-1')
     assert.equal(state.failedAttemptsSinceSuccess, 4)
-    assert.deepEqual(state.cooldownUntil, new Date(completedAt.getTime() + 120_000))
+    assert.deepEqual(state.cooldownUntil, new Date(completedAt.getTime() + 30_000))
   })
 
   it('resets the failure count after a consumed face grant', async () => {

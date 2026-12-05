@@ -1,0 +1,49 @@
+# Face retry, schedule latency and navigation implementation plan
+
+**Goal:** Reduce the wait between face retry cycles to 30 seconds, remove avoidable schedule creation latency, and fix stale/empty data after returning to web/mobile pages.
+
+**Architecture:** Keep the existing face policy, modular monolith, authorization, database transactions and release rules. Fix shared request lifecycle/navigation utilities where evidence points to a common cause. No new infrastructure or schema changes planned.
+
+**Tech Stack:** TypeScript/Express/Prisma, React Router, Expo Router, existing Node/Python services.
+
+**Branch:** `fix/face-retry-schedule-navigation` from the current develop checkout.
+
+## Task 1 — 30-second wait between retry cycles
+
+Files: `be/soes-be/src/config/index.ts`, `.env.example`, local ignored `.env`, retry policy/scope tests under `src/modules/student-face/services`, `docs/face-verification-deployment.md`.
+
+1. Verify that the reported 120 seconds is the cooldown after the first three failures, not AWS session duration or a recognition threshold.
+2. Set the configured/default cooldown to 30 seconds; retain retry counts, liveness/similarity thresholds, session TTL and manual review rules.
+3. Run `node --require ts-node/register/transpile-only --test src/modules/student-face/services/face-retry.policy.test.ts src/modules/student-face/services/face-retry-scope.test.ts` and backend typecheck/build.
+4. Review diff; commit task separately. Never commit `.env`.
+
+## Task 2 — Schedule creation latency
+
+Initial files: teacher schedule service/repository, central `exam-schedules` service/repository, `notifications.service.ts`, teacher/admin schedule hooks/forms and blockchain verification service.
+
+1. Trace teacher and admin submit paths; distinguish API creation time, integrity/chain verification, notification fan-out and frontend refresh time.
+2. Measure read-only stages or isolated fixtures; do not create real schedules/notifications merely for benchmarking.
+3. Remove verified redundant work, batch queries/notifications where equivalent, preserve conflict checks, integrity checks, persisted results and error behavior.
+4. Test the shared paths and concurrency cases appropriate to the change; build backend/frontend if touched. Record measured limits instead of promising instant completion.
+5. Review and commit task separately.
+
+## Task 3 — Return-navigation data loading
+
+Initial files: teacher `useTeacherExams.ts`, shared frontend request/cache hooks, route lifecycle utilities, mobile equivalents identified by targeted search, and `mobile/soes-mobile/AGENTS.md`.
+
+1. Reproduce entering a list, entering a detail, returning using in-app and browser/device back, and rapidly navigating away during a request.
+2. Inspect cancellation/deduplication/cache invalidation/focus behavior. Prevent stale completions or permanently loading states without adding global polling.
+3. Add focused browser/mobile lifecycle regression coverage, test failed requests and subject/filter changes. Use authorized API fixtures where possible.
+4. Run relevant frontend lint/build/browser tests and mobile typecheck/lint. Read versioned Expo guidance before changing navigation APIs.
+5. Review and commit task separately; preserve unrelated files and existing student data.
+
+## Execution record
+
+- Initial workspace contains only unrelated untracked `measure-learning-ai.ts`, `docs/erd`, `outputs`, `research`; exclude them from commits.
+- Task 1: completed. Default/example/local FACE_COOLDOWN_SECONDS set to 30. Seven retry tests and backend build passed. Recognition thresholds and retry counts unchanged; local .env excluded from commit.
+- Task 2: pending investigation.
+- Task 3: pending investigation.
+
+## Rollback
+
+Revert only the corresponding task commit and restore its local configuration if needed. No database migration/reset is part of the plan. Test data and measurements go under ignored outputs; no secrets in reports.
