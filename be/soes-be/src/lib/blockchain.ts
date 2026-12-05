@@ -43,8 +43,16 @@ export function isBlockchainConfigured(): boolean {
   )
 }
 
+let cachedProvider: { url: string; provider: JsonRpcProvider } | undefined
+const pendingVerifications = new Map<string, Promise<BlockchainVerifyResult>>()
+
 function getProvider() {
-  return new JsonRpcProvider(process.env.BLOCKCHAIN_RPC_URL)
+  const url = process.env.BLOCKCHAIN_RPC_URL ?? ''
+  if (cachedProvider?.url !== url) {
+    cachedProvider?.provider.destroy()
+    cachedProvider = { url, provider: new JsonRpcProvider(url) }
+  }
+  return cachedProvider.provider
 }
 
 function getSigner() {
@@ -138,7 +146,25 @@ export async function anchorExamHash(
 /**
  * Verify tính toàn vẹn của đề thi bằng cách so sánh hash hiện tại với hash trên chain.
  */
-export async function verifyExamHash(
+export function verifyExamHash(
+  examId: string,
+  currentContentHash: string,
+  storedTxHash: string,
+): Promise<BlockchainVerifyResult> {
+  const key = JSON.stringify([
+    process.env.BLOCKCHAIN_RPC_URL, process.env.BLOCKCHAIN_CONTRACT_ADDRESS,
+    examId, currentContentHash, storedTxHash,
+  ])
+  const pending = pendingVerifications.get(key)
+  if (pending) return pending
+
+  const verification = readExamHash(examId, currentContentHash, storedTxHash)
+    .finally(() => { pendingVerifications.delete(key) })
+  pendingVerifications.set(key, verification)
+  return verification
+}
+
+async function readExamHash(
   examId: string,
   currentContentHash: string,
   storedTxHash: string,

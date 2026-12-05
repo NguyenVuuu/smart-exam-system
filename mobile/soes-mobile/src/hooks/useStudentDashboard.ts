@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { getDashboard } from '../api/student-dashboard.api'
 import type {
   AnalyticsItem,
@@ -85,7 +86,7 @@ export function useStudentDashboard(): DashboardState {
     notifications: [],
   })
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let cancelled = false
 
     async function fetchData() {
@@ -106,7 +107,7 @@ export function useStudentDashboard(): DashboardState {
 
     void fetchData()
     return () => { cancelled = true }
-  }, [])
+  }, []))
 
   return state
 }

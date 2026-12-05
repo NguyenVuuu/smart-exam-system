@@ -59,12 +59,12 @@ export default function DataTable<T>({
   const [expandedKeys, setExpandedKeys] = useState<string[]>([])
 
   const isServerPaged = Boolean(onPageChange)
-  const activePage = isServerPaged ? (page ?? 1) : currentPage
   const activeTotalItems = totalItems ?? data.length
   const activeTotalPages = totalPages ?? (Math.ceil(activeTotalItems / pageSize) || 1)
+  const activePage = isServerPaged ? (page ?? 1) : Math.min(currentPage, activeTotalPages)
   const paginatedData = isServerPaged
     ? data
-    : data.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : data.slice((activePage - 1) * pageSize, activePage * pageSize)
 
   const toggleExpand = (key: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -259,6 +259,7 @@ export default function DataTable<T>({
                 else setCurrentPage(prev)
               }}
               disabled={activePage <= 1}
+              aria-label="Trang trước"
               className="p-2 rounded-xl border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors cursor-pointer"
             >
               <ChevronLeft size={16} />
@@ -276,6 +277,7 @@ export default function DataTable<T>({
                 else setCurrentPage(next)
               }}
               disabled={activePage >= activeTotalPages}
+              aria-label="Trang tiếp"
               className="p-2 rounded-xl border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors cursor-pointer"
             >
               <ChevronRight size={16} />

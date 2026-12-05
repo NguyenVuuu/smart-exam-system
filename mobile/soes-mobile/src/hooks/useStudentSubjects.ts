@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getStudentSubjects } from '../api/student-subjects.api'
 import type { Pagination, SemesterOption, SubjectCard } from '../types/subjects.types'
@@ -49,7 +50,10 @@ export function useStudentSubjects() {
       })
   }, [])
 
-  useEffect(() => { doFetch(page, semesterId, debouncedKeyword) }, [page, semesterId, debouncedKeyword, doFetch])
+  useFocusEffect(useCallback(() => {
+    doFetch(page, semesterId, debouncedKeyword)
+    return () => { fetchRef.current += 1 }
+  }, [page, semesterId, debouncedKeyword, doFetch]))
 
   const retry = useCallback(() => doFetch(page, semesterId, debouncedKeyword), [doFetch, page, semesterId, debouncedKeyword])
 

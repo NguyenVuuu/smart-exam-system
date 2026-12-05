@@ -1,5 +1,6 @@
+import { useFocusEffect } from 'expo-router'
 import { BackToTopFlatList } from '../../components/ui/BackToTop'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { listExams } from '../../api/teacher-exams.api'
 import { ExamListCard } from '../../components/teacher/exams/ExamListCard'
@@ -42,11 +43,11 @@ export function TeacherExamsPage() {
     finally { if (currentRequest === requestId.current) { setLoading(false); setRefreshing(false); inFlight.current = false } }
   }, [])
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     requestId.current += 1
-    const timer = setTimeout(() => { setItems([]); setLoading(true); void load(1, keyword, type) }, 250)
-    return () => { clearTimeout(timer); requestId.current += 1 }
-  }, [keyword, type, load])
+    const timer = setTimeout(() => { setLoading(true); void load(1, keyword, type) }, keyword.trim() ? 250 : 0)
+    return () => { clearTimeout(timer); requestId.current += 1; inFlight.current = false }
+  }, [keyword, type, load]))
 
   return <View style={styles.root}>
     <View style={styles.header}><ScreenHeader title="Đề thi" description="Xem nội dung và tình trạng đề thi" />
