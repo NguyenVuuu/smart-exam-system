@@ -198,6 +198,8 @@ async def generate_question_draft(model: ChatGoogleGenerativeAI, request: Questi
         "parameters": request.responseSchema,
     }
     structured = model.with_structured_output(output_tool, method="function_calling")
+    accepted: list[dict] = []
+    seen_titles: set[str] = set()
     correction = ""
     for attempt in range(2):
         with measure_stage("question.generate"):
@@ -213,15 +215,28 @@ async def generate_question_draft(model: ChatGoogleGenerativeAI, request: Questi
             verified = await verify_instruction_fulfillment(
                 model, requirement, questions, evidence=source_evidence,
             )
-        if questions and len(verified) == len(questions):
+        if questions and len(verified) == len(questions) and not accepted:
             if not request.extraction and isinstance(target_count, int) and len(questions) > target_count:
                 result["questions"] = questions[:target_count]
             return result
-        if attempt == 0 and len(verified) < len(questions):
+        for idx, q in enumerate(questions):
+            if idx not in verified or not isinstance(q, dict):
+                continue
+            key = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(q.get("title") or ""))).strip().casefold()
+            if key and key in seen_titles:
+                continue
+            if key:
+                seen_titles.add(key)
+            accepted.append(q)
+        if not request.extraction and isinstance(target_count, int) and len(accepted) >= target_count:
+            return {"questions": accepted[:target_count]}
+        if attempt == 0:
             rejected = ", ".join(str(index + 1) for index in range(len(questions)) if index not in verified)
+            avoid = " | ".join(str(q.get("title") or "") for q in accepted)[:1500]
             correction = (f"Yêu cầu sửa bắt buộc: câu {rejected} ở bản trước chưa bám sát yêu cầu bổ sung "
                           "hoặc chưa đủ chính xác về nội dung/đáp án. Hãy thay bằng câu mới tập trung trực tiếp "
                           "vào đúng yêu cầu; tự kiểm tra độc lập đáp án, lời giải và test case trước khi trả. "
-                          "Giữ đúng số lượng, dạng câu và schema đã cấu hình.")
+                          + (f"Tránh trùng với các câu đã giữ: {avoid}. " if avoid else "")
+                          + "Giữ đúng số lượng, dạng câu và schema đã cấu hình.")
             continue
     raise ValueError("Generated questions did not satisfy the requested topic and quality checks")
