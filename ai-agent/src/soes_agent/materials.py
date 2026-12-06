@@ -94,7 +94,7 @@ def _extract_text(raw: bytes, mime_type: str) -> str:
         raise ValueError("Material text exceeds the size limit") from exc
     except (ValueError, UnicodeError, OSError, KeyError, PdfReadError, BadZipFile, PackageNotFoundError) as exc:
         raise ValueError("Material cannot be read") from exc
-    text = text.strip()
+    text = text.replace("\x00", "").strip()
     if not text:
         raise ValueError("Material has no readable text")
     if len(text) > MAX_EXTRACTED_CHARS:
