@@ -1,6 +1,8 @@
 import asyncio
 import base64
+import copy
 import re
+import unicodedata
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -72,6 +74,82 @@ def _original_part(part) -> dict:
     }
 
 
+def _normalize_titles(questions: list[dict]) -> None:
+    for q in questions:
+        if isinstance(q, dict) and "title" in q and isinstance(q["title"], str):
+            title = q["title"].strip()
+            if len(title) > 200:
+                q["title"] = title[:197].rsplit(" ", 1)[0] + "..." if " " in title[:197] else title[:197] + "..."
+
+
+async def _generate_batched_draft(
+    model: ChatGoogleGenerativeAI,
+    request: QuestionDraftRequest,
+    parts: list[dict],
+    source_evidence: str,
+    requirement: str,
+    target_count: int,
+) -> dict:
+    batch_count = (target_count + 9) // 10
+    base_size, extra = divmod(target_count, batch_count)
+    sizes = [base_size + (1 if i < extra else 0) for i in range(batch_count)]
+    slots = asyncio.Semaphore(2)
+    accepted: list[dict] = []
+    seen_titles: set[str] = set()
+
+    async def run_batch(size: int, note: str = "") -> list[dict]:
+        schema = copy.deepcopy(request.responseSchema)
+        schema["properties"]["questions"]["minItems"] = size
+        schema["properties"]["questions"]["maxItems"] = size
+        output_tool = {
+            "name": "generate_questions",
+            "description": "Return the requested exam question drafts.",
+            "parameters": schema,
+        }
+        structured = model.with_structured_output(output_tool, method="function_calling")
+        batch_prompt = (
+            f"{request.prompt}\n\n"
+            f"Lượt này hãy sinh ĐÚNG {size} câu hỏi mới, đa dạng và không trùng ý nhau. {note}"
+        ).strip()
+        batch_parts = [*parts[:-1], {"type": "text", "text": batch_prompt}]
+        async with slots:
+            with measure_stage("question.generate", size):
+                result = await structured.ainvoke([
+                    SystemMessage(content=request.systemInstruction),
+                    HumanMessage(content=batch_parts),
+                ])
+            raw_questions = result.get("questions") if isinstance(result, dict) else None
+            if not isinstance(raw_questions, list):
+                return []
+            questions = [q for q in raw_questions if isinstance(q, dict)]
+            _normalize_titles(questions)
+            with measure_stage("question.verify", len(questions)):
+                verified = await verify_instruction_fulfillment(
+                    model, requirement, questions, evidence=source_evidence,
+                )
+            return [q for idx, q in enumerate(questions) if idx in verified]
+
+    def collect(batches: list[list[dict]]) -> None:
+        for batch in batches:
+            for q in batch:
+                key = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(q.get("title") or ""))).strip().casefold()
+                if key and key in seen_titles:
+                    continue
+                if key:
+                    seen_titles.add(key)
+                accepted.append(q)
+
+    collect(await asyncio.gather(*(run_batch(size) for size in sizes)))
+    if len(accepted) < target_count:
+        missing = target_count - len(accepted)
+        avoid = " | ".join(str(q.get("title") or "") for q in accepted)[:2000]
+        repair_size = min(10, missing + 2)
+        collect([await run_batch(repair_size, f"Tránh trùng với các câu đã có: {avoid}")])
+    if len(accepted) < target_count:
+        raise ValueError("Generated questions did not satisfy the requested topic and quality checks")
+    return {"questions": accepted[:target_count]}
+
+
 async def generate_question_draft(model: ChatGoogleGenerativeAI, request: QuestionDraftRequest) -> dict:
     requirement = extract_teacher_requirement(request.prompt)
     is_objective, requested_count = is_objective_only_schema(request.responseSchema)
@@ -96,6 +174,9 @@ async def generate_question_draft(model: ChatGoogleGenerativeAI, request: Questi
         parts = await _source_parts(request)
     source_evidence = "\n".join(part.get("text", "") for part in parts if part.get("type") == "text")
     parts.append({"type": "text", "text": request.prompt})
+    target_count = request.responseSchema.get("properties", {}).get("questions", {}).get("maxItems")
+    if not request.extraction and isinstance(target_count, int) and target_count > 10:
+        return await _generate_batched_draft(model, request, parts, source_evidence, requirement, target_count)
     output_tool = {
         "name": "generate_questions",
         "description": "Return the requested exam question drafts.",
@@ -112,16 +193,14 @@ async def generate_question_draft(model: ChatGoogleGenerativeAI, request: Questi
         if not isinstance(result, dict) or not isinstance(result.get("questions"), list):
             raise ValueError("Question model returned an invalid draft")
         questions = result["questions"]
-        for q in questions:
-            if isinstance(q, dict) and "title" in q and isinstance(q["title"], str):
-                title = q["title"].strip()
-                if len(title) > 200:
-                    q["title"] = title[:197].rsplit(" ", 1)[0] + "..." if " " in title[:197] else title[:197] + "..."
+        _normalize_titles(questions)
         with measure_stage("question.verify", len(questions)):
             verified = await verify_instruction_fulfillment(
                 model, requirement, questions, evidence=source_evidence,
             )
         if questions and len(verified) == len(questions):
+            if not request.extraction and isinstance(target_count, int) and len(questions) > target_count:
+                result["questions"] = questions[:target_count]
             return result
         if attempt == 0 and len(verified) < len(questions):
             rejected = ", ".join(str(index + 1) for index in range(len(questions)) if index not in verified)

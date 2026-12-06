@@ -17,7 +17,10 @@ export function reviewGeneratedResponse(text: string | undefined, request: Gener
   if (!payload || typeof payload !== 'object' || !('questions' in payload) || !Array.isArray(payload.questions)) {
     throw new ValidationError('JSON phải có danh sách questions.')
   }
-  const raw = payload.questions as unknown[]
+  let raw = payload.questions as unknown[]
+  if (!request.extraction && raw.length > request.questionCount) {
+    raw = raw.slice(0, request.questionCount)
+  }
   if (raw.length > request.questionCount) throw new ValidationError(`Chỉ được trả tối đa ${request.questionCount} câu.`)
   if (request.extraction && !raw.length) throw new ValidationError('Không tìm thấy câu hỏi trong tài liệu.')
   const result: GenerationReview = { slots: [], issues: [], rejected: [] }
