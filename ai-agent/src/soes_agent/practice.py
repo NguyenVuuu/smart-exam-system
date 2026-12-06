@@ -202,7 +202,9 @@ async def generate_practice(model: ChatGoogleGenerativeAI, request: PracticeDraf
         raise ValueError("Material has no usable evidence")
     lang = detect_requested_language(request.instruction)
     language_rule = (
-        "Write the entire question stem, all four options, and the 2-4 sentence explanation in natural, clear English (even if the source text is in another language). "
+        "Write the entire question stem, all four options, and a 2-3 sentence explanation that clearly explains "
+        "the underlying concept, definition, or mechanism behind the correct answer (do not repeat the answer verbatim "
+        "or list why wrong options are wrong) in natural, clear English (even if the source text is in another language). "
         if lang == "en" else
         "Toàn bộ câu hỏi, đáp án và giải thích bằng tiếng Việt CÓ DẤU, kể cả các câu cuối; chỉ giữ nguyên tên riêng, thuật ngữ tiếng Anh và mã nguồn. "
     )
@@ -227,8 +229,9 @@ async def generate_practice(model: ChatGoogleGenerativeAI, request: PracticeDraf
         "đoạn nguồn. Ghi ID của đoạn nguồn vào supportQuote, ví dụ EVIDENCE_0001; "
         "không tự chép hay bịa đoạn trích. Không dùng tiêu đề làm dẫn chứng; "
         "mỗi câu dùng đoạn nguồn khác nhau nếu có đủ đoạn phù hợp. Nếu đoạn nguồn không đủ chứng minh đáp án, "
-        "hãy chọn kiến thức khác. Giải thích 2-4 câu: vì sao đáp án đúng, vì sao các đáp "
-        "án khác sai. Viết hoa chữ đầu của lựa chọn thông thường; giữ nguyên mã nguồn "
+        "hãy chọn kiến thức khác. Phần explanation viết 2-3 câu giải thích rõ bản chất kiến thức, định nghĩa hoặc cơ chế "
+        "dẫn đến đáp án đúng (không lặp lại nguyên văn đáp án, không thêm câu liệt kê hay giải thích các phương án sai). "
+        "Viết hoa chữ đầu của lựa chọn thông thường; giữ nguyên mã nguồn "
         "và tên hàm. Không nhắc ID EVIDENCE trong câu hỏi hay giải thích. "
         "Có thể hỏi dự đoán kết quả hoặc lỗi của đoạn mã ngắn nếu nguồn hỗ trợ. "
         "Không hỏi tài liệu có những mục nào, chương nào nêu điều gì, hoặc nhận diện "
