@@ -35,7 +35,9 @@ export function buildGenerationPrompt(input: GenerateQuestionsBody, subjectName:
     'CHẤT LƯỢNG: Mỗi câu có đủ dữ kiện, đáp án xác định và lời giải có căn cứ. Đáp án nhiễu hợp lý, không đánh đố, không lặp ý chỉ bằng cách đổi số liệu.',
     input.targetQuestionType === 'PROGRAMMING'
       ? 'Bao phủ các phần kiến thức/chủ đề liên quan của nguồn; với bài LẬP TRÌNH được tự do thiết kế thuật toán và bài toán đa dạng xoay quanh chủ đề.'
-      : 'Bao phủ các phần kiến thức liên quan của nguồn. Không bịa kiến thức, không buộc dùng thuật toán ngoài tài liệu chỉ để tăng độ khó.',
+      : input.targetQuestionType === 'ALL'
+        ? 'Bao phủ các phần kiến thức liên quan của nguồn: câu trắc nghiệm bám sát nguồn, không bịa kiến thức; riêng bài LẬP TRÌNH được tự do thiết kế thuật toán và bài toán đa dạng xoay quanh chủ đề.'
+        : 'Bao phủ các phần kiến thức liên quan của nguồn. Không bịa kiến thức, không buộc dùng thuật toán ngoài tài liệu chỉ để tăng độ khó.',
     input.targetQuestionType !== 'PROGRAMMING'
       ? 'sourceLocation (chỉ dùng cho câu trắc nghiệm, không dùng cho PROGRAMMING): ghi ngắn gọn vị trí trong tài liệu nếu thấy rõ (ví dụ: "Trang 15" hoặc "Chương 3 · Mục 3.2"); nếu không rõ thì để chuỗi rỗng.'
       : '',
