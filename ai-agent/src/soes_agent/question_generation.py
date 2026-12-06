@@ -82,6 +82,37 @@ def _normalize_titles(questions: list[dict]) -> None:
                 q["title"] = title[:197].rsplit(" ", 1)[0] + "..." if " " in title[:197] else title[:197] + "..."
 
 
+def _is_structurally_valid(q: dict, extraction: bool) -> bool:
+    q_type = q.get("type")
+    if q_type == "PROGRAMMING":
+        if q.get("options"):
+            return False
+        if q.get("language") not in ("JAVA", "C", "CPP"):
+            return False
+        test_cases = q.get("testCases")
+        if not isinstance(test_cases, list) or not test_cases:
+            return False
+        if any(not isinstance(tc, dict) or not str(tc.get("expectedOutput") or "").strip() for tc in test_cases):
+            return False
+        if not extraction:
+            content = str(q.get("content") or "").strip()
+            title = str(q.get("title") or "").strip()
+            if content == title or len(content) < 60:
+                return False
+        return True
+    if q_type in ("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE"):
+        options = q.get("options")
+        if not isinstance(options, list) or not options:
+            return False
+        if q_type == "SINGLE_CHOICE" and len(options) != 4:
+            return False
+        if q_type == "MULTIPLE_CHOICE" and not (4 <= len(options) <= 5):
+            return False
+        if q_type == "TRUE_FALSE" and len(options) != 2:
+            return False
+    return True
+
+
 async def _generate_batched_draft(
     model: ChatGoogleGenerativeAI,
     request: QuestionDraftRequest,
@@ -136,7 +167,9 @@ async def _generate_batched_draft(
             raw_questions = result.get("questions") if isinstance(result, dict) else None
             if not isinstance(raw_questions, list):
                 return []
-            questions = [q for q in raw_questions if isinstance(q, dict)]
+            questions = [q for q in raw_questions if isinstance(q, dict) and _is_structurally_valid(q, request.extraction)]
+            if not questions:
+                return []
             _normalize_titles(questions)
             with measure_stage("question.verify", len(questions)):
                 verified = await verify_instruction_fulfillment(
@@ -213,7 +246,7 @@ async def generate_question_draft(model: ChatGoogleGenerativeAI, request: Questi
             ])
         if not isinstance(result, dict) or not isinstance(result.get("questions"), list):
             raise ValueError("Question model returned an invalid draft")
-        questions = result["questions"]
+        questions = [q for q in result["questions"] if isinstance(q, dict) and _is_structurally_valid(q, request.extraction)]
         _normalize_titles(questions)
         with measure_stage("question.verify", len(questions)):
             verified = await verify_instruction_fulfillment(
