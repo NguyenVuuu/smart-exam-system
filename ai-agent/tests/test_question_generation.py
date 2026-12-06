@@ -250,7 +250,7 @@ async def test_teacher_objective_draft_populates_source_location_and_strips_quot
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates):
+    async def fake_verify_answers(_model, candidates, *_args):
         return set(range(len(candidates)))
 
     async def fake_verify_instruction(_model, _req, items, **_kwargs):
@@ -307,7 +307,7 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates):
+    async def fake_verify_answers(_model, candidates, *_args):
         return set(range(len(candidates)))
 
     async def fake_verify_instruction(_model, _req, items, **_kwargs):
@@ -444,7 +444,7 @@ async def test_mixed_draft_grounds_objective_questions_and_separates_programming
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates):
+    async def fake_verify_answers(_model, candidates, *_args):
         return set(range(len(candidates)))
 
     async def fake_verify_obj_instruction(_model, _req, items, **_kwargs):

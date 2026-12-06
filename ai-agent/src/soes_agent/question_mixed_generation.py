@@ -146,6 +146,7 @@ async def _generate_programming_branch(
     prog_count: int,
     retrieved_source: str,
     media: list[dict[str, Any]],
+    model_slots: asyncio.Semaphore | None = None,
 ) -> list[dict[str, Any]]:
     sub_schema = _build_sub_schema(base_schema, prog_count, programming_only=True)
     output_tool = {
@@ -160,30 +161,32 @@ async def _generate_programming_branch(
         f"NHIỆM VỤ RIÊNG CHO NHÁNH LẬP TRÌNH: Chỉ sinh ĐÚNG {prog_count} bài LẬP TRÌNH (type = PROGRAMMING), "
         "không sinh câu trắc nghiệm ở lượt này. Mỗi bài phải giải quyết một bài toán thuật toán khác nhau."
     )
+    slots = model_slots or asyncio.Semaphore(1)
     correction = ""
     for attempt in range(2):
-        with measure_stage("question.generate", prog_count):
-            result = await structured.ainvoke([
-                SystemMessage(content=system_instruction),
-                HumanMessage(content=[
-                    *base_parts,
-                    {"type": "text", "text": branch_prompt},
-                    *([{"type": "text", "text": correction}] if correction else []),
-                ]),
-            ])
-        questions = result.get("questions") if isinstance(result, dict) else None
-        if not isinstance(questions, list):
-            continue
-        for q in questions:
-            if isinstance(q, dict):
-                q.pop("sourceLocation", None)
-                if isinstance(q.get("title"), str) and len(q["title"].strip()) > 200:
-                    t = q["title"].strip()
-                    q["title"] = t[:197].rsplit(" ", 1)[0] + "..." if " " in t[:197] else t[:197] + "..."
-        with measure_stage("question.verify", len(questions)):
-            verified = await verify_instruction_fulfillment(
-                model, requirement, questions, evidence=retrieved_source,
-            )
+        async with slots:
+            with measure_stage("question.generate", prog_count):
+                result = await structured.ainvoke([
+                    SystemMessage(content=system_instruction),
+                    HumanMessage(content=[
+                        *base_parts,
+                        {"type": "text", "text": branch_prompt},
+                        *([{"type": "text", "text": correction}] if correction else []),
+                    ]),
+                ])
+            questions = result.get("questions") if isinstance(result, dict) else None
+            if not isinstance(questions, list):
+                continue
+            for q in questions:
+                if isinstance(q, dict):
+                    q.pop("sourceLocation", None)
+                    if isinstance(q.get("title"), str) and len(q["title"].strip()) > 200:
+                        t = q["title"].strip()
+                        q["title"] = t[:197].rsplit(" ", 1)[0] + "..." if " " in t[:197] else t[:197] + "..."
+            with measure_stage("question.verify", len(questions)):
+                verified = await verify_instruction_fulfillment(
+                    model, requirement, questions, evidence=retrieved_source,
+                )
         if len(questions) == prog_count and len(verified) == prog_count:
             return questions
         if attempt == 0:
@@ -209,6 +212,7 @@ async def generate_mixed_draft(
 ) -> dict[str, Any] | None:
     """Split mixed ALL generation into grounded objective branch and creative programming branch."""
     obj_count, prog_count = await resolve_mixed_split(model, total_count, requirement)
+    shared_slots = asyncio.Semaphore(2)
     tasks = []
 
     if obj_count > 0:
@@ -228,6 +232,7 @@ async def generate_mixed_draft(
             text_sources=text_sources,
             retrieved_source=retrieved_source,
             media=media,
+            model_slots=shared_slots,
         ))
 
     if prog_count > 0:
@@ -240,6 +245,7 @@ async def generate_mixed_draft(
             prog_count=prog_count,
             retrieved_source=retrieved_source,
             media=media,
+            model_slots=shared_slots,
         ))
 
     results = await asyncio.gather(*tasks)
