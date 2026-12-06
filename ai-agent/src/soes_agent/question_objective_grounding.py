@@ -183,8 +183,8 @@ def _prioritize_passages(passages: list[str], requirement: str, requested_count:
         key=lambda pair: (-sum(tok in pair[1].casefold() for tok in tokens), pair[0]),
     )
     matched = [text for _, text in scored if any(tok in text.casefold() for tok in tokens)]
-    if len(matched) >= max(8, requested_count):
-        return matched[:max(32, requested_count * 3)]
+    if len(matched) >= 8:
+        return matched[:max(20, requested_count + 8)]
     return [text for _, text in scored]
 
 
@@ -239,8 +239,8 @@ async def generate_grounded_objective_draft(
                 return True
         return False
 
-    async def run_batch(batch_index: int, size: int, extra_note: str = "") -> list[tuple[dict[str, Any], str]]:
-        evidence = batch_evidence(passages, batch_index % batch_count, batch_count, used_quotes)
+    async def run_batch(batch_index: int, size: int, extra_note: str = "", *, pool_count: int = batch_count) -> list[tuple[dict[str, Any], str]]:
+        evidence = batch_evidence(passages, batch_index % pool_count, pool_count, used_quotes)
         batch_schema = _build_batch_schema(base_schema, size, evidence)
         output_tool = {
             "name": "generate_questions",
@@ -249,9 +249,15 @@ async def generate_grounded_objective_draft(
         }
         structured = model.with_structured_output(output_tool, method="function_calling")
         evidence_text = "\n".join(f"{key}: {value}" for key, value in evidence.items())
+        topic_focus = (
+            f"CHỦ ĐỀ BẮT BUỘC: Chỉ chọn các mã EVIDENCE_XXXX thực sự liên quan đến '{requirement.strip()}', "
+            "bỏ qua các đoạn thuộc chủ đề khác. "
+            if requirement.strip() else ""
+        )
         batch_instruction = (
             f"{prompt}\n\n"
             f"Đoạn nguồn tham chiếu:\n{evidence_text}\n\n"
+            f"{topic_focus}"
             f"Lượt này hãy sinh ĐÚNG {size} câu trắc nghiệm khác nhau, mỗi câu chọn một mã EVIDENCE_XXXX làm supportQuote. "
             "Không hỏi về cấu trúc tài liệu (chương/mục/trang nào). "
             "Phần explanation phải viết 2-3 câu giải thích rõ bản chất kiến thức, định nghĩa hoặc cơ chế dẫn đến đáp án đúng (không lặp lại nguyên văn đáp án, không thêm câu về các phương án sai). "
@@ -314,10 +320,12 @@ async def generate_grounded_objective_draft(
     initial_batches = await asyncio.gather(*(run_batch(i, batch_size) for i in range(batch_count)))
     collect(initial_batches)
 
-    for attempt in range(1):
+    for attempt in range(2):
         if len(accepted) >= requested_count:
             break
         missing = requested_count - len(accepted)
+        if attempt == 1 and missing > 4:
+            break
         repair_count = 1 if missing <= 8 else 2
         repair_size = min(9, missing + 3) if repair_count == 1 else min(9, (missing + 1) // 2 + 2)
         avoid_titles = " | ".join(str(q.get("title") or "") for q in accepted)[:2000]
@@ -326,7 +334,7 @@ async def generate_grounded_objective_draft(
             f"không trùng nội dung hoặc diễn đạt lại các câu đã có: {avoid_titles}"
         )
         repair_batches = await asyncio.gather(*(
-            run_batch(i + batch_count + attempt, repair_size, extra) for i in range(repair_count)
+            run_batch(i, repair_size, extra, pool_count=repair_count) for i in range(repair_count)
         ))
         collect(repair_batches, allow_quote_reuse=True)
 
