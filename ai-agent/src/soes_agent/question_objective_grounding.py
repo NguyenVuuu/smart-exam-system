@@ -131,16 +131,59 @@ async def verify_objective_answers(
         if verdict.itemIndex < len(candidates):
             by_index.setdefault(verdict.itemIndex, []).append(verdict)
     accepted: set[int] = set()
-    for index, choices in by_index.items():
-        if (len(choices) != 1 or not choices[0].qualityAccepted
-                or not choices[0].difficultyMatched or not choices[0].distractorsPlausible
-                or (requirement.strip() and not choices[0].fulfillsInstruction)):
+    drops = {"malformed": 0, "quality": 0, "difficulty": 0, "distractor": 0, "topic": 0, "answer": 0}
+    for index in range(len(candidates)):
+        choices = by_index.get(index, [])
+        if len(choices) != 1:
+            drops["malformed"] += 1
+            continue
+        verdict = choices[0]
+        if not verdict.qualityAccepted:
+            drops["quality"] += 1
+            continue
+        if not verdict.difficultyMatched:
+            drops["difficulty"] += 1
+            continue
+        if not verdict.distractorsPlausible:
+            drops["distractor"] += 1
+            continue
+        if requirement.strip() and not verdict.fulfillsInstruction:
+            drops["topic"] += 1
             continue
         expected = _expected_correct_indexes(candidates[index][0])
-        actual = sorted(set(choices[0].correctIndexes))
+        actual = sorted(set(verdict.correctIndexes))
         if expected and actual == expected:
             accepted.add(index)
+        else:
+            drops["answer"] += 1
+    if len(accepted) < len(candidates):
+        logger.info("Teacher objective verify accepted=%s/%s drops=%s", len(accepted), len(candidates), drops)
     return accepted
+
+
+_STOPWORDS = {
+    "sinh", "cho", "tôi", "các", "câu", "hỏi", "nội", "dung", "về", "và", "của",
+    "trong", "với", "tạo", "bài", "tập", "theo", "từ", "tài", "liệu", "lập", "trình",
+    "trắc", "nghiệm", "khoảng", "chỉ", "ưu", "tiên", "hãy", "một", "những",
+}
+
+
+def _prioritize_passages(passages: list[str], requirement: str, requested_count: int) -> list[str]:
+    tokens = [
+        tok for tok in re.findall(r"[a-z0-9àáâãăạảấầẩẫậắằẳẵặèéêẹẻẽếềểễệìíịỉĩòóôõơọỏốồổỗộớờởỡợùúûũưụủứừửữựỳýỵỷỹđ]+",
+                                  unicodedata.normalize("NFC", requirement).casefold())
+        if len(tok) >= 2 and tok not in _STOPWORDS
+    ]
+    if not tokens:
+        return passages
+    scored = sorted(
+        enumerate(passages),
+        key=lambda pair: (-sum(tok in pair[1].casefold() for tok in tokens), pair[0]),
+    )
+    matched = [text for _, text in scored if any(tok in text.casefold() for tok in tokens)]
+    if len(matched) >= max(8, requested_count):
+        return matched[:max(32, requested_count * 3)]
+    return [text for _, text in scored]
 
 
 async def generate_grounded_objective_draft(
@@ -162,6 +205,8 @@ async def generate_grounded_objective_draft(
         passages = evidence_passages("\n".join(text for text, _ in text_sources))
     if not passages:
         return None
+    if requirement.strip():
+        passages = _prioritize_passages(passages, requirement, requested_count)
 
     batch_count = 1 if requested_count <= 6 else 2 if requested_count <= 16 else 3
     batch_size = (
@@ -272,7 +317,7 @@ async def generate_grounded_objective_draft(
             break
         missing = requested_count - len(accepted)
         repair_count = 1 if missing <= 8 else 2
-        repair_size = min(9, (missing + repair_count - 1) // repair_count + 1)
+        repair_size = min(9, missing + 3) if repair_count == 1 else min(9, (missing + 1) // 2 + 2)
         avoid_titles = " | ".join(str(q.get("title") or "") for q in accepted)[:2000]
         extra = (
             f"Còn thiếu {missing} câu hợp lệ. Hãy tạo câu hỏi mới hoàn toàn (có thể khai thác khía cạnh khác trên các đoạn nguồn), "
