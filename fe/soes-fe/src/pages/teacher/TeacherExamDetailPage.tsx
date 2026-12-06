@@ -286,7 +286,13 @@ function TeacherExamDetailContent({
         <main className="flex-1 overflow-y-auto p-6">
           <div className="mx-auto max-w-7xl space-y-6">
             <ExamDetailBackButton
-              onBack={() => navigate(`/teacher/courses/${courseOfferingId}?tab=exams`)}
+              onBack={() =>
+                navigate(
+                  isCourseSubmissionView && courseOfferingId
+                    ? `/teacher/courses/${courseOfferingId}?tab=exams`
+                    : "/teacher/exams",
+                )
+              }
               label={
                 isCourseSubmissionView
                   ? "Quay lại danh sách bài thi"

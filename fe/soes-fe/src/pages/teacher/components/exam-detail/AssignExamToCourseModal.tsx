@@ -1,5 +1,5 @@
-import { CheckCircle2, Send, Users, X } from 'lucide-react'
-import { useState } from 'react'
+import { CheckCircle2, Loader2, Send, Users, X } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { getApiErrorMessage, getApiFieldErrors } from '../../../../api/errors'
 import type { CourseOffering } from '../../types/teacher-course.types'
@@ -104,6 +104,8 @@ function AssignExamToCourseModalContent({
   const [publishSessions, setPublishSessions] = useState<ExamSchedule[]>(initialSessions ?? [])
   const [editingSessionId, setEditingSessionId] = useState<string | null>(initialEditingSessionId ?? null)
   const [isSuccess, setIsSuccess] = useState(false)
+  const [isPublishing, setIsPublishing] = useState(false)
+  const publishingRef = useRef(false)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ExamSessionDraft, string>>>({})
 
   const clearFieldError = (field: keyof ExamSessionDraft) => {
@@ -256,6 +258,7 @@ function AssignExamToCourseModalContent({
   }
 
   const handlePublishToClass = async () => {
+    if (publishingRef.current) return
     const sessionsToSave = isEditingExistingSession
       ? [buildSessionFromDraft()].filter((session): session is ExamSchedule => Boolean(session))
       : publishSessions
@@ -272,6 +275,8 @@ function AssignExamToCourseModalContent({
       return
     }
 
+    publishingRef.current = true
+    setIsPublishing(true)
     try {
       await onCreateSessions?.(sessionsToSave as ExamSchedule[])
       setFieldErrors({})
@@ -299,6 +304,9 @@ function AssignExamToCourseModalContent({
           ? 'Vui lòng kiểm tra các trường đang báo lỗi.'
           : getApiErrorMessage(error, 'Không thể lưu ca thi. Vui lòng thử lại.'),
       )
+    } finally {
+      publishingRef.current = false
+      setIsPublishing(false)
     }
   }
 
@@ -386,10 +394,16 @@ function AssignExamToCourseModalContent({
               </button>
               <button
                 onClick={handlePublishToClass}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+                disabled={isPublishing}
+                aria-busy={isPublishing}
+                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-wait text-white font-medium text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
               >
-                <Send size={14} />
-                {isEditingExistingSession ? 'Lưu thay đổi' : `Công bố ${publishSessions.length} ca thi`}
+                {isPublishing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                <span aria-live="polite">
+                  {isPublishing
+                    ? isEditingExistingSession ? 'Đang lưu…' : 'Đang công bố…'
+                    : isEditingExistingSession ? 'Lưu thay đổi' : `Công bố ${publishSessions.length} ca thi`}
+                </span>
               </button>
             </div>
           </>
