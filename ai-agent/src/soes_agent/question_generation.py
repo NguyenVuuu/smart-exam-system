@@ -97,6 +97,21 @@ async def _generate_batched_draft(
     accepted: list[dict] = []
     seen_titles: set[str] = set()
 
+    type_enum = (
+        request.responseSchema.get("properties", {})
+        .get("questions", {})
+        .get("items", {})
+        .get("properties", {})
+        .get("type", {})
+        .get("enum", [])
+    )
+    is_mixed = "PROGRAMMING" in type_enum and any(t != "PROGRAMMING" for t in type_enum)
+    mixed_hint = (
+        " Bắt buộc kết hợp cả câu trắc nghiệm (SINGLE_CHOICE/MULTIPLE_CHOICE/TRUE_FALSE) và bài PROGRAMMING "
+        "(khoảng 70% trắc nghiệm, 30% lập trình nếu yêu cầu bổ sung không nêu tỷ lệ khác)."
+        if is_mixed else ""
+    )
+
     async def run_batch(size: int, note: str = "") -> list[dict]:
         schema = copy.deepcopy(request.responseSchema)
         schema["properties"]["questions"]["minItems"] = size
@@ -109,7 +124,7 @@ async def _generate_batched_draft(
         structured = model.with_structured_output(output_tool, method="function_calling")
         batch_prompt = (
             f"{request.prompt}\n\n"
-            f"Lượt này hãy sinh ĐÚNG {size} câu hỏi mới, đa dạng và không trùng ý nhau. {note}"
+            f"Lượt này hãy sinh ĐÚNG {size} câu hỏi mới, đa dạng và không trùng ý nhau.{mixed_hint} {note}"
         ).strip()
         batch_parts = [*parts[:-1], {"type": "text", "text": batch_prompt}]
         async with slots:

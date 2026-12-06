@@ -3,7 +3,7 @@ import { detectQuestionLanguage, type QuestionOutputLanguage } from './question-
 import { difficultyRubric, objectiveRules, programmingRules } from './question-quality.rules'
 
 const typeInstructions = {
-  ALL: 'Có thể tạo trắc nghiệm và lập trình phù hợp với tài liệu.',
+  ALL: 'BẮT BUỘC kết hợp CẢ câu trắc nghiệm (SINGLE_CHOICE, MULTIPLE_CHOICE, TRUE_FALSE) VÀ bài lập trình (PROGRAMMING) phù hợp với tài liệu (nếu yêu cầu bổ sung không ghi tỷ lệ riêng, phân bổ khoảng 70% trắc nghiệm và 30% lập trình).',
   MULTIPLE_CHOICE: 'Chỉ trả SINGLE_CHOICE, MULTIPLE_CHOICE hoặc TRUE_FALSE; không trả PROGRAMMING.',
   PROGRAMMING: 'Chỉ trả PROGRAMMING: bài toán viết chương trình console với stdin/stdout.',
 }
