@@ -112,8 +112,9 @@ async def verify_objective_answers(
          "Đặt qualityAccepted=true khi câu hỏi đủ dữ kiện ngay trong đề, kiểm tra kiến thức thực chất "
          "(không hỏi tài liệu/chương/mục/trang nào), đúng cú pháp/ngữ nghĩa chuyên môn và nhất quán với đoạn nguồn "
          "(đoạn nguồn chỉ dài 1-3 câu nên không bắt buộc mọi chi tiết nền tảng phải lặp lại nguyên văn trong đoạn trích, miễn không mâu thuẫn). "
-         "Kiểm tra fulfillsInstruction: true nếu câu hỏi thuộc phạm vi 'Yêu cầu chủ đề bổ sung' (bao gồm các khái niệm liên quan trực tiếp); "
-         "chỉ đặt false nếu hoàn toàn lạc sang chủ đề khác. "
+         "Kiểm tra fulfillsInstruction: true CHỈ KHI trọng tâm kiến thức của câu hỏi thực sự kiểm tra đúng chủ đề "
+         "trong 'Yêu cầu chủ đề bổ sung'; ĐẶT false nếu câu hỏi thực chất hỏi một khái niệm khác (ví dụ hỏi về "
+         "setter/getter, giao diện, lớp/đối tượng...) rồi chỉ nhắc thoáng qua hoặc ghép thêm từ khóa chủ đề cho có. "
          "Kiểm tra thêm difficultyMatched: đặt false chỉ khi câu gắn nhãn HARD nhưng thực chất chỉ hỏi nhớ định nghĩa đơn giản; "
          "các trường hợp hợp lý khác đặt true. "
          "Kiểm tra thêm distractorsPlausible: với SINGLE_CHOICE/MULTIPLE_CHOICE, đặt false chỉ khi có phương án sai vô nghĩa, "
@@ -152,26 +153,49 @@ async def verify_objective_answers(
 _STOPWORDS = {
     "sinh", "cho", "tôi", "các", "câu", "hỏi", "nội", "dung", "về", "và", "của",
     "trong", "với", "tạo", "bài", "tập", "theo", "từ", "tài", "liệu", "lập", "trình",
-    "trắc", "nghiệm", "khoảng", "chỉ", "ưu", "tiên", "hãy", "một", "những",
+    "trắc", "nghiệm", "khoảng", "chỉ", "ưu", "tiên", "hãy", "một", "những", "chọn",
+    "loại", "dạng", "kiểu", "gồm", "thêm", "cần", "muốn", "phần", "chương", "mục",
 }
+_WORD_RE = re.compile(r"[a-z0-9àáâãăạảấầẩẫậắằẳẵặèéêẹẻẽếềểễệìíịỉĩòóôõơọỏốồổỗộớờởỡợùúûũưụủứừửữựỳýỵỷỹđ]+")
 
 
-def _prioritize_passages(passages: list[str], requirement: str, requested_count: int) -> list[str]:
+def _topic_tokens(requirement: str) -> tuple[list[str], list[str]]:
     tokens = [
-        tok for tok in re.findall(r"[a-z0-9àáâãăạảấầẩẫậắằẳẵặèéêẹẻẽếềểễệìíịỉĩòóôõơọỏốồổỗộớờởỡợùúûũưụủứừửữựỳýỵỷỹđ]+",
-                                  unicodedata.normalize("NFC", requirement).casefold())
-        if len(tok) >= 2 and tok not in _STOPWORDS
+        tok for tok in _WORD_RE.findall(unicodedata.normalize("NFC", requirement).casefold())
+        if len(tok) >= 2 and not tok.isdigit() and tok not in _STOPWORDS
     ]
-    if not tokens:
-        return passages
-    scored = sorted(
-        enumerate(passages),
-        key=lambda pair: (-sum(tok in pair[1].casefold() for tok in tokens), pair[0]),
+    unique_tokens = list(dict.fromkeys(tokens))
+    bigrams = [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)]
+    return unique_tokens, bigrams
+
+
+def _passage_topic_score(text: str, tokens: list[str], bigrams: list[str]) -> int:
+    text_cf = unicodedata.normalize("NFC", text).casefold()
+    distinct_hits = 0
+    total_hits = 0
+    for tok in tokens:
+        hits = len(re.findall(rf"(?<!\w){re.escape(tok)}(?!\w)", text_cf))
+        if hits:
+            distinct_hits += 1
+            total_hits += min(hits, 4)
+    phrase_hits = sum(
+        1 for bg in bigrams if re.search(rf"(?<!\w){re.escape(bg)}(?!\w)", text_cf)
     )
-    matched = [text for _, text in scored if any(tok in text.casefold() for tok in tokens)]
+    return distinct_hits * 4 + total_hits + phrase_hits * 5
+
+
+def _prioritize_passages(passages: list[str], requirement: str, requested_count: int) -> tuple[list[str], int]:
+    tokens, bigrams = _topic_tokens(requirement)
+    if not tokens:
+        return passages, len(passages)
+    scored = sorted(
+        ((idx, _passage_topic_score(text, tokens, bigrams), text) for idx, text in enumerate(passages)),
+        key=lambda item: (-item[1], item[0]),
+    )
+    matched = [text for _, score, text in scored if score > 0]
     if len(matched) >= 8:
-        return matched[:max(20, requested_count + 8)]
-    return [text for _, text in scored]
+        return matched[:max(24, requested_count + 10)], len(matched)
+    return [text for _, _, text in scored], len(matched)
 
 
 async def generate_grounded_objective_draft(
@@ -195,7 +219,12 @@ async def generate_grounded_objective_draft(
     if not passages:
         return None
     if requirement.strip():
-        passages = _prioritize_passages(passages, requirement, requested_count)
+        prioritized, match_count = _prioritize_passages(passages, requirement, requested_count)
+        if text_sources and match_count < max(8, requested_count):
+            full_passages = evidence_passages("\n".join(text for text, _ in text_sources))
+            merged = list(dict.fromkeys([*passages, *full_passages]))
+            prioritized, _ = _prioritize_passages(merged, requirement, requested_count)
+        passages = prioritized
 
     batch_count = 1 if requested_count <= 6 else 2 if requested_count <= 16 else 3
     batch_size = (
@@ -237,8 +266,8 @@ async def generate_grounded_objective_draft(
         structured = model.with_structured_output(output_tool, method="function_calling")
         evidence_text = "\n".join(f"{key}: {value}" for key, value in evidence.items())
         topic_focus = (
-            f"CHỦ ĐỀ BẮT BUỘC: Chỉ chọn các mã EVIDENCE_XXXX thực sự liên quan đến '{requirement.strip()}', "
-            "bỏ qua các đoạn thuộc chủ đề khác. "
+            f"CHỦ ĐỀ BẮT BUỘC: Chỉ chọn các mã EVIDENCE_XXXX có nội dung trọng tâm về '{requirement.strip()}', "
+            "bỏ qua các đoạn thuộc chủ đề khác. Không hỏi kiến thức của chương khác rồi ghép gượng ép từ khóa chủ đề vào câu hỏi. "
             if requirement.strip() else ""
         )
         batch_instruction = (

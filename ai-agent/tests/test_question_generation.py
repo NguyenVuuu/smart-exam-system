@@ -530,3 +530,20 @@ async def test_teacher_mixed_draft_grounds_objective_and_fills_fallback(monkeypa
     assert len(prog_qs) == 1
     assert any("Trang 12" in (q.get("sourceLocation") or "") for q in obj_qs)
     assert all("supportQuote" not in q for q in obj_qs)
+
+
+def test_prioritize_passages_prefers_central_topic_over_passing_mention():
+    from soes_agent.question_objective_grounding import _prioritize_passages
+
+    passing_setter = "Phương thức setter dùng để cập nhật giá trị cho đối tượng hoặc phần tử trong mảng."
+    central_array_loop = (
+        "Mảng một chiều lưu trữ tập hợp phần tử cùng kiểu, thường được duyệt bằng vòng lặp for hoặc vòng lặp while. "
+        "Chỉ số mảng bắt đầu từ 0 nên vòng lặp cần dừng trước độ dài mảng."
+    )
+    ranked, match_count = _prioritize_passages(
+        [passing_setter, central_array_loop],
+        "sinh cho tôi 15 câu trắc nghiệm và 5 câu lập trình nội dung về mảng và vòng lặp",
+        15,
+    )
+    assert match_count == 2
+    assert ranked[0] == central_array_loop
