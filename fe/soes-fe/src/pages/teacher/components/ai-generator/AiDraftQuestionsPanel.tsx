@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import { CheckCircle2, Sparkles, Trash2 } from 'lucide-react'
 import { AiDraftQuestionCard } from './AiDraftQuestionCard'
 import type { AIDraftQuestion } from '../../types/teacher-question-bank.types'
@@ -49,6 +49,26 @@ export const AiDraftQuestionsPanel: React.FC<AiDraftQuestionsPanelProps> = ({
   onUpdateDraftStatus,
   onEditDraftTopics,
 }) => {
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'OBJECTIVE' | 'PROGRAMMING'>('ALL')
+  const objectiveCount = useMemo(
+    () => draftQuestions.filter((q) => q.type !== 'PROGRAMMING').length,
+    [draftQuestions],
+  )
+  const programmingCount = draftQuestions.length - objectiveCount
+  const showTypeFilter = objectiveCount > 0 && programmingCount > 0
+  const activeFilter = showTypeFilter ? typeFilter : 'ALL'
+  const visibleQuestions = useMemo(
+    () =>
+      draftQuestions
+        .map((question, originalIndex) => ({ question, originalIndex }))
+        .filter(({ question }) => {
+          if (activeFilter === 'OBJECTIVE') return question.type !== 'PROGRAMMING'
+          if (activeFilter === 'PROGRAMMING') return question.type === 'PROGRAMMING'
+          return true
+        }),
+    [draftQuestions, activeFilter],
+  )
+
   return (
     <section
       className="flex min-h-[620px] flex-col overflow-hidden rounded-xl border border-gray-100 bg-white p-5 shadow-sm xl:min-h-0"
@@ -102,12 +122,35 @@ export const AiDraftQuestionsPanel: React.FC<AiDraftQuestionsPanelProps> = ({
           </p>
         </div>
       ) : (
-        <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-          {draftQuestions.map((question, index) => (
-            <AiDraftQuestionCard
-              key={question.id}
-              question={question}
-              index={index}
+        <>
+          {showTypeFilter && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {[
+                { key: 'ALL' as const, label: `Tất cả (${draftQuestions.length})` },
+                { key: 'OBJECTIVE' as const, label: `Trắc nghiệm (${objectiveCount})` },
+                { key: 'PROGRAMMING' as const, label: `Lập trình (${programmingCount})` },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setTypeFilter(tab.key)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                    activeFilter === tab.key
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+            {visibleQuestions.map(({ question, originalIndex }) => (
+              <AiDraftQuestionCard
+                key={question.id}
+                question={question}
+                index={originalIndex}
               isCollapsed={collapsedDraftQuestionIds.includes(question.id)}
               expandedTcIds={expandedDraftTestCaseIds[question.id] ?? []}
               onToggleCollapse={onToggleDraftQuestionCollapse}
@@ -120,7 +163,8 @@ export const AiDraftQuestionsPanel: React.FC<AiDraftQuestionsPanelProps> = ({
               onEditTopics={onEditDraftTopics}
             />
           ))}
-        </div>
+          </div>
+        </>
       )}
     </section>
   )
