@@ -136,6 +136,28 @@ def _ensure_objective_defaults(question: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _is_valid_programming(q: dict[str, Any]) -> bool:
+    if q.get("type") != "PROGRAMMING" or q.get("options"):
+        return False
+    if q.get("language") not in ("JAVA", "C", "CPP"):
+        return False
+    test_cases = q.get("testCases")
+    if not isinstance(test_cases, list) or not test_cases:
+        return False
+    if any(not isinstance(tc, dict) or not str(tc.get("expectedOutput") or "").strip() for tc in test_cases):
+        return False
+    public_count = sum(1 for tc in test_cases if not tc.get("isHidden"))
+    hidden_count = len(test_cases) - public_count
+    if public_count < 1 or not (2 <= hidden_count <= 4):
+        return False
+    inputs = [str(tc.get("input") or "").replace("\r\n", "\n") for tc in test_cases]
+    if len(set(inputs)) != len(inputs):
+        return False
+    content = str(q.get("content") or "").strip()
+    title = str(q.get("title") or "").strip()
+    return content != title and len(content) >= 60
+
+
 async def _generate_programming_branch(
     model,
     *,
@@ -146,6 +168,7 @@ async def _generate_programming_branch(
     prog_count: int,
     retrieved_source: str,
     media: list[dict[str, Any]],
+    model_slots: asyncio.Semaphore,
 ) -> list[dict[str, Any]]:
     sub_schema = _build_sub_schema(base_schema, prog_count, programming_only=True)
     output_tool = {
@@ -160,39 +183,99 @@ async def _generate_programming_branch(
         f"NHIỆM VỤ RIÊNG CHO NHÁNH LẬP TRÌNH: Chỉ sinh ĐÚNG {prog_count} bài LẬP TRÌNH (type = PROGRAMMING), "
         "không sinh câu trắc nghiệm ở lượt này. Mỗi bài phải giải quyết một bài toán thuật toán khác nhau."
     )
+    accepted: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
     correction = ""
     for attempt in range(2):
-        with measure_stage("question.generate", prog_count):
-            result = await structured.ainvoke([
-                SystemMessage(content=system_instruction),
-                HumanMessage(content=[
-                    *base_parts,
-                    {"type": "text", "text": branch_prompt},
-                    *([{"type": "text", "text": correction}] if correction else []),
-                ]),
-            ])
-        questions = result.get("questions") if isinstance(result, dict) else None
-        if not isinstance(questions, list):
-            continue
-        for q in questions:
-            if isinstance(q, dict):
+        async with model_slots:
+            with measure_stage("question.generate", prog_count):
+                result = await structured.ainvoke([
+                    SystemMessage(content=system_instruction),
+                    HumanMessage(content=[
+                        *base_parts,
+                        {"type": "text", "text": branch_prompt},
+                        *([{"type": "text", "text": correction}] if correction else []),
+                    ]),
+                ])
+            raw_questions = result.get("questions") if isinstance(result, dict) else None
+            if not isinstance(raw_questions, list):
+                continue
+            valid = [q for q in raw_questions if isinstance(q, dict) and _is_valid_programming(q)]
+            for q in valid:
                 q.pop("sourceLocation", None)
                 if isinstance(q.get("title"), str) and len(q["title"].strip()) > 200:
                     t = q["title"].strip()
                     q["title"] = t[:197].rsplit(" ", 1)[0] + "..." if " " in t[:197] else t[:197] + "..."
-        with measure_stage("question.verify", len(questions)):
-            verified = await verify_instruction_fulfillment(
-                model, requirement, questions, evidence=retrieved_source,
-            )
-        if len(questions) == prog_count and len(verified) == prog_count:
-            return questions
+            with measure_stage("question.verify", len(valid)):
+                verified = await verify_instruction_fulfillment(
+                    model, requirement, valid, evidence=retrieved_source,
+                )
+            for idx, q in enumerate(valid):
+                if idx not in verified:
+                    continue
+                key = str(q.get("title") or "").strip().casefold()
+                if key and key in seen_titles:
+                    continue
+                if key:
+                    seen_titles.add(key)
+                accepted.append(q)
+        if len(accepted) >= prog_count:
+            return accepted[:prog_count]
         if attempt == 0:
-            rejected = ", ".join(str(i + 1) for i in range(len(questions)) if i not in verified) or "chưa đủ số lượng"
+            missing = prog_count - len(accepted)
+            avoid = " | ".join(str(q.get("title") or "") for q in accepted)[:1200]
             correction = (
-                f"Yêu cầu sửa: bài {rejected} chưa đạt yêu cầu chủ đề hoặc test case chưa chính xác. "
-                f"Hãy sinh lại ĐÚNG {prog_count} bài PROGRAMMING hoàn chỉnh, tự kiểm tra kỹ testCase."
+                f"Còn thiếu {missing} bài PROGRAMMING hợp lệ. Hãy sinh bài mới hoàn toàn, "
+                "đủ 1 test công khai và 2-4 test ẩn không trùng input, không để trống expectedOutput"
+                + (f", tránh trùng với: {avoid}." if avoid else ".")
             )
     raise ValueError("Generated programming questions did not satisfy requirements")
+
+
+async def _fallback_objective_fill(
+    model,
+    *,
+    system_instruction: str,
+    prompt: str,
+    requirement: str,
+    obj_schema: dict[str, Any],
+    missing: int,
+    avoid_titles: list[str],
+    retrieved_source: str,
+    media: list[dict[str, Any]],
+    model_slots: asyncio.Semaphore,
+) -> list[dict[str, Any]]:
+    sub_schema = copy.deepcopy(obj_schema)
+    sub_schema["properties"]["questions"]["minItems"] = missing
+    sub_schema["properties"]["questions"]["maxItems"] = missing
+    output_tool = {
+        "name": "generate_questions",
+        "description": "Return fallback objective question drafts.",
+        "parameters": sub_schema,
+    }
+    structured = model.with_structured_output(output_tool, method="function_calling")
+    base_parts = [*([{"type": "text", "text": retrieved_source}] if retrieved_source else []), *media]
+    avoid = " | ".join(avoid_titles)[:1500]
+    fill_prompt = (
+        f"{prompt}\n\n"
+        f"Sinh ĐÚNG {missing} câu TRẮC NGHIỆM khác nhau từ tài liệu"
+        + (f", tránh trùng với: {avoid}" if avoid else "")
+    )
+    async with model_slots:
+        with measure_stage("question.generate", missing):
+            result = await structured.ainvoke([
+                SystemMessage(content=system_instruction),
+                HumanMessage(content=[*base_parts, {"type": "text", "text": fill_prompt}]),
+            ])
+        raw_questions = result.get("questions") if isinstance(result, dict) else None
+        if not isinstance(raw_questions, list):
+            return []
+        candidates = [q for q in raw_questions if isinstance(q, dict)]
+        with measure_stage("question.verify", len(candidates)):
+            verified = await verify_instruction_fulfillment(
+                model, requirement, candidates, evidence=retrieved_source,
+            )
+        return [q for idx, q in enumerate(candidates) if idx in verified][:missing]
 
 
 async def generate_mixed_draft(
@@ -209,10 +292,11 @@ async def generate_mixed_draft(
 ) -> dict[str, Any] | None:
     """Split mixed ALL generation into grounded objective branch and creative programming branch."""
     obj_count, prog_count = await resolve_mixed_split(model, total_count, requirement)
+    shared_slots = asyncio.Semaphore(2)
     tasks = []
+    obj_schema = _build_sub_schema(base_schema, obj_count, programming_only=False) if obj_count > 0 else None
 
-    if obj_count > 0:
-        obj_schema = _build_sub_schema(base_schema, obj_count, programming_only=False)
+    if obj_count > 0 and obj_schema is not None:
         obj_prompt = (
             f"{prompt}\n\n"
             f"NHIỆM VỤ RIÊNG CHO NHÁNH TRẮC NGHIỆM: Chỉ sinh ĐÚNG {obj_count} câu TRẮC NGHIỆM "
@@ -228,6 +312,8 @@ async def generate_mixed_draft(
             text_sources=text_sources,
             retrieved_source=retrieved_source,
             media=media,
+            model_slots=shared_slots,
+            allow_partial=True,
         ))
 
     if prog_count > 0:
@@ -240,17 +326,35 @@ async def generate_mixed_draft(
             prog_count=prog_count,
             retrieved_source=retrieved_source,
             media=media,
+            model_slots=shared_slots,
         ))
 
     results = await asyncio.gather(*tasks)
     combined: list[dict[str, Any]] = []
     idx = 0
-    if obj_count > 0:
+    if obj_count > 0 and obj_schema is not None:
         obj_result = results[idx]
         idx += 1
         if obj_result is None:
             return None
-        combined.extend(_ensure_objective_defaults(q) for q in obj_result["questions"])
+        obj_questions = [_ensure_objective_defaults(q) for q in obj_result["questions"]]
+        if len(obj_questions) < obj_count:
+            filled = await _fallback_objective_fill(
+                model,
+                system_instruction=system_instruction,
+                prompt=prompt,
+                requirement=requirement,
+                obj_schema=obj_schema,
+                missing=obj_count - len(obj_questions),
+                avoid_titles=[str(q.get("title") or "") for q in obj_questions],
+                retrieved_source=retrieved_source,
+                media=media,
+                model_slots=shared_slots,
+            )
+            obj_questions.extend(_ensure_objective_defaults(q) for q in filled)
+        combined.extend(obj_questions[:obj_count])
     if prog_count > 0:
-        combined.extend(results[idx])
+        combined.extend(results[idx][:prog_count])
+    if len(combined) < total_count:
+        raise ValueError("Generated mixed questions did not satisfy requirements")
     return {"questions": combined[:total_count]}

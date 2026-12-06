@@ -1,5 +1,5 @@
 import { Check, CheckCircle2, ChevronDown, ChevronUp, FileText, Loader2, RefreshCw, Sparkles, Tags, Trash2, Upload, X, XCircle } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { getApiErrorMessage } from '../../../../api/errors'
 import FileSelectionList from '../FileSelectionList'
@@ -90,6 +90,25 @@ function SubjectAiGenerator({
   const [customPrompt, setCustomPrompt] = useState<string>('')
   const { isGenerating, progress, start, finish } = useAiGenerationProgress()
   const [generatedList, setGeneratedList] = useState<Question[]>(storedGeneratedQuestions)
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'OBJECTIVE' | 'PROGRAMMING'>('ALL')
+  const objectiveCount = useMemo(
+    () => generatedList.filter((q) => q.type !== 'PROGRAMMING').length,
+    [generatedList],
+  )
+  const programmingCount = generatedList.length - objectiveCount
+  const showTypeFilter = objectiveCount > 0 && programmingCount > 0
+  const activeTypeFilter = showTypeFilter ? typeFilter : 'ALL'
+  const visibleGeneratedList = useMemo(
+    () =>
+      generatedList
+        .map((q, originalIndex) => ({ q, originalIndex }))
+        .filter(({ q }) => {
+          if (activeTypeFilter === 'OBJECTIVE') return q.type !== 'PROGRAMMING'
+          if (activeTypeFilter === 'PROGRAMMING') return q.type === 'PROGRAMMING'
+          return true
+        }),
+    [generatedList, activeTypeFilter],
+  )
   const [topicQuestion, setTopicQuestion] = useState<Question | null>(null)
   const [collapsedQuestionIds, setCollapsedQuestionIds] = useState<string[]>([])
   const [expandedTestCaseIds, setExpandedTestCaseIds] = useState<Record<string, string[]>>({})
@@ -603,8 +622,32 @@ function SubjectAiGenerator({
                 </div>
               </div>
 
+              {showTypeFilter && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { key: 'ALL' as const, label: `Tất cả (${generatedList.length})` },
+                    { key: 'OBJECTIVE' as const, label: `Trắc nghiệm (${objectiveCount})` },
+                    { key: 'PROGRAMMING' as const, label: `Lập trình (${programmingCount})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setTypeFilter(tab.key)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                        activeTypeFilter === tab.key
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-                {generatedList.map((q, index) => {
+                {visibleGeneratedList.map(({ q, originalIndex }) => {
+                  const index = originalIndex
                   const isCollapsed = collapsedQuestionIds.includes(q.id)
                   return (
                     <div key={q.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">

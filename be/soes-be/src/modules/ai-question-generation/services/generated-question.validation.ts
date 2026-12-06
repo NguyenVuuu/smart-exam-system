@@ -3,7 +3,7 @@ import type { GeneratedQuestion } from "../schemas/generated-question.schema";
 function isInterrogative(value: string) {
   return (
     /\?\s*$/.test(value.trim()) ||
-    /(?:^|[\s,;:.])(ai|gì|cái nào|phần nào|khi nào|tại sao|vì sao|bao nhiêu|như thế nào|có phải\b.*\bkhông)(?=$|[\s,;:.?!])/i.test(
+    /(?:^|[\s,;:.])(là ai|là gì|cái nào|phần nào|khi nào|tại sao|vì sao|bao nhiêu|như thế nào|có phải\b.*\bkhông)(?=$|[\s,;:.?!])/i.test(
       value,
     )
   );
@@ -68,6 +68,8 @@ export function validateGeneratedQuestions(
 
       if (question.options.length > 0)
         errors.push(`${path}.options phải rỗng đối với bài lập trình`);
+      if (!extraction && (question.content.trim() === question.title.trim() || question.content.trim().length < 60))
+        errors.push(`${path}.content phải là mô tả bài toán đầy đủ (Input, Output, Ràng buộc, Ví dụ mẫu), không được chép lại title`);
       if (!question.language)
         errors.push(`${path}.language là bắt buộc đối với bài lập trình`);
       if (!question.testCases.length)

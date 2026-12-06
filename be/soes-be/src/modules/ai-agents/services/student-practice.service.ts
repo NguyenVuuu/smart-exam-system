@@ -37,6 +37,10 @@ async function assertOutsideExam(studentId: string) {
   if (active) throw new ForbiddenError('Practice is unavailable during an exam')
 }
 
+function stripNullBytes<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value).replace(/\\u0000/g, '')) as T
+}
+
 export async function createStudentPractice(studentId: string, userId: string, input: z.infer<typeof createPracticeSchema>) {
   return withPracticeGenerationLease(studentId, token => createPractice(studentId, userId, input, token))
 }
@@ -84,11 +88,11 @@ async function createPractice(studentId: string, userId: string, input: z.infer<
     await tx.practiceItem.createMany({
       data: questions.map((question, index: number) => ({
         practiceSetId: created.id, sourceQuestionId: null, orderIndex: index + 1, points: 1,
-        snapshot: {
+        snapshot: stripNullBytes({
           ...question, kind: programming ? 'PROGRAMMING' : 'CHOICE',
           materialId: material.materialId, materialTitle: material.title,
           ...(focusTopic && { focusTopicId: focusTopic.topicId })
-        } as Prisma.InputJsonValue,
+        }) as Prisma.InputJsonValue,
       }))
     })
     await writeAuditLog(tx, {

@@ -148,8 +148,16 @@ export function normalizeObjectiveFields(payload: unknown) {
         testCases: [],
       });
 
-      if (q.type === "TRUE_FALSE" && Array.isArray(q.options)) {
-        q.options = normalizeTrueFalseOptions(q.options);
+      if (q.type === "TRUE_FALSE") {
+        if (typeof q.title === "string" && q.title.trim()) {
+          q.title = safeTruncate(toDeclarativeStatement(q.title), 200);
+        }
+        if (typeof q.content === "string" && q.content.trim()) {
+          q.content = toDeclarativeStatement(q.content);
+        }
+        if (Array.isArray(q.options)) {
+          q.options = normalizeTrueFalseOptions(q.options);
+        }
       }
     } else {
       delete (q as { sourceLocation?: string | null }).sourceLocation;
@@ -159,6 +167,22 @@ export function normalizeObjectiveFields(payload: unknown) {
     }
   }
   return payload;
+}
+
+const WH_WORD_PATTERN = /(?:^|[\s,;:.])(là ai|là gì|cái nào|phần nào|khi nào|tại sao|vì sao|bao nhiêu|như thế nào|what|which|who|when|where|why|how)(?=$|[\s,;:.?!])/i;
+
+function toDeclarativeStatement(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed || WH_WORD_PATTERN.test(trimmed)) return trimmed;
+  let cleaned = trimmed
+    .replace(/^\s*có\s+phải\s+(.+?)\s+(?:hay\s+)?không\s*\??\s*$/i, "$1")
+    .replace(/\s+(?:đúng|phải)\s+không\s*\??\s*$/i, "")
+    .replace(/\?+\s*$/, "")
+    .trim();
+  if (cleaned && !/[.!]$/.test(cleaned)) {
+    cleaned = `${cleaned}.`;
+  }
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 function normalizeTextForComparison(text?: string): string {

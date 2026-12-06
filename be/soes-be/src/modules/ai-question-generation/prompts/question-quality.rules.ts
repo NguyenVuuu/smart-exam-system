@@ -8,7 +8,7 @@ export const difficultyRubric = [
 
 export const objectiveRules = [
   'TRẮC NGHIỆM:',
-  '- title là câu hỏi/mệnh đề ĐẦY ĐỦ từ 3 đến 200 ký tự, gồm cả mã nguồn nếu có; ưu tiên 120-170 ký tự để không vượt giới hạn. Thiết kế tình huống ngắn ngay từ đầu, không cắt bỏ dữ kiện. Chỉ trả content khi schema yêu cầu, khi đó content phải giống title.',
+  '- title là câu hỏi/mệnh đề ĐẦY ĐỦ từ 3 đến 200 ký tự, gồm cả mã nguồn nếu có; ưu tiên 120-170 ký tự để không vượt giới hạn. Thiết kế tình huống ngắn ngay từ đầu, không cắt bỏ dữ kiện. Với câu TRẮC NGHIỆM, chỉ trả content khi schema yêu cầu và khi đó content giống title (bài PROGRAMMING bắt buộc viết content theo cấu trúc Markdown đầy đủ bên dưới, tuyệt đối không copy title).',
   '- SINGLE_CHOICE: đúng 4 phương án, đúng 1 đáp án đúng. MULTIPLE_CHOICE: 4-5 phương án, ít nhất 2 đáp án đúng.',
   '- TRUE_FALSE: BẮT BUỘC là một MỆNH ĐỀ KHẲNG ĐỊNH (tuyệt đối KHÔNG viết dạng câu hỏi, KHÔNG có dấu "?" ở cuối, KHÔNG dùng từ nghi vấn như "có phải... không", "là gì", "nào"); đúng 2 phương án "Đúng"/"Sai" (hoặc "True"/"False" nếu là tiếng Anh) và đúng 1 đáp án đúng.',
   '- Phương án khác nhau, cùng phạm trù ngữ nghĩa và độ dài tương đương đáp án đúng; mỗi phương án nhiễu phải mô phỏng một ngộ nhận thực tế (nhầm điều kiện biên, nhầm từ khóa/toán tử gần giống, nhầm thứ tự thực thi), tuyệt đối không tạo nhiễu lệch chủ đề, vô nghĩa hay lộ đáp án do dài/ngắn bất thường.',

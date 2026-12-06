@@ -68,6 +68,9 @@ async function requestAgent<T extends z.ZodType>(path: AgentPath, payload: unkno
         }
         throw new AppError(422, 'AI could not create enough verified practice questions')
       }
+      if (response.status === 422 && path === '/v1/teacher/question-draft') {
+        throw new AppError(422, 'Tài liệu hoặc phạm vi chủ đề đã chọn chưa đủ nội dung để tạo đủ số câu hỏi đạt yêu cầu. Vui lòng giảm số câu, mở rộng chủ đề hoặc chọn thêm tài liệu.')
+      }
       throw new AppError(503, 'AI assistant is temporarily unavailable')
     }
     const answer = schema.parse(await response.json())

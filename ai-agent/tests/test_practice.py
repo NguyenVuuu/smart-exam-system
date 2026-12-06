@@ -517,3 +517,34 @@ async def test_generation_rejects_answer_when_independent_check_disagrees(
     ))
     with pytest.raises(ValueError, match="Practice answer failed independent verification"):
         await generate_practice(Model(), request)
+
+
+@pytest.mark.asyncio
+async def test_practice_rejects_inaccurate_explanation():
+    from soes_agent.practice_verification import verify_answers_against_sources
+
+    captured = {}
+
+    class Model:
+        def with_structured_output(self, schema, *, method):
+            assert method == "json_schema"
+            return self
+
+        async def ainvoke(self, messages):
+            captured["human"] = messages[1][1]
+            return {
+                "verdicts": [
+                    {
+                        "itemIndex": 0,
+                        "answerIndex": 0,
+                        "qualityAccepted": True,
+                        "distractorsPlausible": True,
+                        "explanationAccurate": False,
+                    }
+                ]
+            }
+
+    q = draft().questions[0].model_copy(deep=True)
+    accepted = await verify_answers_against_sources(Model(), [q])
+    assert "Giải thích:" in captured["human"]
+    assert accepted == set()
