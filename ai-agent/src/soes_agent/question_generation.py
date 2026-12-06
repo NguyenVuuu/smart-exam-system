@@ -155,11 +155,15 @@ async def _generate_batched_draft(
                 accepted.append(q)
 
     collect(await asyncio.gather(*(run_batch(size) for size in sizes)))
-    if len(accepted) < target_count:
+    for _ in range(2):
+        if len(accepted) >= target_count:
+            break
         missing = target_count - len(accepted)
+        repair_count = 1 if missing <= 8 else 2
+        repair_size = min(10, (missing + repair_count - 1) // repair_count + 2)
         avoid = " | ".join(str(q.get("title") or "") for q in accepted)[:2000]
-        repair_size = min(10, missing + 2)
-        collect([await run_batch(repair_size, f"Tránh trùng với các câu đã có: {avoid}")])
+        note = f"Tránh trùng với các câu đã có: {avoid}" if avoid else ""
+        collect(await asyncio.gather(*(run_batch(repair_size, note) for _ in range(repair_count))))
     if len(accepted) < target_count:
         raise ValueError("Generated questions did not satisfy the requested topic and quality checks")
     return {"questions": accepted[:target_count]}
