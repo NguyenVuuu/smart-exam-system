@@ -250,7 +250,7 @@ async def test_teacher_objective_draft_populates_source_location_and_strips_quot
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates):
+    async def fake_verify_answers(_model, candidates, *_args):
         return set(range(len(candidates)))
 
     async def fake_verify_instruction(_model, _req, items, **_kwargs):
@@ -307,7 +307,7 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates):
+    async def fake_verify_answers(_model, candidates, *_args):
         return set(range(len(candidates)))
 
     async def fake_verify_instruction(_model, _req, items, **_kwargs):
@@ -363,3 +363,170 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
     result = await generate_question_draft(Model(), request)
     assert len(batch_sizes) == 2
     assert len(result["questions"]) == 10
+
+
+def _mixed_schema(count: int) -> dict:
+    return {
+        "type": "object",
+        "required": ["questions"],
+        "properties": {
+            "questions": {
+                "type": "array",
+                "minItems": count,
+                "maxItems": count,
+                "items": {
+                    "type": "object",
+                    "required": ["title", "type", "difficulty"],
+                    "properties": {
+                        "title": {"type": "string"},
+                        "type": {
+                            "type": "string",
+                            "enum": ["SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "PROGRAMMING"],
+                        },
+                        "difficulty": {"type": "string", "enum": ["EASY", "MEDIUM", "HARD"]},
+                        "difficultyReason": {"type": "string"},
+                        "explanation": {"type": "string"},
+                        "options": {"type": "array"},
+                        "starterCode": {"type": "string"},
+                        "language": {"type": "string", "enum": ["JAVA", "C", "CPP"]},
+                        "content": {"type": "string"},
+                        "testCases": {"type": "array"},
+                    },
+                },
+            }
+        },
+    }
+
+
+@pytest.mark.asyncio
+async def test_resolve_mixed_split_regex_and_llm_planner():
+    from soes_agent import question_mixed_generation as mixed
+
+    class UnusedModel:
+        def with_structured_output(self, *_args, **_kwargs):
+            raise AssertionError("LLM planner should not be called when regex matches")
+
+    obj, prog = await mixed.resolve_mixed_split(UnusedModel(), 10, "Tạo 7 trắc nghiệm và 3 lập trình")
+    assert (obj, prog) == (7, 3)
+
+    class PlannerModel:
+        def with_structured_output(self, schema, *, method):
+            assert method == "json_schema"
+            return self
+
+        async def ainvoke(self, _messages):
+            return {"objectiveCount": 6, "programmingCount": 4}
+
+    obj2, prog2 = await mixed.resolve_mixed_split(PlannerModel(), 10, "ưu tiên bài tập code vừa phải")
+    assert (obj2, prog2) == (6, 4)
+
+
+@pytest.mark.asyncio
+async def test_teacher_mixed_draft_grounds_objective_and_fills_fallback(monkeypatch):
+    from soes_agent import question_mixed_generation as mixed
+    from soes_agent import question_objective_grounding as grounding
+
+    source = "\n".join([
+        "[Trang 12] Chương 3: Lập trình hướng đối tượng",
+        "3.1 Đóng gói dữ liệu",
+        "Đóng gói trong Java giúp ẩn dữ liệu nội bộ qua từ khóa private và getter/setter.",
+        "[Trang 13] 3.2 Kế thừa",
+        "Kế thừa cho phép lớp con dùng lại thuộc tính và phương thức của lớp cha qua extends.",
+    ])
+    monkeypatch.setattr(question_generation, "extract_source_bytes", lambda _raw, _mime: source)
+
+    async def fake_retrieve(text, _query, *, title):
+        return text
+
+    monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
+
+    async def fake_verify_answers(_model, candidates, *_args):
+        return set(range(len(candidates)))
+
+    async def fake_verify_instruction(_model, _req, items, **_kwargs):
+        return set(range(len(items)))
+
+    monkeypatch.setattr(grounding, "verify_objective_answers", fake_verify_answers)
+    monkeypatch.setattr(grounding, "verify_instruction_fulfillment", fake_verify_instruction)
+    monkeypatch.setattr(mixed, "verify_instruction_fulfillment", fake_verify_instruction)
+
+    class MixedModel:
+        def __init__(self):
+            self.calls = []
+
+        def with_structured_output(self, schema, *, method):
+            self.schema = schema
+            return self
+
+        async def ainvoke(self, _messages):
+            props = self.schema["parameters"]["properties"]["questions"]["items"]["properties"]
+            if "supportQuote" in props:
+                # Return only 1 grounded objective question so fallback fill is also exercised for remaining 1
+                return {
+                    "questions": [
+                        {
+                            "title": "Từ khóa nào dùng để ẩn dữ liệu trong đóng gói Java?",
+                            "type": "SINGLE_CHOICE",
+                            "difficulty": "EASY",
+                            "difficultyReason": "Nhận biết từ khóa đóng gói.",
+                            "explanation": "private giúp ẩn dữ liệu nội bộ.",
+                            "supportQuote": "EVIDENCE_0001",
+                            "options": [
+                                {"content": "private", "isCorrect": True},
+                                {"content": "public", "isCorrect": False},
+                            ],
+                        }
+                    ]
+                }
+            if "testCases" in props:
+                return {
+                    "questions": [
+                        {
+                            "title": "Viết hàm cộng hai số nguyên",
+                            "type": "PROGRAMMING",
+                            "difficulty": "MEDIUM",
+                            "difficultyReason": "Vận dụng hàm cơ bản.",
+                            "explanation": "Đọc hai số từ standard input và in ra tổng của chúng.",
+                            "language": "JAVA",
+                            "content": "Viết chương trình Java đọc hai số nguyên a và b từ bàn phím rồi in ra tổng a + b trên một dòng.",
+                            "starterCode": "int sum(int a, int b) { return 0; }",
+                            "testCases": [
+                                {"input": "2 3", "expectedOutput": "5", "isHidden": False},
+                                {"input": "0 0", "expectedOutput": "0", "isHidden": True},
+                                {"input": "-4 9", "expectedOutput": "5", "isHidden": True},
+                            ],
+                        }
+                    ]
+                }
+            # Fallback objective fill
+            return {
+                "questions": [
+                    {
+                        "title": "Từ khóa nào dùng để kế thừa lớp trong Java?",
+                        "type": "SINGLE_CHOICE",
+                        "difficulty": "EASY",
+                        "difficultyReason": "Nhận biết cú pháp kế thừa.",
+                        "explanation": "extends dùng cho kế thừa lớp.",
+                        "options": [
+                            {"content": "extends", "isCorrect": True},
+                            {"content": "implements", "isCorrect": False},
+                        ],
+                    }
+                ]
+            }
+
+    request = QuestionDraftRequest.model_validate({
+        **REQUEST,
+        "prompt": "Yêu cầu từ giảng viên: tạo 2 trắc nghiệm và 1 lập trình",
+        "contents": [{"type": "document", "data": base64.b64encode(b"pdf").decode(), "mime_type": "application/pdf"}],
+        "responseSchema": _mixed_schema(3),
+    })
+    result = await generate_question_draft(MixedModel(), request)
+    questions = result["questions"]
+    assert len(questions) == 3
+    obj_qs = [q for q in questions if q["type"] != "PROGRAMMING"]
+    prog_qs = [q for q in questions if q["type"] == "PROGRAMMING"]
+    assert len(obj_qs) == 2
+    assert len(prog_qs) == 1
+    assert any("Trang 12" in (q.get("sourceLocation") or "") for q in obj_qs)
+    assert all("supportQuote" not in q for q in obj_qs)
