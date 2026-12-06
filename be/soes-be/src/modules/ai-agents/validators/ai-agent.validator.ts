@@ -108,7 +108,7 @@ export const programmingPracticeDraftSchema = z.object({ questions: z.array(prog
 export const createPracticeSchema = z.object({
   materialId: z.string().uuid(), count: z.number().int().min(1).max(20).default(5),
   kind: z.enum(['CHOICE', 'PROGRAMMING']).optional(),
-  focusTopicId: z.string().uuid().optional(),
+  focusTopicId: z.string().trim().min(1).max(128).optional(),
   instruction: z.string().trim().max(500).optional(),
 })
 
