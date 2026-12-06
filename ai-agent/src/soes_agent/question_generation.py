@@ -94,6 +94,13 @@ def _is_structurally_valid(q: dict, extraction: bool) -> bool:
             return False
         if any(not isinstance(tc, dict) or not str(tc.get("expectedOutput") or "").strip() for tc in test_cases):
             return False
+        public_count = sum(1 for tc in test_cases if not tc.get("isHidden"))
+        hidden_count = len(test_cases) - public_count
+        if public_count < 1 or (not extraction and not (2 <= hidden_count <= 4)):
+            return False
+        inputs = [str(tc.get("input") or "").replace("\r\n", "\n") for tc in test_cases]
+        if len(set(inputs)) != len(inputs):
+            return False
         if not extraction:
             content = str(q.get("content") or "").strip()
             title = str(q.get("title") or "").strip()
@@ -104,11 +111,12 @@ def _is_structurally_valid(q: dict, extraction: bool) -> bool:
         options = q.get("options")
         if not isinstance(options, list) or not options:
             return False
-        if q_type == "SINGLE_CHOICE" and len(options) != 4:
+        correct_count = sum(1 for opt in options if isinstance(opt, dict) and opt.get("isCorrect") is True)
+        if q_type == "SINGLE_CHOICE" and (len(options) != 4 or correct_count != 1):
             return False
-        if q_type == "MULTIPLE_CHOICE" and not (4 <= len(options) <= 5):
+        if q_type == "MULTIPLE_CHOICE" and (not (4 <= len(options) <= 5) or correct_count < 2):
             return False
-        if q_type == "TRUE_FALSE" and len(options) != 2:
+        if q_type == "TRUE_FALSE" and (len(options) != 2 or correct_count != 1):
             return False
     return True
 
