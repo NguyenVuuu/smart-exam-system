@@ -9,7 +9,6 @@ from .contracts import QuestionDraftRequest
 from .instruction_verification import extract_teacher_requirement, verify_instruction_fulfillment
 from .materials import extract_source_bytes
 from .performance import measure_stage
-from .question_mixed_generation import generate_mixed_draft, is_mixed_schema
 from .question_objective_grounding import generate_grounded_objective_draft, is_objective_only_schema
 from .rag import retrieve_material
 
@@ -76,34 +75,20 @@ def _original_part(part) -> dict:
 async def generate_question_draft(model: ChatGoogleGenerativeAI, request: QuestionDraftRequest) -> dict:
     requirement = extract_teacher_requirement(request.prompt)
     is_objective, requested_count = is_objective_only_schema(request.responseSchema)
-    is_mixed, mixed_count = is_mixed_schema(request.responseSchema)
-    if not request.extraction and (is_objective or is_mixed):
+    if not request.extraction and is_objective:
         text_sources, retrieved_source, media = await _extract_sources(request)
         if text_sources:
-            if is_objective:
-                grounded = await generate_grounded_objective_draft(
-                    model,
-                    system_instruction=request.systemInstruction,
-                    prompt=request.prompt,
-                    requirement=requirement,
-                    base_schema=request.responseSchema,
-                    requested_count=requested_count,
-                    text_sources=text_sources,
-                    retrieved_source=retrieved_source,
-                    media=media,
-                )
-            else:
-                grounded = await generate_mixed_draft(
-                    model,
-                    system_instruction=request.systemInstruction,
-                    prompt=request.prompt,
-                    requirement=requirement,
-                    base_schema=request.responseSchema,
-                    total_count=mixed_count,
-                    text_sources=text_sources,
-                    retrieved_source=retrieved_source,
-                    media=media,
-                )
+            grounded = await generate_grounded_objective_draft(
+                model,
+                system_instruction=request.systemInstruction,
+                prompt=request.prompt,
+                requirement=requirement,
+                base_schema=request.responseSchema,
+                requested_count=requested_count,
+                text_sources=text_sources,
+                retrieved_source=retrieved_source,
+                media=media,
+            )
             if grounded is not None:
                 return grounded
         parts = ([*([{"type": "text", "text": retrieved_source}] if retrieved_source else []), *media])

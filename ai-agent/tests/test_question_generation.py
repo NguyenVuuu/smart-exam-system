@@ -250,7 +250,7 @@ async def test_teacher_objective_draft_populates_source_location_and_strips_quot
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates, *_args):
+    async def fake_verify_answers(_model, candidates):
         return set(range(len(candidates)))
 
     async def fake_verify_instruction(_model, _req, items, **_kwargs):
@@ -307,7 +307,7 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
 
     monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
 
-    async def fake_verify_answers(_model, candidates, *_args):
+    async def fake_verify_answers(_model, candidates):
         return set(range(len(candidates)))
 
     async def fake_verify_instruction(_model, _req, items, **_kwargs):
@@ -363,161 +363,3 @@ async def test_teacher_objective_draft_batches_in_parallel_for_large_count(monke
     result = await generate_question_draft(Model(), request)
     assert len(batch_sizes) == 2
     assert len(result["questions"]) == 10
-
-
-def _mixed_schema(count: int) -> dict:
-    return {
-        "type": "object",
-        "properties": {
-            "questions": {
-                "type": "array",
-                "minItems": count,
-                "maxItems": count,
-                "items": {
-                    "type": "object",
-                    "required": [
-                        "title", "content", "type", "difficulty", "difficultyReason",
-                        "explanation", "language", "options", "timeLimitMs",
-                        "memoryLimitMb", "maxCodeSizeKb", "testCases",
-                    ],
-                    "properties": {
-                        "title": {"type": "string"},
-                        "content": {"type": "string"},
-                        "type": {"type": "string", "enum": ["SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "PROGRAMMING"]},
-                        "difficulty": {"type": "string", "enum": ["EASY", "MEDIUM", "HARD"]},
-                        "difficultyReason": {"type": "string"},
-                        "explanation": {"type": "string"},
-                        "sourceLocation": {"type": "string"},
-                        "language": {"type": "string"},
-                        "options": {"type": "array"},
-                        "timeLimitMs": {"type": "integer"},
-                        "memoryLimitMb": {"type": "integer"},
-                        "maxCodeSizeKb": {"type": "integer"},
-                        "testCases": {"type": "array"},
-                    },
-                },
-            }
-        },
-    }
-
-
-@pytest.mark.asyncio
-async def test_mixed_split_parses_explicit_and_single_sided_natural_prompts():
-    from soes_agent.question_mixed_generation import resolve_mixed_split
-
-    class UnusedModel:
-        def with_structured_output(self, *_args, **_kwargs):
-            raise AssertionError("Regex should resolve explicit counts without calling model")
-
-    assert await resolve_mixed_split(UnusedModel(), 15, "sinh 10 câu trắc nghiệm và 5 câu lập trình") == (10, 5)
-    assert await resolve_mixed_split(UnusedModel(), 15, "trong đó có 4 bài viết code") == (11, 4)
-    assert await resolve_mixed_split(UnusedModel(), 15, "chỉ tập trung vòng lặp và mảng") == (11, 4)
-
-
-@pytest.mark.asyncio
-async def test_mixed_split_uses_llm_planner_for_ambiguous_natural_prompt():
-    from soes_agent.question_mixed_generation import resolve_mixed_split
-
-    class PlannerModel:
-        def with_structured_output(self, _schema, *, method):
-            return self
-
-        async def ainvoke(self, _messages):
-            return {"objectiveCount": 4, "programmingCount": 11}
-
-    assert await resolve_mixed_split(PlannerModel(), 15, "phần lớn là lập trình, ít trắc nghiệm thôi") == (4, 11)
-
-
-@pytest.mark.asyncio
-async def test_mixed_draft_grounds_objective_questions_and_separates_programming(monkeypatch):
-    from soes_agent import question_mixed_generation as mixed
-    from soes_agent import question_objective_grounding as grounding
-
-    source = "\n".join([
-        "[Trang 1] Biến trong Java dùng để lưu trữ dữ liệu trong bộ nhớ chương trình.",
-        "[Trang 2] Vòng lặp for dùng để lặp với số lần xác định trước trong Java.",
-        "[Trang 3] Mảng một chiều lưu tập hợp phần tử cùng kiểu dữ liệu liên tiếp.",
-    ])
-
-    async def fake_retrieve(text, _query, *, title):
-        return text
-
-    monkeypatch.setattr(question_generation, "retrieve_material", fake_retrieve)
-
-    async def fake_verify_answers(_model, candidates, *_args):
-        return set(range(len(candidates)))
-
-    async def fake_verify_obj_instruction(_model, _req, items, **_kwargs):
-        return set(range(len(items)))
-
-    async def fake_verify_prog_instruction(_model, _req, items, **_kwargs):
-        return set(range(len(items)))
-
-    monkeypatch.setattr(grounding, "verify_objective_answers", fake_verify_answers)
-    monkeypatch.setattr(grounding, "verify_instruction_fulfillment", fake_verify_obj_instruction)
-    monkeypatch.setattr(mixed, "verify_instruction_fulfillment", fake_verify_prog_instruction)
-
-    class MixedModel:
-        def with_structured_output(self, schema, *, method):
-            enum_types = schema["parameters"]["properties"]["questions"]["items"]["properties"]["type"]["enum"]
-            count = schema["parameters"]["properties"]["questions"]["maxItems"]
-
-            class Branch:
-                async def ainvoke(self, _messages):
-                    if enum_types == ["PROGRAMMING"]:
-                        return {
-                            "questions": [{
-                                "title": "Tính tổng mảng",
-                                "content": "### Mô tả bài toán\nTính tổng N số nguyên.",
-                                "type": "PROGRAMMING",
-                                "difficulty": "MEDIUM",
-                                "difficultyReason": "Vận dụng vòng lặp duyệt mảng.",
-                                "explanation": "Duyệt mảng cộng dồn với độ phức tạp O(N).",
-                                "language": "JAVA",
-                                "options": [],
-                                "timeLimitMs": 1000,
-                                "memoryLimitMb": 256,
-                                "maxCodeSizeKb": 256,
-                                "testCases": [{"input": "3\n1 2 3", "expectedOutput": "6", "isHidden": False}],
-                            }]
-                        }
-                    obj_titles = [
-                        "Vai trò của biến trong bộ nhớ chương trình Java là gì?",
-                        "Vòng lặp for phù hợp nhất trong tình huống nào?",
-                        "Mảng một chiều lưu trữ các phần tử theo quy tắc nào?",
-                    ]
-                    return {
-                        "questions": [
-                            {
-                                "title": obj_titles[idx % len(obj_titles)],
-                                "type": "SINGLE_CHOICE",
-                                "difficulty": "EASY",
-                                "difficultyReason": "Nhận biết khái niệm.",
-                                "explanation": "Giải thích chi tiết bản chất kiến thức trong Java.",
-                                "supportQuote": f"EVIDENCE_{(idx % 3) + 1:04d}",
-                                "options": [
-                                    {"content": "Phương án đúng", "isCorrect": True},
-                                    {"content": "Phương án nhiễu 1", "isCorrect": False},
-                                ],
-                            }
-                            for idx in range(count)
-                        ]
-                    }
-
-            return Branch()
-
-    request = QuestionDraftRequest.model_validate({
-        **REQUEST,
-        "prompt": "Yêu cầu bổ sung: sinh 3 câu trắc nghiệm và 1 câu lập trình",
-        "contents": [{"type": "text", "text": source}],
-        "responseSchema": _mixed_schema(4),
-    })
-    result = await generate_question_draft(MixedModel(), request)
-    questions = result["questions"]
-    assert len(questions) == 4
-    obj = [q for q in questions if q["type"] != "PROGRAMMING"]
-    prog = [q for q in questions if q["type"] == "PROGRAMMING"]
-    assert len(obj) == 3
-    assert len(prog) == 1
-    assert all(q.get("language") is None and q.get("testCases") == [] for q in obj)
-    assert "sourceLocation" not in prog[0]
