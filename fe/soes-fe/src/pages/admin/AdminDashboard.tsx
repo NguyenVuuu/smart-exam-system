@@ -116,7 +116,7 @@ function KpiCard({
   }[tone]
 
   return (
-    <section className="flex items-center justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+    <section className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:shadow-sm">
       <div>
         <p className="text-xs font-medium text-slate-500">{title}</p>
         <p className="mt-1 text-2xl font-semibold text-slate-950">{value}</p>
@@ -169,7 +169,7 @@ function QuickAction({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+      className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-slate-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
     >
       {icon}
       {label}

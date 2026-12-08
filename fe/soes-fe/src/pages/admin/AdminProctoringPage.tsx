@@ -69,7 +69,7 @@ export default function AdminProctoringPage() {
         action={<AdminButton icon={<RefreshCw size={17} />} onClick={retry}>Làm mới</AdminButton>}
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Online" value={totals.online} />
         <Kpi label="Đang làm" value={totals.inProgress} />
         <Kpi label="Đã nộp" value={totals.submitted} />
