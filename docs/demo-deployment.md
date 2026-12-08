@@ -51,12 +51,13 @@ Build sequentially to reduce peak memory on t3.large. Judge0's image is large; p
 ```bash
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml build api
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml build ai-agent
+sudo docker compose --env-file deploy/.env -f deploy/compose.yml build judge0-server
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml up -d judge0-db judge0-redis judge0-server judge0-workers
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml ps
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml run --rm --no-deps -T --entrypoint node api - < deploy/smoke-judge.mjs
 ```
 
-Expected: PASS for C, C++ and Java. If startup is still in progress, inspect `logs --tail=80 judge0-server judge0-workers` and retry the smoke check after readiness. Do not change the host kernel/cgroup settings blindly or move real data until all three compile/execute. Judge containers have no published ports and use their own PostgreSQL/Redis on an internal network. `privileged` remains a host-isolation risk: use this only for an access-controlled demo, never an untrusted public code runner.
+Expected: PASS for C, C++ and Java, with an initial check that unauthenticated submissions access returns 401. If startup is still in progress, inspect `logs --tail=80 judge0-server judge0-workers` and retry the smoke check after readiness. Do not change the host kernel/cgroup settings blindly or move real data until all three compile/execute. The Judge services use the host cgroup namespace to match their host cgroup mount on this EC2; private cgroup namespaces caused isolate to fail writing cgroup.procs. The derived Judge image retains the existing cgv2 implementation and only silences upstream startup scripts' environment dumps. Judge containers have no published ports and use their own PostgreSQL/Redis on an internal network. `privileged` and the host cgroup mount remain host-isolation risks: use this only for an access-controlled demo, never an untrusted public code runner.
 
 ## 4. Backup local PostgreSQL (PowerShell)
 

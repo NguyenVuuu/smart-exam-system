@@ -75,8 +75,12 @@ services:
 
   judge0-server:
     <<: *common
-    image: mrkushalsm/judge0:cgv2
+    build:
+      context: .
+      dockerfile: judge0.Dockerfile
+    image: soes-judge:${IMAGE_TAG:-demo}
     privileged: true
+    cgroup: host
     volumes:
       - ./judge0.conf:/judge0.conf:ro
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
@@ -91,8 +95,12 @@ services:
 
   judge0-workers:
     <<: *common
-    image: mrkushalsm/judge0:cgv2
+    build:
+      context: .
+      dockerfile: judge0.Dockerfile
+    image: soes-judge:${IMAGE_TAG:-demo}
     privileged: true
+    cgroup: host
     volumes:
       - ./judge0.conf:/judge0.conf:ro
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
