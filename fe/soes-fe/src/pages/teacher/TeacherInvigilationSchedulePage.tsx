@@ -120,7 +120,7 @@ export default function TeacherInvigilationSchedulePage() {
                 <AppSelect
                   value={effectiveSemesterId}
                   onChange={handleSemesterChange}
-                  className="w-64"
+                  className="w-full sm:w-64"
                   disabled={semesterOptions.length === 0}
                   placeholder="Chưa có học kỳ hiện tại"
                   options={semesterOptions.map((semester) => ({

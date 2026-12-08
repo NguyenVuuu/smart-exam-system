@@ -36,31 +36,31 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'overview',
     title: 'TỔNG QUAN',
     items: [
-      { label: 'Trang chủ', icon: <LayoutDashboard size={19} />, path: '/student' },
+      { label: 'Trang chủ', icon: <LayoutDashboard size={18} />, path: '/student' },
     ],
   },
   {
     id: 'learning',
     title: 'HỌC TẬP',
     items: [
-      { label: 'Lớp học phần', icon: <BookOpen size={19} />, path: '/student/subjects' },
-      { label: 'Bài thi', icon: <ClipboardList size={19} />, path: '/student/exams' },
-      { label: 'Trợ lý học tập', icon: <Bot size={19} />, path: '/student/learning' },
+      { label: 'Lớp học phần', icon: <BookOpen size={18} />, path: '/student/subjects' },
+      { label: 'Bài thi', icon: <ClipboardList size={18} />, path: '/student/exams' },
+      { label: 'Trợ lý học tập', icon: <Bot size={18} />, path: '/student/learning' },
     ],
   },
   {
     id: 'result',
     title: 'KẾT QUẢ',
     items: [
-      { label: 'Điểm số', icon: <GraduationCap size={19} />, path: '/student/scores' },
+      { label: 'Điểm số', icon: <GraduationCap size={18} />, path: '/student/scores' },
     ],
   },
   {
     id: 'info',
     title: 'THÔNG TIN',
     items: [
-      { label: 'Thông báo', icon: <Bell size={19} />, path: '/student/notifications' },
-      { label: 'Cài đặt', icon: <Settings size={19} />, path: '/student/settings' },
+      { label: 'Thông báo', icon: <Bell size={18} />, path: '/student/notifications' },
+      { label: 'Cài đặt', icon: <Settings size={18} />, path: '/student/settings' },
     ],
   },
 ]
@@ -246,7 +246,7 @@ export default function StudentSidebar() {
                           compact ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
                         } ${
                           isActive
-                            ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20 font-semibold'
+                            ? 'bg-blue-600 text-white shadow-xs'
                             : 'text-slate-600 hover:bg-gray-50 hover:text-slate-900'
                         }`}
                       >
@@ -269,7 +269,7 @@ export default function StudentSidebar() {
 
       {!compact && (
         <div className="shrink-0 border-t border-gray-100 p-3">
-          <div className="flex items-center justify-between rounded-xl bg-gray-50 p-2 transition-colors hover:bg-gray-100">
+          <div className="flex items-center justify-between rounded-xl bg-gray-50 p-2.5 transition-colors hover:bg-gray-100">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
                 {initials}

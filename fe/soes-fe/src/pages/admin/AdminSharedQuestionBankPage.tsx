@@ -48,12 +48,12 @@ export default function AdminSharedQuestionBankPage() {
       <AdminToolbar searchValue={search} onSearchChange={(value) => { setSearch(value); setPage(1) }}
         searchPlaceholder="Tìm nội dung câu hỏi hoặc giảng viên đóng góp..." onReset={reset}
         filters={<>
-          <AdminSelect value={department} className="w-56" onChange={(value) => {
+          <AdminSelect value={department} className="w-full sm:w-56" onChange={(value) => {
             setDepartment(value); setSubject('ALL'); setPage(1)
           }} options={[{ value: 'ALL', label: 'Tất cả bộ môn' }, ...structure.departments.map(({ id, name }) => ({ value: id, label: name }))]} />
-          <AdminSelect value={subject} className="w-56" onChange={(value) => { setSubject(value); setPage(1) }}
+          <AdminSelect value={subject} className="w-full sm:w-56" onChange={(value) => { setSubject(value); setPage(1) }}
             options={[{ value: 'ALL', label: 'Tất cả môn học' }, ...visibleSubjects.map(({ id, code, name }) => ({ value: id, label: `${code} - ${name}` }))]} />
-          <AdminSelect value={status} className="w-44" onChange={(value) => { setStatus(value as typeof status); setPage(1) }}
+          <AdminSelect value={status} className="w-full sm:w-44" onChange={(value) => { setStatus(value as typeof status); setPage(1) }}
             options={[{ value: 'ALL', label: 'Trạng thái' }, { value: 'APPROVED', label: 'Đang dùng chung' }, { value: 'REMOVED', label: 'Đã gỡ' }]} />
         </>} />
       <SharedQuestionTable

@@ -124,7 +124,7 @@ export default function AdminDepartmentsSubjectsPage() {
         <AdminToolbar searchValue={search} onSearchChange={setSearch}
           searchPlaceholder={tab === 'DEPARTMENTS' ? 'Tìm bộ môn hoặc trưởng bộ môn...' : 'Tìm mã môn, tên môn hoặc bộ môn...'}
           onReset={() => { setSearch(''); setDepartmentFilter('ALL') }}
-          filters={tab === 'SUBJECTS' ? <AdminSelect value={departmentFilter} onChange={setDepartmentFilter} className="w-64"
+          filters={tab === 'SUBJECTS' ? <AdminSelect value={departmentFilter} onChange={setDepartmentFilter} className="w-full sm:w-64"
             options={[{ value: 'ALL', label: 'Tất cả bộ môn' }, ...data.departments.map(({ id, name }) => ({ value: id, label: name }))]} /> : undefined}
         />
         {data.loading && <p className="py-8 text-center text-sm text-slate-500">Đang tải dữ liệu...</p>}

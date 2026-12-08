@@ -45,7 +45,7 @@ export default function TeacherCoursesPage() {
               <AppSelect
                 value={effectiveSemester}
                 onChange={setSelectedSemester}
-                className="w-72"
+                className="w-full sm:w-64"
                 buttonClassName="bg-gray-50 border-gray-200 py-2 text-sm text-gray-700 font-medium rounded-xl whitespace-nowrap"
                 menuClassName="whitespace-nowrap"
                 options={[{ value: 'ALL', label: 'Tất cả học kỳ' }, ...semesterOptions]}
@@ -55,7 +55,7 @@ export default function TeacherCoursesPage() {
               <AppSelect
                 value={selectedSubject}
                 onChange={setSelectedSubject}
-                className="w-52"
+                className="w-full sm:w-52"
                 buttonClassName="bg-gray-50 border-gray-200 py-2 text-sm text-gray-700 font-medium rounded-xl"
                 options={[{ value: 'ALL', label: 'Môn học' }, ...uniqueOptions(courses, 'subjectId', 'subjectName')]}
               />

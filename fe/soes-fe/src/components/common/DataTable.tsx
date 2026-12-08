@@ -100,8 +100,8 @@ export default function DataTable<T>({
           : 'overflow-hidden rounded-2xl border border-gray-100 bg-white font-sans shadow-xs'
       }
     >
-      {/* Mobile Card View (< md) */}
-      <div className="md:hidden divide-y divide-gray-100">
+      {/* Mobile & Tablet Card View (< lg) */}
+      <div className="divide-y divide-gray-100 lg:hidden">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="animate-pulse space-y-2.5 p-4">
@@ -190,8 +190,8 @@ export default function DataTable<T>({
         )}
       </div>
 
-      {/* Desktop Table View (>= md) */}
-      <div className="hidden overflow-x-auto md:block">
+      {/* Desktop Table View (>= lg) */}
+      <div className="hidden overflow-x-auto lg:block">
         <table className="min-w-full text-left text-sm border-collapse table-auto">
           <thead>
             <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-500 font-bold uppercase text-[11px] tracking-wider select-none">
@@ -210,7 +210,7 @@ export default function DataTable<T>({
                 <th
                   key={idx}
                   style={{ width: col.width }}
-                  className={`py-4 px-6 whitespace-nowrap ${col.align === 'center'
+                  className={`py-3.5 px-3.5 xl:px-4 whitespace-nowrap ${col.align === 'center'
                       ? 'text-center'
                       : col.align === 'right'
                         ? 'text-right'
@@ -292,7 +292,7 @@ export default function DataTable<T>({
                         <td
                           key={cIdx}
                           style={{ width: col.width }}
-                          className={`py-4 px-6 text-gray-800 align-middle text-sm ${col.align === 'center'
+                          className={`py-3.5 px-3.5 xl:px-4 text-gray-800 align-middle text-sm ${col.align === 'center'
                               ? 'text-center'
                               : col.align === 'right'
                                 ? 'text-right'
