@@ -108,11 +108,6 @@ export function useStudentLiveStreamPublisher(input: {
       if (session.id === sessionIdRef.current) cleanupPeer()
     }
 
-    const joinAttempt = () => {
-      socket.emit('proctoring:join_attempt', { scheduleId: input.scheduleId, attemptId: input.attemptId })
-    }
-    if (socket.connected) joinAttempt()
-    socket.on('connect', joinAttempt)
     socket.on('disconnect', cleanupPeer)
     socket.on('live:request', handleLiveRequest)
     socket.on('live:answer', handleLiveAnswer)
@@ -121,7 +116,6 @@ export function useStudentLiveStreamPublisher(input: {
 
     return () => {
       cancelled = true
-      socket.off('connect', joinAttempt)
       socket.off('disconnect', cleanupPeer)
       socket.off('live:request', handleLiveRequest)
       socket.off('live:answer', handleLiveAnswer)
