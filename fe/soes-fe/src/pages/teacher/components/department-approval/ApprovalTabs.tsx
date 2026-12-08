@@ -20,12 +20,12 @@ export default function ApprovalTabs({
   approvedExamCount,
 }: ApprovalTabsProps) {
   return (
-    <div className="inline-flex w-full max-w-xl overflow-x-auto rounded-full bg-white p-1 shadow-sm ring-1 ring-gray-100">
+    <div className="flex w-full flex-wrap gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-gray-100 sm:inline-flex sm:w-auto sm:flex-nowrap sm:rounded-full">
       {canReviewQuestions && (
         <button
           type="button"
           onClick={() => onSelectKind('QUESTION')}
-          className={`min-w-max flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-xs font-semibold transition-all ${
+          className={`min-w-fit flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:flex-initial sm:rounded-full sm:px-4 sm:py-2.5 ${
             activeKind === 'QUESTION'
               ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
               : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
@@ -38,7 +38,7 @@ export default function ApprovalTabs({
         <button
           type="button"
           onClick={() => onSelectKind('EXAM')}
-          className={`min-w-max flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-xs font-semibold transition-all ${
+          className={`min-w-fit flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:flex-initial sm:rounded-full sm:px-4 sm:py-2.5 ${
             activeKind === 'EXAM'
               ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
               : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
@@ -51,7 +51,7 @@ export default function ApprovalTabs({
         <button
           type="button"
           onClick={() => onSelectKind('APPROVED_EXAM')}
-          className={`min-w-max flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-xs font-semibold transition-all ${
+          className={`min-w-fit flex-1 cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:flex-initial sm:rounded-full sm:px-4 sm:py-2.5 ${
             activeKind === 'APPROVED_EXAM'
               ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
               : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
