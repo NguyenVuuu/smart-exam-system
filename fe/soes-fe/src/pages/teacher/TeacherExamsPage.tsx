@@ -5,11 +5,10 @@ import { toast } from 'sonner'
 import AppBadge from '../../components/common/AppBadge'
 import AppSelect from '../../components/common/AppSelect'
 import DataTable, { type ColumnDef } from '../../components/common/DataTable'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
 import TeacherTablePanel from './components/TeacherTablePanel'
 import TeacherToolbar from './components/TeacherToolbar'
-import TeacherTopBar from './components/TeacherTopBar'
 import CreateExamTypeModal from './components/exam-detail/CreateExamTypeModal'
 import DeleteExamDialog from './components/exam-detail/DeleteExamDialog'
 import { useTeacherExams } from './hooks/useTeacherExams'
@@ -222,13 +221,7 @@ export default function TeacherExamsPage() {
   ]
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <TeacherPageHeader
             title="Quản Lý Đề Thi & Bài Kiểm Tra"
             description="Tạo và công bố đề thi trắc nghiệm, lập trình, hỗn hợp"
@@ -300,8 +293,6 @@ export default function TeacherExamsPage() {
               <button type="button" onClick={() => void examApi.retry()} className="font-semibold underline">Thử lại</button>
             </div>
           )}
-        </main>
-      </div>
 
       {/* Modal chọn loại đề */}
       <CreateExamTypeModal
@@ -323,6 +314,6 @@ export default function TeacherExamsPage() {
           } catch { toast.error('Không thể xóa đề thi ở trạng thái hiện tại.') }
         }}
       />
-    </div>
+    </TeacherLayout>
   )
 }

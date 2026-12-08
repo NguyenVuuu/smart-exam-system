@@ -9,9 +9,8 @@ import { useNavigate } from 'react-router-dom'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import DataTable, { type ColumnDef } from '../../components/common/DataTable'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
 import { useTeacherApprovals } from './hooks/useTeacherApprovals'
 import { useReviewGroupAccess } from './hooks/useReviewGroupAccess'
 import { formatDateTime } from '../../utils/date.utils'
@@ -287,13 +286,5 @@ export default function TeacherDepartmentApprovalPage() {
 }
 
 function TeacherShell({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">{children}</main>
-      </div>
-    </div>
-  )
+  return <TeacherLayout mainClassName="space-y-6">{children}</TeacherLayout>
 }

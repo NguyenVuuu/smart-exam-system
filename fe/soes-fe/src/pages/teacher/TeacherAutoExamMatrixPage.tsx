@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import { TeacherTwoColumnLayout, TeacherTwoColumnMain } from './components/TeacherTwoColumnLayout'
 import AutoExamConfigPanel from './components/auto-exam/AutoExamConfigPanel'
 import AutoExamAgentPanel from './components/auto-exam/AutoExamAgentPanel'
@@ -297,13 +296,7 @@ export default function TeacherAutoExamMatrixPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <AutoExamPageHeader onBackToExams={() => navigate('/teacher/exams')} />
 
           <TeacherTwoColumnLayout>
@@ -376,8 +369,6 @@ export default function TeacherAutoExamMatrixPage() {
               onDeleteDraft={handleDeleteDraft}
             />
           </div>
-        </main>
-      </div>
 
       <AssignExamToCourseModal
         isOpen={isAssignModalOpen}
@@ -411,6 +402,6 @@ export default function TeacherAutoExamMatrixPage() {
         draftStatus={draftStatus}
         onClose={() => setPreviewExamCode(null)}
       />
-    </div>
+    </TeacherLayout>
   )
 }

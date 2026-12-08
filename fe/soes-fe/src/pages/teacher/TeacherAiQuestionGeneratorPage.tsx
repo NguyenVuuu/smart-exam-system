@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { getApiErrorMessage } from '../../api/errors'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
 import {
   AiGeneratorConfigPanel,
   type AiMode,
@@ -328,13 +327,7 @@ export default function TeacherAiQuestionGeneratorPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout>
           <button
             type="button"
             onClick={() => navigate('/teacher/question-bank')}
@@ -424,12 +417,10 @@ export default function TeacherAiQuestionGeneratorPage() {
               onEditDraftTopics={setDraftTopicQuestion}
             />
           </div>
-        </main>
-      </div>
       <QuestionTopicModal question={draftTopicQuestion} onClose={() => setDraftTopicQuestion(null)}
         onDraftSaved={(topics) => {
           if (draftTopicQuestion) updateDraftField(draftTopicQuestion.id, 'topics', topics)
         }} />
-    </div>
+    </TeacherLayout>
   )
 }

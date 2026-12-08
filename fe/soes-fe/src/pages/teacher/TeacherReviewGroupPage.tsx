@@ -6,9 +6,8 @@ import { toast } from 'sonner'
 import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import AppSelect from '../../components/common/AppSelect'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
 import * as api from './api/teacher-review-groups.api'
 
 const queryKey = ['teacher', 'review-group']
@@ -60,11 +59,7 @@ export default function TeacherReviewGroupPage() {
   if (isForbidden(groupQuery.error)) return <Navigate to="/teacher" replace />
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <TeacherPageHeader
             title="Nhóm duyệt đề bộ môn"
             description="Nhóm cố định theo bộ môn. Thành viên có thể duyệt đề cuối kỳ sau khi tác giả gửi duyệt."
@@ -173,8 +168,6 @@ export default function TeacherReviewGroupPage() {
               </div>
             </section>
           )}
-        </main>
-      </div>
 
       {confirm && (
         <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
@@ -192,6 +185,6 @@ export default function TeacherReviewGroupPage() {
           </div>
         </div>
       )}
-    </div>
+    </TeacherLayout>
   )
 }

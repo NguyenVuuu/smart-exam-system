@@ -8,10 +8,9 @@ import QuestionAuditTable from './components/question-audit/QuestionAuditTable'
 import QuestionAuditToolbar, {
   type QuestionAuditSeverityFilter,
 } from './components/question-audit/QuestionAuditToolbar'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
 import TeacherTablePanel from './components/TeacherTablePanel'
-import TeacherTopBar from './components/TeacherTopBar'
 import { useQuestionAudit } from './hooks/useQuestionAudit'
 import { toQuestion } from './mappers/teacher-question.mapper'
 import type { Question } from './types/teacher-question-bank.types'
@@ -73,11 +72,7 @@ export default function TeacherQuestionAuditPage() {
   const editedQuestion = editingItem ? toQuestion(editingItem.question) : null
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <TeacherPageHeader
             title="Rà soát câu hỏi"
             description="Kiểm tra kỹ thuật và điều kiện đưa câu hỏi vào đề thi hoặc gửi duyệt"
@@ -120,8 +115,6 @@ export default function TeacherQuestionAuditPage() {
               onRetry={() => void audit.refetch()}
             />
           </TeacherTablePanel>
-        </main>
-      </div>
 
       {editedQuestion && (
         <QuestionEditorModal
@@ -133,6 +126,6 @@ export default function TeacherQuestionAuditPage() {
           onSave={saveQuestion}
         />
       )}
-    </div>
+    </TeacherLayout>
   )
 }

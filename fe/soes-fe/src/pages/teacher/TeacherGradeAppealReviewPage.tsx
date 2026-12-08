@@ -2,8 +2,7 @@ import { ArrowLeft, ClipboardCheck } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppBadge from '../../components/common/AppBadge'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import GradeAppealReviewPanel from './components/grade-export/GradeAppealReviewPanel'
 import { useTeacherGradeAppealReview } from './hooks/useTeacherGradeAppealReview'
 
@@ -28,12 +27,8 @@ export default function TeacherGradeAppealReviewPage() {
   const backToAppeals = () => navigate('/teacher/grading-reports?tab=appeals')
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-7 lg:px-8">
-          <div className="mx-auto w-full max-w-[1600px]">
+    <TeacherLayout>
+          <div className="w-full">
             <button
               type="button"
               onClick={backToAppeals}
@@ -74,9 +69,7 @@ export default function TeacherGradeAppealReviewPage() {
               />
             )}
           </div>
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }
 
