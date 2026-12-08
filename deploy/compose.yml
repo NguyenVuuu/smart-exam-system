@@ -193,16 +193,19 @@ services:
     image: coturn/coturn:4.19.2-r0-alpine
     profiles: [turn]
     network_mode: host
-    user: "0:0"
+    # Ubuntu deploy files are owned by uid 1000 and contain a mode-0600 secret.
+    user: "1000:1000"
     read_only: true
     cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     security_opt: [no-new-privileges:true]
-    command: [-c, /etc/coturn/turnserver.conf]
+    entrypoint: [/bin/sh, /opt/turn-entrypoint.sh]
     volumes:
       - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./turn-entrypoint.sh:/opt/turn-entrypoint.sh:ro
     tmpfs:
       - /tmp
-      - /var/lib/coturn
+      - /var/lib/coturn:uid=1000,gid=1000,mode=0700
     mem_limit: 128m
     cpus: 0.5
 
