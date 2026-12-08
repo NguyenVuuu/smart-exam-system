@@ -52,6 +52,7 @@
     -moz-osx-font-smoothing: grayscale;
     color: #1e293b;
     background-color: var(--soes-canvas);
+    overflow-x: hidden;
   }
 
   input,
@@ -62,5 +63,21 @@
   th,
   td {
     font-family: 'Roboto', sans-serif;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: var(--soes-motion-fast);
+    transition-timing-function: var(--soes-motion-ease);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(37, 99, 235, 0.35);
+    outline-offset: 2px;
   }
 }

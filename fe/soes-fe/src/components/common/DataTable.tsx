@@ -240,7 +240,7 @@ export default function DataTable<T>({
 
       {/* Pagination Footer */}
       {!isLoading && activeTotalItems > 0 && !hidePagination && (
-        <div className="px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-between text-sm text-gray-500">
+        <div className="flex flex-col gap-3 border-t border-gray-100 bg-white px-4 py-3.5 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 sm:text-sm">
           <div>
             Hiển thị{' '}
             <span className="font-bold text-gray-800">{(activePage - 1) * pageSize + 1}</span> -{' '}
