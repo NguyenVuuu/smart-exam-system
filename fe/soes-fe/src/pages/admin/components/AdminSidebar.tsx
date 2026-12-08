@@ -236,7 +236,7 @@ export default function AdminSidebar() {
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
-                  className="w-full flex items-center justify-between px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors overflow-hidden whitespace-nowrap cursor-pointer"
+                  className="w-full flex items-center justify-between px-3 py-1 text-[11.5px] font-semibold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors overflow-hidden whitespace-nowrap cursor-pointer"
                   title={`${isGroupExpanded ? 'Thu gọn' : 'Mở rộng'} danh mục ${group.title}`}
                 >
                   <span className="truncate">{group.title}</span>
@@ -263,9 +263,9 @@ export default function AdminSidebar() {
                         title={compact ? subItem.label : undefined}
                         className={`w-full flex items-center justify-between ${
                           compact ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
-                        } text-[14px] font-medium rounded-xl transition-all overflow-hidden whitespace-nowrap cursor-pointer ${
+                        } text-sm font-medium rounded-xl transition-all overflow-hidden whitespace-nowrap cursor-pointer ${
                           isActive
-                            ? 'bg-[#10b981] text-white shadow-xs font-semibold'
+                            ? 'bg-[#10b981] text-white shadow-xs'
                             : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                         }`}
                       >
