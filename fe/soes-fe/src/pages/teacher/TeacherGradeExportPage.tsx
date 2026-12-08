@@ -1,8 +1,7 @@
 import { FileDown, GraduationCap, RefreshCw } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import GradeAppealsPanel from './components/grade-export/GradeAppealsPanel'
 import GradeReportPanel from './components/grade-export/GradeReportPanel'
 import GradeReportTabs, { type GradeReportTab } from './components/grade-export/GradeReportTabs'
@@ -51,12 +50,8 @@ export default function TeacherGradeExportPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-7 lg:px-8">
-          <div className="mx-auto w-full max-w-[1600px]">
+    <TeacherLayout>
+          <div className="w-full">
             <TeacherPageHeader
               title="Kết quả & Phúc khảo"
               description="Theo dõi kết quả, phân tích phổ điểm, xuất dữ liệu và xử lý yêu cầu phúc khảo."
@@ -135,8 +130,6 @@ export default function TeacherGradeExportPage() {
               )}
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }

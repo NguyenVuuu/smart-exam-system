@@ -4,8 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import AppBadge from '../../components/common/AppBadge'
 import AppSelect from '../../components/common/AppSelect'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import { useTeacherCourses } from './hooks/useTeacherCourses'
 
 export default function TeacherCoursesPage() {
@@ -32,13 +31,7 @@ export default function TeacherCoursesPage() {
   })
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <TeacherPageHeader
             title="Lớp Học Phần Giảng Dạy"
             description="Các lớp học phần được phân công giảng dạy trong học kỳ"
@@ -149,9 +142,7 @@ export default function TeacherCoursesPage() {
               </div>
             ))}
           </div>
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }
 

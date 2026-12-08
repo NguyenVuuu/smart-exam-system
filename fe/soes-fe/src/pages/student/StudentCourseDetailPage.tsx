@@ -7,8 +7,7 @@ import MaterialsList from './components/course-detail/materials/MaterialsList'
 import MembersList from './components/course-detail/members/MembersList'
 import ScoreTable from './components/course-detail/scores/ScoreTable'
 import Timeline from './components/course-detail/timeline/Timeline'
-import StudentSidebar from './components/StudentSidebar'
-import StudentTopBar from './components/StudentTopBar'
+import StudentLayout from './components/StudentLayout'
 import { useCourseHeader } from './hooks/course-detail/useCourseHeader'
 
 interface LocationState {
@@ -27,13 +26,7 @@ export default function StudentCourseDetailPage() {
   const { data, isLoading, error } = useCourseHeader(courseOfferingId ?? '')
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
-      <StudentSidebar />
-
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <StudentTopBar />
-
-        <main className="flex-1 overflow-y-auto px-8 py-6 space-y-6">
+    <StudentLayout mainClassName="space-y-6">
           {/* Back button */}
           <button
             onClick={() => navigate('/student/subjects')}
@@ -93,8 +86,6 @@ export default function StudentCourseDetailPage() {
               )}
             </>
           )}
-        </main>
-      </div>
-    </div>
+    </StudentLayout>
   )
 }

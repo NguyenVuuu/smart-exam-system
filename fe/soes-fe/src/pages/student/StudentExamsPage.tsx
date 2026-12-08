@@ -1,8 +1,7 @@
 import { ClipboardList, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import StudentSidebar from './components/StudentSidebar'
-import StudentTopBar from './components/StudentTopBar'
+import StudentLayout from './components/StudentLayout'
 import StudentExamCalendar from './components/exams/StudentExamCalendar'
 import StudentExamDayDialog from './components/exams/StudentExamDayDialog'
 import StudentExamState from './components/exams/StudentExamState'
@@ -34,11 +33,7 @@ export default function StudentExamsPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <StudentSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <StudentTopBar />
-        <main className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto px-6 py-7 lg:px-8">
+    <StudentLayout mainClassName="space-y-5">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -104,9 +99,7 @@ export default function StudentExamsPage() {
             onClose={() => setSelectedDay(null)}
             onOpenExam={openExam}
           />
-        </main>
-      </div>
-    </div>
+    </StudentLayout>
   )
 }
 

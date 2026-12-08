@@ -14,8 +14,8 @@ export default function ExamLoading() {
       </div>
 
       {/* Info skeleton */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 animate-pulse">
-        <div className="grid grid-cols-2 gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 animate-pulse">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="space-y-1.5">
               <div className="h-3 bg-gray-100 rounded w-24" />

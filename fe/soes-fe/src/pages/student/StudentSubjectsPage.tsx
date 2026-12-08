@@ -1,6 +1,5 @@
 import { BookOpen } from 'lucide-react'
-import StudentSidebar from './components/StudentSidebar'
-import StudentTopBar from './components/StudentTopBar'
+import StudentLayout from './components/StudentLayout'
 import SubjectCard from './components/SubjectCard'
 import SubjectCardSkeleton from './components/SubjectCardSkeleton'
 import SubjectsPagination from './components/SubjectsPagination'
@@ -23,17 +22,11 @@ export default function StudentSubjectsPage() {
   } = useStudentSubjects()
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
-      <StudentSidebar />
-
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <StudentTopBar />
-
-        <main className="flex-1 overflow-y-auto px-8 py-6 space-y-6">
+    <StudentLayout mainClassName="space-y-6">
           {/* Page header */}
           <div className="flex items-center gap-3">
             <BookOpen size={24} className="text-blue-600" />
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Môn Học Của Tôi</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Môn học của tôi</h1>
           </div>
 
           {/* Toolbar — always visible once semesterOptions arrive */}
@@ -88,8 +81,6 @@ export default function StudentSubjectsPage() {
               <SubjectsPagination pagination={pagination} onPageChange={setPage} />
             </>
           )}
-        </main>
-      </div>
-    </div>
+    </StudentLayout>
   )
 }

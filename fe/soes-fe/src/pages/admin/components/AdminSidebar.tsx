@@ -16,9 +16,10 @@ import {
   Users,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useLogout } from '../../../auth/hooks/useLogout'
+import { useSidebarState } from '../../../hooks/useSidebarState'
 import { useAuthStore } from '../../../store/authStore'
 import { useSystemSettingsStore } from '../../../store/systemSettingsStore'
 import type { UserPermission } from '../../../types/auth.types'
@@ -109,16 +110,6 @@ const STORAGE_KEY_ADMIN_SCROLL = 'soes_admin_sidebar_scroll'
 const STORAGE_KEY_ADMIN_COLLAPSED = 'soes_admin_is_collapsed'
 const failedLogoUrls = new Set<string>()
 
-function readPreference(key: string) {
-  try { return sessionStorage.getItem(key) }
-  catch { return null }
-}
-
-function savePreference(key: string, value: string) {
-  try { sessionStorage.setItem(key, value); return true }
-  catch { return false }
-}
-
 export let persistentAdminIsCollapsed: boolean = false
 
 export default function AdminSidebar() {
@@ -133,92 +124,75 @@ export default function AdminSidebar() {
     ),
   })).filter((group) => group.items.length > 0)
   const { logout } = useLogout()
-  const navRef = useRef<HTMLElement>(null)
 
   const isNavItemActive = (path: string) => {
     if (path === '/admin') return location.pathname === '/admin'
     return location.pathname === path || location.pathname.startsWith(`${path}/`)
   }
 
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    const saved = readPreference(STORAGE_KEY_ADMIN_COLLAPSED)
-    if (saved !== null) return saved === 'true'
-    return persistentAdminIsCollapsed
+  const {
+    navRef,
+    isCollapsed,
+    isMobileOpen,
+    setIsMobileOpen,
+    expandedGroupIds,
+    toggleGroup,
+    restoreScroll,
+    handleNavScroll,
+  } = useSidebarState({
+    collapsedStorageKey: STORAGE_KEY_ADMIN_COLLAPSED,
+    expandedGroupsStorageKey: STORAGE_KEY_ADMIN_EXPANDED,
+    scrollStorageKey: STORAGE_KEY_ADMIN_SCROLL,
+    defaultExpandedGroupIds: ALL_ADMIN_GROUP_IDS,
   })
-
-  const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>(() => {
-    try {
-      const saved = readPreference(STORAGE_KEY_ADMIN_EXPANDED)
-      if (saved !== null) {
-        const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed)) return parsed
-      }
-    } catch { return ALL_ADMIN_GROUP_IDS }
-    return ALL_ADMIN_GROUP_IDS
-  })
-
-  const [expandedPath, setExpandedPath] = useState<string | null>(null)
-  if (expandedPath !== location.pathname) {
-    setExpandedPath(location.pathname)
-    const currentGroup = visibleGroups.find((g) =>
-      g.items.some((item) => isNavItemActive(item.path)),
-    )
-    if (currentGroup) {
-      setExpandedGroupIds((prev) => {
-        if (prev.includes(currentGroup.id)) return prev
-        return [...prev, currentGroup.id]
-      })
-    }
-  }
-
-  useEffect(() => {
-    savePreference(STORAGE_KEY_ADMIN_EXPANDED, JSON.stringify(expandedGroupIds))
-  }, [expandedGroupIds])
-
-  // Khôi phục vị trí scroll
-  useLayoutEffect(() => {
-    if (navRef.current) {
-      const savedScroll = readPreference(STORAGE_KEY_ADMIN_SCROLL)
-      if (savedScroll) navRef.current.scrollTop = Number(savedScroll) || 0
-    }
-  }, [location.pathname])
-
-  useEffect(() => {
-    const handleToggle = () => {
-      setIsCollapsed(prev => !prev)
-    }
-    window.addEventListener('toggle-sidebar', handleToggle)
-    return () => window.removeEventListener('toggle-sidebar', handleToggle)
-  }, [])
 
   useEffect(() => {
     persistentAdminIsCollapsed = isCollapsed
-    savePreference(STORAGE_KEY_ADMIN_COLLAPSED, String(isCollapsed))
   }, [isCollapsed])
 
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroupIds(prev => prev.includes(groupId) ? prev.filter(id => id !== groupId) : [...prev, groupId])
-  }
+  useEffect(() => {
+    const currentGroup = visibleGroups.find((g) =>
+      g.items.some((item) => isNavItemActive(item.path)),
+    )
+    if (currentGroup && !expandedGroupIds.includes(currentGroup.id)) {
+      toggleGroup(currentGroup.id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
 
-  const handleNavScroll = (e: React.UIEvent<HTMLElement>) => {
-    savePreference(STORAGE_KEY_ADMIN_SCROLL, String(e.currentTarget.scrollTop))
-  }
+  useLayoutEffect(() => {
+    restoreScroll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
 
   const systemSettings = useSystemSettingsStore((state) => state.settings)
   const [failedLogo, setFailedLogo] = useState<string | null>(null)
+  const compact = isCollapsed && !isMobileOpen
 
   return (
-    <aside
-      style={{ backgroundColor: 'rgb(30, 41, 59)' }}
-      className={`${
-        isCollapsed ? 'w-16' : 'w-[256px]'
-      } shrink-0 border-r border-slate-700/60 flex flex-col font-sans transition-[width] duration-200 ease-in-out overflow-hidden select-none z-10 text-slate-300`}
-    >
+    <>
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setIsMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        style={{ backgroundColor: 'rgb(30, 41, 59)' }}
+        className={`${
+          isMobileOpen
+            ? 'fixed inset-y-0 left-0 z-50 flex w-[256px] shadow-2xl'
+            : 'hidden lg:flex'
+        } ${
+          compact ? 'lg:w-16' : 'lg:w-[256px]'
+        } z-30 shrink-0 border-r border-slate-700/60 flex-col font-sans transition-[width] duration-200 ease-in-out overflow-hidden select-none text-slate-300`}
+      >
       {/* Logo Header */}
       <div className={`h-16 flex items-center border-b border-slate-700/60 shrink-0 overflow-hidden whitespace-nowrap ${
-        isCollapsed ? 'justify-center px-0' : 'px-4'
+        compact ? 'justify-center px-0' : 'px-4'
       }`}>
-        <div className={`flex items-center shrink-0 min-w-0 ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
+        <div className={`flex items-center shrink-0 min-w-0 ${compact ? 'justify-center w-full' : 'gap-3'}`}>
           {systemSettings.logoUrl && failedLogo !== systemSettings.logoUrl && !failedLogoUrls.has(systemSettings.logoUrl) ? (
             <img
               src={systemSettings.logoUrl}
@@ -227,14 +201,14 @@ export default function AdminSidebar() {
                 failedLogoUrls.add(systemSettings.logoUrl)
                 setFailedLogo(systemSettings.logoUrl)
               }}
-              className={`${isCollapsed ? 'w-10 h-10' : 'w-11 h-11'} object-contain shrink-0 mx-auto`}
+              className={`${compact ? 'w-10 h-10' : 'w-11 h-11'} object-contain shrink-0 mx-auto`}
             />
           ) : (
-            <div className={`${isCollapsed ? 'w-10 h-10 text-lg' : 'w-11 h-11 text-xl'} rounded-xl bg-[#10b981] text-white font-bold flex items-center justify-center shadow-md shadow-[#10b981]/30 shrink-0 mx-auto`}>
+            <div className={`${compact ? 'w-10 h-10 text-lg' : 'w-11 h-11 text-xl'} rounded-xl bg-[#10b981] text-white font-bold flex items-center justify-center shadow-md shadow-[#10b981]/30 shrink-0 mx-auto`}>
               {systemSettings.shortName?.[0] || 'S'}
             </div>
           )}
-          {!isCollapsed && (
+          {!compact && (
             <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap min-w-0">
               <span className="text-xl font-bold text-white tracking-tight truncate max-w-[110px]" title={systemSettings.organizationName}>
                 {systemSettings.shortName || 'SOES'}
@@ -258,7 +232,7 @@ export default function AdminSidebar() {
 
           return (
             <div key={group.id} className="space-y-1">
-              {!isCollapsed ? (
+              {!compact ? (
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
@@ -276,7 +250,7 @@ export default function AdminSidebar() {
                 groupIdx > 0 && <div className="border-t border-slate-700/60 my-2" />
               )}
 
-              {(!isCollapsed ? isGroupExpanded : true) && (
+              {(!compact ? isGroupExpanded : true) && (
                 <div className="space-y-0.5">
                   {group.items.map((subItem) => {
                     const isActive = isNavItemActive(subItem.path)
@@ -286,9 +260,9 @@ export default function AdminSidebar() {
                         type="button"
                         key={subItem.path}
                         onClick={() => navigate(subItem.path)}
-                        title={isCollapsed ? subItem.label : undefined}
+                        title={compact ? subItem.label : undefined}
                         className={`w-full flex items-center justify-between ${
-                          isCollapsed ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
+                          compact ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
                         } text-sm font-medium rounded-xl transition-all overflow-hidden whitespace-nowrap cursor-pointer ${
                           isActive
                             ? 'bg-[#10b981] text-white shadow-xs'
@@ -299,10 +273,10 @@ export default function AdminSidebar() {
                           <span className="shrink-0 flex items-center justify-center w-5 h-5">
                             {subItem.icon}
                           </span>
-                          {!isCollapsed && <span className="truncate">{subItem.label}</span>}
+                          {!compact && <span className="truncate">{subItem.label}</span>}
                         </div>
 
-                        {!isCollapsed && subItem.badgeCount !== undefined && (
+                        {!compact && subItem.badgeCount !== undefined && (
                           <span
                             className={`px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 ${
                               isActive
@@ -327,14 +301,14 @@ export default function AdminSidebar() {
       <div className="p-3 border-t border-slate-700/60 shrink-0">
         <div
           className={`flex items-center ${
-            isCollapsed ? 'justify-center p-1' : 'justify-between p-2.5'
+            compact ? 'justify-center p-1' : 'justify-between p-2.5'
           } rounded-xl bg-slate-900/60 hover:bg-slate-900/90 transition-colors`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-[#e11d48] text-white font-bold text-xs flex items-center justify-center shrink-0">
               {user?.fullName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—'}
             </div>
-            {!isCollapsed && (
+            {!compact && (
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-white truncate">
                   {user?.fullName ?? 'Chưa có thông tin'}
@@ -345,7 +319,7 @@ export default function AdminSidebar() {
               </div>
             )}
           </div>
-          {!isCollapsed && (
+          {!compact && (
             <button
               type="button"
               onClick={() => logout()}
@@ -358,5 +332,6 @@ export default function AdminSidebar() {
         </div>
       </div>
     </aside>
+    </>
   )
 }

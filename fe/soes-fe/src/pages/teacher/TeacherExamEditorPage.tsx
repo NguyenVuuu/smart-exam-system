@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import { TeacherTwoColumnLayout, TeacherTwoColumnMain } from './components/TeacherTwoColumnLayout'
 import { ExamSummary } from './components/exam-editor/ExamEditorSteps'
 import { ExamEditorHeader } from './components/exam-editor/ExamEditorHeader'
@@ -44,13 +43,7 @@ export default function TeacherExamEditorPage() {
   }, [navigate, sourceError, sourceId, sourceLoading])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-5">
           <ExamEditorHeader
             onBack={() => navigate('/teacher/exams')}
             onSaveDraft={form.handleSaveDraft}
@@ -121,8 +114,6 @@ export default function TeacherExamEditorPage() {
               onAutoBalancePoints={form.handleAutoBalancePoints}
             />
           </TeacherTwoColumnLayout>
-        </main>
-      </div>
 
       <ExamEditorModals
         isBankPickerOpen={form.isBankPickerOpen}
@@ -144,6 +135,6 @@ export default function TeacherExamEditorPage() {
         examType={form.examType}
         subjects={subjects}
       />
-    </div>
+    </TeacherLayout>
   )
 }

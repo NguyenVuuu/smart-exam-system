@@ -3,11 +3,10 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import AppSelect from '../../components/common/AppSelect'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
 import TeacherPagination from './components/TeacherPagination'
-import TeacherSidebar from './components/TeacherSidebar'
 import TeacherTablePanel from './components/TeacherTablePanel'
-import TeacherTopBar from './components/TeacherTopBar'
 import TeacherCalendarView from './components/invigilation-schedule/TeacherCalendarView'
 import TeacherDayDetailModal from './components/invigilation-schedule/TeacherDayDetailModal'
 import TeacherScheduleStats from './components/invigilation-schedule/TeacherScheduleStats'
@@ -103,11 +102,7 @@ export default function TeacherInvigilationSchedulePage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout>
           <TeacherPageHeader
             title="Lịch coi thi"
             description="Theo dõi lịch coi thi trực quan theo dạng lịch hoặc bảng danh sách tổng hợp."
@@ -262,9 +257,7 @@ export default function TeacherInvigilationSchedulePage() {
             onClose={() => setSelectedDay(null)}
             onOpenProctoring={openProctoring}
           />
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }
 

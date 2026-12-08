@@ -49,9 +49,9 @@ export function ExamDetailHeader({
   const capabilities = getExamCapabilities(exam)
   return (
     <div className="space-y-3">
-      <div className="bg-white border border-gray-100 rounded-2xl p-7 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7 md:flex-row md:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <AppBadge tone="blue" shape="rounded" className="text-xs font-semibold px-2.5 py-1">
               Môn học: {exam.subjectName}
             </AppBadge>

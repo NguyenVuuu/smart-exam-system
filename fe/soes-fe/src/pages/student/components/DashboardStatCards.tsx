@@ -2,10 +2,10 @@ import { BarChart2, BookOpen, CalendarClock, ClipboardList } from 'lucide-react'
 import type { StatCard } from '../types/dashboard.types'
 
 const ICON_MAP = {
-  subject: { icon: <BookOpen size={20} />, bg: 'bg-blue-50', color: 'text-blue-500' },
-  exam: { icon: <ClipboardList size={20} />, bg: 'bg-yellow-50', color: 'text-yellow-500' },
-  gpa: { icon: <BarChart2 size={20} />, bg: 'bg-green-50', color: 'text-green-500' },
-  upcoming: { icon: <CalendarClock size={20} />, bg: 'bg-pink-50', color: 'text-pink-500' },
+  subject: { icon: <BookOpen size={20} />, bg: 'bg-blue-50', color: 'text-blue-600' },
+  exam: { icon: <ClipboardList size={20} />, bg: 'bg-amber-50', color: 'text-amber-600' },
+  gpa: { icon: <BarChart2 size={20} />, bg: 'bg-emerald-50', color: 'text-emerald-600' },
+  upcoming: { icon: <CalendarClock size={20} />, bg: 'bg-rose-50', color: 'text-rose-600' },
 }
 
 interface DashboardStatCardsProps {
@@ -14,22 +14,24 @@ interface DashboardStatCardsProps {
 
 export default function DashboardStatCards({ cards }: DashboardStatCardsProps) {
   return (
-    <div className="grid grid-cols-4 gap-4 mb-6">
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => {
         const { icon, bg, color } = ICON_MAP[card.icon]
         return (
           <div
             key={card.label}
-            className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4"
+            className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-xs transition-all hover:border-blue-200/80 hover:shadow-sm"
           >
-            <div className={`${bg} ${color} p-2.5 rounded-lg`}>{icon}</div>
-            <div>
-              <p className="text-xs text-gray-400">{card.label}</p>
-              <p className="text-2xl font-bold text-gray-900 leading-tight">{card.value}</p>
+            <div className={`${bg} ${color} flex h-11 w-11 shrink-0 items-center justify-center rounded-xl`}>
+              {icon}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-slate-500">{card.label}</p>
+              <p className="mt-0.5 text-2xl font-bold leading-tight text-slate-900">{card.value}</p>
             </div>
           </div>
         )
       })}
-    </div>
+    </section>
   )
 }

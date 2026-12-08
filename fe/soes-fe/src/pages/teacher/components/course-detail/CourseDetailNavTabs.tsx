@@ -1,4 +1,4 @@
-﻿import { BookOpen, FileCheck, FileSpreadsheet, FileText, Users } from 'lucide-react'
+import { BookOpen, FileCheck, FileSpreadsheet, FileText, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 export type CourseTab = 'materials' | 'students' | 'timeline' | 'exams' | 'scores'
@@ -19,12 +19,13 @@ export default function CourseDetailNavTabs({
   onChange: (tab: CourseTab) => void
 }) {
   return (
-    <div className="flex items-center gap-2 border-b border-gray-200/80">
+    <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200/80 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {TABS.map((tab) => (
         <button
+          type="button"
           key={tab.id}
           onClick={() => onChange(tab.id)}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all ${
+          className={`flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-all sm:px-5 sm:py-3 sm:text-sm ${
             activeTab === tab.id
               ? 'border-blue-600 text-blue-600 font-bold'
               : 'border-transparent text-gray-500 hover:text-gray-900'

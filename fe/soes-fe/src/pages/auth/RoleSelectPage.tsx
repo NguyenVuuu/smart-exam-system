@@ -111,8 +111,8 @@ export default function RoleSelectPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-slate-100 to-indigo-50/40 px-4 py-12 font-sans select-none">
-      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200/80 p-8 sm:p-12 space-y-8">
+    <div className="min-h-dvh flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-slate-100 to-indigo-50/40 px-4 py-8 sm:py-12 font-sans select-none">
+      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200/80 p-5 sm:p-8 lg:p-12 space-y-7 sm:space-y-8">
         
         {/* Header Branding & Welcome */}
         <div className="text-center space-y-3">

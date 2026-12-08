@@ -15,8 +15,7 @@ import { ExamDetailState } from "./components/exam-detail/ExamDetailState";
 import { ExamRevisionNotice } from "./components/exam-detail/ExamRevisionNotice";
 import ExamDetailTabContent from "./components/exam-detail/ExamDetailTabContent";
 import ExamDetailDialogs from "./components/exam-detail/ExamDetailDialogs";
-import TeacherSidebar from "./components/TeacherSidebar";
-import TeacherTopBar from "./components/TeacherTopBar";
+import TeacherLayout from "./components/TeacherLayout";
 import type {
   Exam,
   ExamSchedule,
@@ -279,12 +278,8 @@ function TeacherExamDetailContent({
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="mx-auto max-w-7xl space-y-6">
+    <TeacherLayout mainClassName="space-y-6">
+          <div className="w-full space-y-6">
             <ExamDetailBackButton
               onBack={() =>
                 navigate(
@@ -387,8 +382,6 @@ function TeacherExamDetailContent({
               isVerifyRequired={requiresVerify && !hasVerified}
             />
           </div>
-        </main>
-      </div>
 
       <ExamDetailDialogs
         exam={exam}
@@ -429,6 +422,6 @@ function TeacherExamDetailContent({
         cancelSchedule={cancelSchedule}
         distributionLock={distributionLock}
       />
-    </div>
+    </TeacherLayout>
   );
 }

@@ -60,9 +60,16 @@ function mapToUiTypes(data: DashboardApiResponse): Omit<DashboardState, 'isLoadi
     status: isWithinDays(exam.startTime, 3) ? 'soon' : 'normal',
   }))
 
-  const notifications: NotificationItem[] = data.notifications.map((notif) => {
+  const notifications: NotificationItem[] = data.notifications.slice(0, 5).map((notif) => {
     const dot: NotificationDotColor = notif.isRead ? 'yellow' : 'green'
-    return { id: notif.id, message: notif.title, dot }
+    return {
+      id: notif.id,
+      message: notif.title,
+      content: notif.content,
+      createdAt: formatDate(notif.createdAt),
+      isRead: notif.isRead,
+      dot,
+    }
   })
 
   return {

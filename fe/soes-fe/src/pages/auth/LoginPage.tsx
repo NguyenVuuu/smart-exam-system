@@ -27,8 +27,8 @@ export default function LoginPage() {
   })
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4 font-sans select-none">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-100 p-8 space-y-6">
+    <div className="min-h-dvh flex flex-col items-center justify-center bg-gray-50 px-4 py-8 font-sans select-none">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
           {systemSettings.logoUrl ? (

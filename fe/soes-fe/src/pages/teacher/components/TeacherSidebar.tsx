@@ -14,9 +14,10 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react'
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useLogout } from '../../../auth/hooks/useLogout'
+import { useSidebarState } from '../../../hooks/useSidebarState'
 import { useAuthStore } from '../../../store/authStore'
 import { useSystemSettingsStore } from '../../../store/systemSettingsStore'
 import type { UserPermission } from '../../../types/auth.types'
@@ -103,7 +104,26 @@ export default function TeacherSidebar() {
   const { logout } = useLogout()
   const permissions = useAuthStore((state) => state.user?.permissions ?? EMPTY_PERMISSIONS)
   const reviewAccess = useReviewGroupAccess().data
-  const navRef = useRef<HTMLElement>(null)
+
+  const {
+    navRef,
+    isCollapsed,
+    isMobileOpen,
+    setIsMobileOpen,
+    expandedGroupIds,
+    toggleGroup,
+    restoreScroll,
+    handleNavScroll,
+  } = useSidebarState({
+    collapsedStorageKey: STORAGE_KEY_TEACHER_COLLAPSED,
+    expandedGroupsStorageKey: STORAGE_KEY_TEACHER_EXPANDED,
+    scrollStorageKey: STORAGE_KEY_TEACHER_SCROLL,
+    defaultExpandedGroupIds: ALL_TEACHER_GROUP_IDS,
+  })
+
+  useEffect(() => {
+    persistentTeacherIsCollapsed = isCollapsed
+  }, [isCollapsed])
 
   const navGroups = useMemo(
     () =>
@@ -132,100 +152,49 @@ export default function TeacherSidebar() {
   }
   const activeGroupId = navGroups.find((group) => group.items.some((item) => isNavItemActive(item.path)))?.id
 
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY_TEACHER_COLLAPSED)
-      if (saved !== null) return saved === 'true'
-    } catch { /* Session storage may be unavailable. */ }
-    return persistentTeacherIsCollapsed
-  })
-
-  const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY_TEACHER_EXPANDED)
-      if (saved !== null) {
-        const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed)) return parsed
-      }
-    } catch { /* Session storage may be unavailable. */ }
-    return ALL_TEACHER_GROUP_IDS
-  })
-
-  // Khôi phục vị trí scroll ngay khi render
   useLayoutEffect(() => {
-    if (navRef.current) {
-      try {
-        const savedScroll = sessionStorage.getItem(STORAGE_KEY_TEACHER_SCROLL)
-        if (savedScroll) {
-          navRef.current.scrollTop = Number(savedScroll) || 0
-        }
-      } catch { /* Session storage may be unavailable. */ }
-    }
+    restoreScroll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname])
 
-  useEffect(() => {
-    const handleToggle = () => {
-      setIsCollapsed((prev) => {
-        const next = !prev
-        persistentTeacherIsCollapsed = next
-        try {
-          sessionStorage.setItem(STORAGE_KEY_TEACHER_COLLAPSED, String(next))
-        } catch { /* Session storage may be unavailable. */ }
-        return next
-      })
-    }
-    window.addEventListener('toggle-sidebar', handleToggle)
-    return () => window.removeEventListener('toggle-sidebar', handleToggle)
-  }, [])
-
-  useEffect(() => {
-    persistentTeacherIsCollapsed = isCollapsed
-    try {
-      sessionStorage.setItem(STORAGE_KEY_TEACHER_COLLAPSED, String(isCollapsed))
-    } catch { /* Session storage may be unavailable. */ }
-  }, [isCollapsed])
-
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroupIds((prev) => {
-      const next = prev.includes(groupId) ? prev.filter((id) => id !== groupId) : [...prev, groupId]
-      try {
-        sessionStorage.setItem(STORAGE_KEY_TEACHER_EXPANDED, JSON.stringify(next))
-      } catch { /* Session storage may be unavailable. */ }
-      return next
-    })
-  }
-
-  const handleNavScroll = (e: React.UIEvent<HTMLElement>) => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY_TEACHER_SCROLL, String(e.currentTarget.scrollTop))
-    } catch { /* Session storage may be unavailable. */ }
-  }
-
   const systemSettings = useSystemSettingsStore((state) => state.settings)
+  const compact = isCollapsed && !isMobileOpen
 
   return (
-    <aside
-      className={`${
-        isCollapsed ? 'w-16' : 'w-[256px]'
-      } z-10 flex shrink-0 select-none flex-col overflow-hidden border-r border-gray-100 bg-white font-sans text-slate-600 transition-[width] duration-200 ease-in-out`}
-    >
+    <>
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setIsMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`${
+          isMobileOpen
+            ? 'fixed inset-y-0 left-0 z-50 flex w-[256px] shadow-2xl'
+            : 'hidden lg:flex'
+        } ${
+          compact ? 'lg:w-16' : 'lg:w-[256px]'
+        } z-30 shrink-0 select-none flex-col overflow-hidden border-r border-gray-100 bg-white font-sans text-slate-600 transition-[width] duration-200 ease-in-out`}
+      >
       {/* Restored Original Logo Header */}
       <div className={`h-16 flex items-center border-b border-gray-100 shrink-0 overflow-hidden whitespace-nowrap ${
-        isCollapsed ? 'justify-center px-0' : 'px-4'
+        compact ? 'justify-center px-0' : 'px-4'
       }`}>
-        <div className={`flex items-center shrink-0 min-w-0 ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
+        <div className={`flex items-center shrink-0 min-w-0 ${compact ? 'justify-center w-full' : 'gap-3'}`}>
           {systemSettings.logoUrl ? (
             <img
               src={systemSettings.logoUrl}
               alt="Logo"
-              className={`${isCollapsed ? 'w-10 h-10' : 'w-11 h-11'} object-contain shrink-0 mx-auto`}
+              className={`${compact ? 'w-10 h-10' : 'w-11 h-11'} object-contain shrink-0 mx-auto`}
             />
           ) : (
-            <div className={`${isCollapsed ? 'w-10 h-10 text-lg' : 'w-11 h-11 text-xl'} rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-200/50 shrink-0 mx-auto`}>
+            <div className={`${compact ? 'w-10 h-10 text-lg' : 'w-11 h-11 text-xl'} rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-200/50 shrink-0 mx-auto`}>
               {systemSettings.shortName?.[0] || 'S'}
             </div>
           )}
-          {!isCollapsed && (
+          {!compact && (
             <div className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
               <span className="text-xl font-bold text-gray-900 tracking-tight truncate max-w-[110px]" title={systemSettings.organizationName}>
                 {systemSettings.shortName || 'SOES'}
@@ -249,7 +218,7 @@ export default function TeacherSidebar() {
 
           return (
             <div key={group.id} className="space-y-1">
-              {!isCollapsed ? (
+              {!compact ? (
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
@@ -267,7 +236,7 @@ export default function TeacherSidebar() {
                 groupIdx > 0 && <div className="border-t border-gray-100 my-2" />
               )}
 
-              {(!isCollapsed ? isGroupExpanded : true) && (
+              {(!compact ? isGroupExpanded : true) && (
                 <div className="space-y-0.5">
                   {group.items.map((subItem) => {
                     const isActive = isNavItemActive(subItem.path)
@@ -277,9 +246,9 @@ export default function TeacherSidebar() {
                         type="button"
                         key={subItem.path}
                         onClick={() => navigate(subItem.path)}
-                        title={isCollapsed ? subItem.label : undefined}
+                        title={compact ? subItem.label : undefined}
                         className={`flex w-full items-center overflow-hidden whitespace-nowrap rounded-xl text-sm font-medium transition-all cursor-pointer ${
-                          isCollapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
+                          compact ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
                         } ${
                           isActive
                             ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
@@ -289,7 +258,7 @@ export default function TeacherSidebar() {
                         <span className="shrink-0 flex items-center justify-center w-5 h-5">
                           {subItem.icon}
                         </span>
-                        {!isCollapsed && <span className="truncate">{subItem.label}</span>}
+                        {!compact && <span className="truncate">{subItem.label}</span>}
                       </button>
                     )
                   })}
@@ -301,7 +270,7 @@ export default function TeacherSidebar() {
       </nav>
 
       {/* Bottom Profile Section */}
-      {!isCollapsed && (
+      {!compact && (
         <div className="p-3 border-t border-gray-100 shrink-0">
           <div className="flex items-center justify-between p-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -327,5 +296,6 @@ export default function TeacherSidebar() {
         </div>
       )}
     </aside>
+    </>
   )
 }

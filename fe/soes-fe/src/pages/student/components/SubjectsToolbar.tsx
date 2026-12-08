@@ -24,50 +24,55 @@ export default function SubjectsToolbar({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-3 mb-6">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
       {/* Search */}
-      <div className="relative flex-1 w-full">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+      <div className="relative w-full flex-1">
+        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
           value={keyword}
           onChange={(e) => onKeywordChange(e.target.value)}
           placeholder="Tìm kiếm môn học..."
-          className="w-full pl-9 pr-8 py-2.5 text-xs border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400 font-medium"
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-8 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
         />
         {keyword && (
           <button
+            type="button"
             onClick={() => onKeywordChange('')}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            aria-label="Xóa từ khóa"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600"
           >
             <X size={14} />
           </button>
         )}
       </div>
 
-      {/* Semester filter */}
-      {semesterOptions.length > 0 && (
-        <select
-          value={selectedSemesterId ?? ''}
-          onChange={(e) => onSemesterChange(e.target.value)}
-          className="text-xs border border-gray-200 rounded-xl px-3 py-2.5 bg-white text-gray-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400 shrink-0"
-        >
-          {semesterOptions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}{s.isCurrent ? ' (Hiện tại)' : ''}
-            </option>
-          ))}
-        </select>
-      )}
+      <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+        {/* Semester filter */}
+        {semesterOptions.length > 0 && (
+          <select
+            value={selectedSemesterId ?? ''}
+            onChange={(e) => onSemesterChange(e.target.value)}
+            className="h-10 w-full shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15 sm:w-auto"
+          >
+            {semesterOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}{s.isCurrent ? ' (Hiện tại)' : ''}
+              </option>
+            ))}
+          </select>
+        )}
 
-      {/* Reset Button */}
-      <button
-        onClick={handleReset}
-        className="px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-xl transition-colors flex items-center gap-1.5 shrink-0"
-        title="Làm mới tìm kiếm và lọc"
-      >
-        <RotateCcw size={13} /> Làm mới
-      </button>
+        {/* Reset Button */}
+        <button
+          type="button"
+          onClick={handleReset}
+          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 sm:w-auto"
+          title="Làm mới tìm kiếm và lọc"
+        >
+          <RotateCcw size={13} /> Làm mới
+        </button>
+      </div>
     </div>
   )
 }

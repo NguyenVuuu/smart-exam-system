@@ -5,11 +5,10 @@ import { toast } from 'sonner'
 import { useDebounce } from 'use-debounce'
 import AppSelect from '../../components/common/AppSelect'
 import { formatDateTime } from '../../utils/date.utils'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
 import TeacherTablePanel from './components/TeacherTablePanel'
 import TeacherToolbar from './components/TeacherToolbar'
-import TeacherTopBar from './components/TeacherTopBar'
 import { ExamDetailBackButton } from './components/exam-detail/ExamDetailBackButton'
 import EvidenceImageModal from './components/proctoring/EvidenceImageModal'
 import ExtendTimeModal from './components/proctoring/ExtendTimeModal'
@@ -282,11 +281,7 @@ export default function TeacherLiveProctorPage() {
   const totalViolationCount = sessions.reduce((total, session) => total + session.violationCount, 0)
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-5">
           {scheduleId && (
             <ExamDetailBackButton
               onBack={() => navigate(params.get('from') === 'invigilation' ? '/teacher/invigilation-schedule' : '/teacher/proctoring')}
@@ -449,8 +444,6 @@ export default function TeacherLiveProctorPage() {
               )}
             </>
           )}
-        </main>
-      </div>
 
       {extensionTarget && (
         <ExtendTimeModal
@@ -473,6 +466,6 @@ export default function TeacherLiveProctorPage() {
           ? 'Ảnh cũ có thể là khung hình cuối trước khi camera ngừng gửi hình; ảnh không chứng minh camera hoạt động tại thời điểm báo lỗi.'
           : undefined}
       />
-    </div>
+    </TeacherLayout>
   )
 }

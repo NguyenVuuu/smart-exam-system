@@ -25,6 +25,9 @@ export type NotificationDotColor = 'green' | 'yellow' | 'red'
 export interface NotificationItem {
   id: string
   message: string
+  content?: string
+  createdAt?: string
+  isRead?: boolean
   dot: NotificationDotColor
 }
 
