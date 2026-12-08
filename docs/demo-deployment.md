@@ -143,3 +143,9 @@ Never run `docker compose down -v`, volume prune or system prune --volumes on th
 - Existing Judge0 image: https://hub.docker.com/r/mrkushalsm/judge0
 
 Preparation is separate from public rollout. Record image builds, real Judge0 smoke execution, database restore/migrations, HTTPS, AWS IAM, Vercel cookies and TURN/network results here as each is actually verified. Do not mark them successful based only on configuration validation.
+
+### Live checks — 2026-12-08
+
+- API and AI images built on EC2. Corrected Judge host cgroup namespace and verified real C/C++/Java compilation and execution, plus rejection of unauthenticated submissions. Startup environment dumps are suppressed; Judge-only credentials were replaced while preserving its data volumes.
+- The API container successfully retrieved `soes-demo-ec2-role` through IMDSv2, queried location/version listing for both configured S3 buckets and described the configured Rekognition collection. `deploy/smoke-aws.mjs` performs these read-only checks without printing credentials, object names or biometric data. Workstation AWS credential/profile assignments were removed only from EC2 deploy/backend.env; local env and application encryption keys were retained.
+- These checks do not yet prove S3 write/delete, face liveness or Gemini generation. Database transfer/restore/migrations, public API/HTTPS, Vercel login/refresh and TURN monitoring remain pending.
