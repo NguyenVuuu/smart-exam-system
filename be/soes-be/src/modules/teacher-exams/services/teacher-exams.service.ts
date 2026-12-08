@@ -12,6 +12,7 @@ import { anchorPublishedExam } from "./exam-blockchain.service";
 import { openReviewSnapshot } from "../repositories/exam-review-snapshot.repository";
 import { toPagination } from "../../../utils/pagination";
 import { notifyExamSchedulers, notifyUsers } from "../../notifications/notifications.service";
+import { emitAttemptEvent } from '../../proctoring/proctoring-realtime.events';
 import {
   toTeacherExamDetailDto,
   toTeacherExamDto,
@@ -638,6 +639,13 @@ export async function extendAttemptTime(
   );
   if (!updated)
     throw new ConflictError("Exam attempt changed; reload and try again");
+
+  emitAttemptEvent(updated.id, 'proctoring:time-extended', {
+    attemptId: updated.id,
+    scheduleId: attempt.examScheduleId,
+    extraMinutes: input.extraMinutes,
+    newDeadline: updated.deadlineAt.toISOString(),
+  });
 
   return {
     attemptId: updated.id,
