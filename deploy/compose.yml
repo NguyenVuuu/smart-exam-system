@@ -14,12 +14,12 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: soes
-      POSTGRES_DB: soes_db
+      POSTGRES_DB: ${POSTGRES_DB:-soes_db}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run configure.py first}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U soes -d soes_db"]
+      test: [CMD-SHELL, "pg_isready -U soes -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -141,7 +141,7 @@ services:
       NODE_ENV: production
       NODE_OPTIONS: --max-old-space-size=1024
       PORT: "3000"
-      DATABASE_URL: postgresql://soes:${POSTGRES_PASSWORD}@postgres:5432/soes_db
+      DATABASE_URL: postgresql://soes:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soes_db}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       PUBLIC_API_URL: https://${API_DOMAIN:?Set API_DOMAIN}
       ALLOWED_ORIGINS: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN},https://${API_DOMAIN}

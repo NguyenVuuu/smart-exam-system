@@ -64,7 +64,7 @@ Expected: PASS for C, C++ and Java, with an initial check that unauthenticated s
 Ensure the local PostgreSQL container is running and source data is the intended database. This reads the database and writes a separate backup; it does not delete local data. Capture a consistent dump while avoiding concurrent schema changes. Do NOT pipe a binary pg_dump through Windows PowerShell redirection.
 
 ```powershell
-docker exec soes-postgres pg_dump -U postgres -d soes_db -Fc -f /tmp/soes-demo.dump
+docker exec soes-postgres pg_dump -U postgres -d soes_db_refactor -Fc -f /tmp/soes-demo.dump
 if ($LASTEXITCODE -ne 0) { throw 'Database backup failed' }
 docker cp soes-postgres:/tmp/soes-demo.dump D:\KLTN\soes-demo.dump
 if ($LASTEXITCODE -ne 0) { throw 'Copying database backup failed' }
@@ -72,7 +72,7 @@ Get-FileHash D:\KLTN\soes-demo.dump -Algorithm SHA256
 scp -i "D:\KLTN\soes-demo-key.pem" "D:\KLTN\soes-demo.dump" ubuntu@52.197.134.143:/home/ubuntu/soes-demo.dump
 ```
 
-Use the actual user/database from the local configuration if they differ. Treat backups as private data; do not place them in the Git checkout or share them in chat.
+Verified source for this project is localhost:5433/soes_db_refactor from the local backend DATABASE_URL. Do not assume the older soes_db contains current application data. Use the actual user/database from the local configuration if they differ. Set POSTGRES_DB in deploy/.env to the intended EC2 database name before its first initialization; Compose uses that same name for API, migrations and health checks. Treat backups as private data; do not place them in the Git checkout or share them in chat.
 
 ## 5. Restore into a fresh EC2 database, then migrate (Ubuntu)
 
@@ -82,14 +82,14 @@ Only for the first deployment into an **empty** database. If EC2 already has app
 chmod 600 ~/soes-demo.dump
 sha256sum ~/soes-demo.dump
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml up -d postgres redis
-sudo docker compose --env-file deploy/.env -f deploy/compose.yml exec -T postgres pg_isready -U soes -d soes_db
-sudo docker compose --env-file deploy/.env -f deploy/compose.yml exec -T postgres psql -U soes -d soes_db -Atc "SELECT count(*) FROM pg_tables WHERE schemaname='public';"
+sudo docker compose --env-file deploy/.env -f deploy/compose.yml exec -T postgres pg_isready -U soes -d soes_db_refactor
+sudo docker compose --env-file deploy/.env -f deploy/compose.yml exec -T postgres psql -U soes -d soes_db_refactor -Atc "SELECT count(*) FROM pg_tables WHERE schemaname='public';"
 ```
 
 Compare SHA256 with Windows; table count must be **0**. If not zero, do not restore over it. Once confirmed empty:
 
 ```bash
-sudo docker compose --env-file deploy/.env -f deploy/compose.yml exec -T postgres pg_restore --exit-on-error --no-owner --no-acl -U soes -d soes_db < ~/soes-demo.dump
+sudo docker compose --env-file deploy/.env -f deploy/compose.yml exec -T postgres pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U soes -d soes_db_refactor < ~/soes-demo.dump
 sudo docker compose --env-file deploy/.env -f deploy/compose.yml --profile tools run --rm migrate
 ```
 
@@ -148,4 +148,6 @@ Preparation is separate from public rollout. Record image builds, real Judge0 sm
 
 - API and AI images built on EC2. Corrected Judge host cgroup namespace and verified real C/C++/Java compilation and execution, plus rejection of unauthenticated submissions. Startup environment dumps are suppressed; Judge-only credentials were replaced while preserving its data volumes.
 - The API container successfully retrieved `soes-demo-ec2-role` through IMDSv2, queried location/version listing for both configured S3 buckets and described the configured Rekognition collection. `deploy/smoke-aws.mjs` performs these read-only checks without printing credentials, object names or biometric data. Workstation AWS credential/profile assignments were removed only from EC2 deploy/backend.env; local env and application encryption keys were retained.
-- These checks do not yet prove S3 write/delete, face liveness or Gemini generation. Database transfer/restore/migrations, public API/HTTPS, Vercel login/refresh and TURN monitoring remain pending.
+- Database transfer: the initial instructions named the older local soes_db. Before API startup, the actual backend DATABASE_URL was checked and identified localhost:5433/soes_db_refactor. A new verified dump of that database was restored atomically into a separate EC2 soes_db_refactor, leaving the first legacy copy unused and untouched. Source and destination matched: 47 users, 40 students, 92 questions, 111 exams and 67 applied migrations. No migrations remained for the correct source. Local data was not changed. POSTGRES_DB in EC2 deploy/.env selects the correct target consistently.
+- API and AI started; public HTTPS /ready returned ready with database and Redis true. The production Vercel /api/auth/refresh-token returned 404 at this check, so the frontend still needs the new auth rewrite and matching build environment deployed.
+- These checks do not yet prove S3 write/delete, face liveness or Gemini generation. Actual Vercel login/refresh, browser workflow validation and TURN monitoring remain pending.
