@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EvidenceThumbnail from '../proctoring/EvidenceThumbnail'
 import { ADJUSTMENT_TYPE_OPTIONS, type ChangedItem } from './score-adjustment-options'
 import { MessageSquare, CheckCircle2, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react'
 import { ProgrammingEvidencePicker } from './ProgrammingEvidencePicker'
@@ -150,7 +151,7 @@ export function BulkReasonsModal({
                   className={`relative overflow-hidden rounded-lg border-2 transition-all ${
                     current.violationIds.includes(v.id) ? 'border-amber-400' : 'border-gray-200'
                   }`} style={{ width: 64, height: 64 }}>
-                  <img src={v.evidenceImageUrl} alt="Vi phạm" className="h-full w-full object-cover" />
+                  <EvidenceThumbnail imageUrl={v.evidenceImageUrl} />
                   {current.violationIds.includes(v.id) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-amber-400/30">
                       <CheckCircle2 size={16} className="text-amber-600" />

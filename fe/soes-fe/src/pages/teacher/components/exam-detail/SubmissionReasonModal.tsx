@@ -5,6 +5,7 @@ import type { ExamSubmission } from '../../types/teacher-exam.types'
 import type { ProgrammingEvidenceSelection } from '../../types/programming-evidence.types'
 import { ProgrammingEvidencePicker } from './ProgrammingEvidencePicker'
 import { useProgrammingEvidence, evidenceReady } from './programming-evidence'
+import EvidenceThumbnail from '../proctoring/EvidenceThumbnail'
 
 export function ReasonModal({
   submission,
@@ -99,7 +100,7 @@ export function ReasonModal({
                   className={`relative overflow-hidden rounded-lg border-2 transition-all ${
                     selectedViolationIds.includes(v.id) ? 'border-amber-400' : 'border-gray-200'
                   }`} style={{ width: 72, height: 72 }}>
-                  <img src={v.evidenceImageUrl} alt="Vi phạm" className="h-full w-full object-cover" />
+                  <EvidenceThumbnail imageUrl={v.evidenceImageUrl} />
                   {selectedViolationIds.includes(v.id) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-amber-400/30">
                       <CheckCircle2 size={20} className="text-amber-600" />
