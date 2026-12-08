@@ -1,0 +1,7 @@
+.env
+backend.env
+ai-agent.env
+judge0.conf
+backups/
+*.dump
+*.pem

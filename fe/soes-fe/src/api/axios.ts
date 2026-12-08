@@ -14,6 +14,9 @@ export const apiClient = axios.create({
 
 // Attach access token from memory to every request, except auth endpoints
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (config.url?.startsWith('/auth/') && import.meta.env.VITE_AUTH_API_URL) {
+    config.baseURL = import.meta.env.VITE_AUTH_API_URL
+  }
   const token = tokenStorage.getAccessToken()
   const isAuthEndpoint = config.url?.includes('/auth/login') || config.url?.includes('/auth/refresh-token')
 

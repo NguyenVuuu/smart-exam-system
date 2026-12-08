@@ -52,6 +52,12 @@ jobs:
         env:
           VITE_API_URL: http://127.0.0.1:3000/api
 
+      - name: Auth proxy routing regression
+        run: npx playwright test tests/browser/deploy-routing.spec.ts
+        env:
+          VITE_API_URL: http://127.0.0.1:3000/api
+          VITE_AUTH_API_URL: /api
+
   mobile:
     runs-on: ubuntu-latest
     defaults:
