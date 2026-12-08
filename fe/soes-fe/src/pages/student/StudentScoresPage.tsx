@@ -109,45 +109,80 @@ export default function StudentScoresPage() {
               <Message icon={<Trophy size={34} />} text="Chưa có điểm phù hợp để hiển thị." />
             )}
             {!loading && !error && totalItems > 0 && (
-              <div className="overflow-x-auto">
-                <table className="min-w-full border-collapse text-left text-sm">
-                  <thead className="border-b border-gray-100 bg-gray-50 text-[11px] font-semibold uppercase text-slate-500">
-                    <tr>
-                      <th className="whitespace-nowrap px-5 py-3">Bài đánh giá</th>
-                      <th className="whitespace-nowrap px-5 py-3">Học phần</th>
-                      <th className="whitespace-nowrap px-5 py-3">Loại</th>
-                      <th className="whitespace-nowrap px-5 py-3">Công bố</th>
-                      <th className="whitespace-nowrap px-5 py-3 text-right">Điểm</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {visibleScores.map((item) => (
-                      <tr
-                        key={`${item.courseOfferingId}-${item.examId}`}
-                        onClick={() => openScoreDetail(item)}
-                        className="cursor-pointer hover:bg-gray-50/70"
-                      >
-                        <td className="px-5 py-4 font-bold text-slate-900">
-                          {item.title}
-                          {item.endedBy === 'PROCTOR' && (
-                            <span className="mt-1 block w-fit rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Giám thị buộc nộp</span>
-                          )}
-                          {item.forceSubmitReason && <span className="mt-1 block text-xs font-normal text-slate-500">Lý do: {item.forceSubmitReason}</span>}
-                        </td>
-                        <td className="px-5 py-4">
-                          <p className="font-semibold text-slate-800">{item.courseCode}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">{item.subjectName}</p>
-                        </td>
-                        <td className="whitespace-nowrap px-5 py-4 text-slate-600">{EXAM_TYPE_LABELS[item.type] ?? item.type}</td>
-                        <td className="whitespace-nowrap px-5 py-4 text-slate-600">{formatDate(item.publishedAt)}</td>
-                        <td className={`whitespace-nowrap px-5 py-4 text-right text-base font-bold ${scoreTone(item.score)}`}>
+              <>
+                {/* Mobile Card View (< md) */}
+                <div className="divide-y divide-gray-100 md:hidden">
+                  {visibleScores.map((item) => (
+                    <div
+                      key={`${item.courseOfferingId}-${item.examId}`}
+                      onClick={() => openScoreDetail(item)}
+                      className="cursor-pointer space-y-2 p-4 transition-colors hover:bg-gray-50/70"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900">{item.title}</p>
+                          <p className="mt-0.5 text-xs font-medium text-slate-600">
+                            {item.courseCode} • {item.subjectName}
+                          </p>
+                        </div>
+                        <span className={`shrink-0 text-lg font-bold ${scoreTone(item.score)}`}>
                           {formatScore(item.score)}
-                        </td>
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>{EXAM_TYPE_LABELS[item.type] ?? item.type}</span>
+                        <span>Công bố: {formatDate(item.publishedAt)}</span>
+                      </div>
+                      {item.endedBy === 'PROCTOR' && (
+                        <span className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                          Giám thị buộc nộp
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View (>= md) */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="min-w-full border-collapse text-left text-sm">
+                    <thead className="border-b border-gray-100 bg-gray-50 text-[11px] font-semibold uppercase text-slate-500">
+                      <tr>
+                        <th className="whitespace-nowrap px-5 py-3">Bài đánh giá</th>
+                        <th className="whitespace-nowrap px-5 py-3">Học phần</th>
+                        <th className="whitespace-nowrap px-5 py-3">Loại</th>
+                        <th className="whitespace-nowrap px-5 py-3">Công bố</th>
+                        <th className="whitespace-nowrap px-5 py-3 text-right">Điểm</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {visibleScores.map((item) => (
+                        <tr
+                          key={`${item.courseOfferingId}-${item.examId}`}
+                          onClick={() => openScoreDetail(item)}
+                          className="cursor-pointer hover:bg-gray-50/70"
+                        >
+                          <td className="px-5 py-4 font-bold text-slate-900">
+                            {item.title}
+                            {item.endedBy === 'PROCTOR' && (
+                              <span className="mt-1 block w-fit rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Giám thị buộc nộp</span>
+                            )}
+                            {item.forceSubmitReason && <span className="mt-1 block text-xs font-normal text-slate-500">Lý do: {item.forceSubmitReason}</span>}
+                          </td>
+                          <td className="px-5 py-4">
+                            <p className="font-semibold text-slate-800">{item.courseCode}</p>
+                            <p className="mt-0.5 text-xs text-slate-500">{item.subjectName}</p>
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-4 text-slate-600">{EXAM_TYPE_LABELS[item.type] ?? item.type}</td>
+                          <td className="whitespace-nowrap px-5 py-4 text-slate-600">{formatDate(item.publishedAt)}</td>
+                          <td className={`whitespace-nowrap px-5 py-4 text-right text-base font-bold ${scoreTone(item.score)}`}>
+                            {formatScore(item.score)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
             {!loading && !error && totalItems > PAGE_SIZE && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 text-sm text-slate-500">

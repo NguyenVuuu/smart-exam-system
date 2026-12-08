@@ -17,7 +17,48 @@ export default function StudentExamTable({
 }) {
   return (
     <>
-      <div className="overflow-x-auto lg:overflow-x-clip">
+      {/* Mobile Card View (< md) */}
+      <div className="divide-y divide-slate-100 md:hidden">
+        {exams.map((exam) => {
+          const action = getStudentExamAction(exam)
+          const formattedTime = formatExamTime(exam)
+          return (
+            <div key={`${exam.courseOfferingId}-${exam.id}`} className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">{exam.title}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {exam.subjectName} • {exam.courseCode}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-400">GV: {exam.teacherName}</p>
+                </div>
+                <StudentExamStatusBadge status={exam.status} />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span>{formattedTime}</span>
+                <span className="font-medium text-slate-500">{exam.durationMinutes} phút</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenExam(exam)}
+                className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                  action.primary
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                }`}
+              >
+                {action.primary ? <Play size={14} /> : <Eye size={14} />}
+                <span>{action.label}</span>
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden overflow-x-auto md:block lg:overflow-x-clip">
         <table className="w-full min-w-[860px] table-fixed border-collapse text-left text-sm lg:min-w-0">
           <colgroup>
             <col className="w-[24%]" />
@@ -90,7 +131,7 @@ function ExamPagination({ pagination, onPageChange }: { pagination: Pagination; 
   if (pagination.totalPages <= 1) return null
 
   return (
-    <div className="flex min-h-16 items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+    <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:min-h-16 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <p className="text-xs font-medium text-slate-500">
         Trang {pagination.page}/{pagination.totalPages} · {pagination.totalItems} bài thi
       </p>
