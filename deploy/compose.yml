@@ -147,6 +147,8 @@ services:
       ALLOWED_ORIGINS: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN},https://${API_DOMAIN}
       TRUST_PROXY: "1"
       SYSTEM_SETTINGS_FILE: /app/state/system-settings.json
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:-}
+      TURN_URLS: ${TURN_URLS:-}
       JUDGE0_BASE_URL: http://judge0-server:2358
       JUDGE0_API_KEY: ${JUDGE_API_TOKEN:?Run configure.py first}
       JUDGE0_MAX_CONCURRENT: "2"
@@ -185,6 +187,24 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  turn:
+    <<: *common
+    image: coturn/coturn:4.19.2-r0-alpine
+    profiles: [turn]
+    network_mode: host
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [-c, /etc/coturn/turnserver.conf]
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+    tmpfs:
+      - /tmp
+      - /var/lib/coturn
+    mem_limit: 128m
+    cpus: 0.5
 
   caddy:
     <<: *common
