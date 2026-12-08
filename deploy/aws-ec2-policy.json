@@ -1,0 +1,43 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SOESBucketMetadataAndListing",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketVersions"],
+      "Resource": [
+        "arn:aws:s3:::soes-learning-assets",
+        "arn:aws:s3:::soes-proctoring-evidence"
+      ]
+    },
+    {
+      "Sid": "SOESObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"],
+      "Resource": [
+        "arn:aws:s3:::soes-learning-assets/*",
+        "arn:aws:s3:::soes-proctoring-evidence/*"
+      ]
+    },
+    {
+      "Sid": "SOESFaceCollection",
+      "Effect": "Allow",
+      "Action": [
+        "rekognition:IndexFaces", "rekognition:SearchFacesByImage",
+        "rekognition:DeleteFaces", "rekognition:DescribeCollection"
+      ],
+      "Resource": "arn:aws:rekognition:ap-northeast-1:449314788043:collection/soes-student-faces-dev"
+    },
+    {
+      "Sid": "SOESFaceLivenessAndVisibility",
+      "Effect": "Allow",
+      "Action": [
+        "rekognition:CreateFaceLivenessSession",
+        "rekognition:GetFaceLivenessSessionResults",
+        "rekognition:DetectFaces"
+      ],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-northeast-1" } }
+    }
+  ]
+}

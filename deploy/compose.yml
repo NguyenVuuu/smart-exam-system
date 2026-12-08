@@ -1,0 +1,220 @@
+name: soes-demo
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: soes
+      POSTGRES_DB: ${POSTGRES_DB:-soes_db}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run configure.py first}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U soes -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+
+  redis:
+    <<: *common
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Run configure.py first}
+    command: [redis-server, --requirepass, "${REDIS_PASSWORD}", --appendonly, "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 192m
+
+  judge0-db:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: judge0
+      POSTGRES_DB: judge0
+      POSTGRES_PASSWORD: ${JUDGE_POSTGRES_PASSWORD:?Run configure.py first}
+    volumes:
+      - judge_postgres_data:/var/lib/postgresql/data
+    networks: [judge]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U judge0 -d judge0"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+
+  judge0-redis:
+    <<: *common
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${JUDGE_REDIS_PASSWORD:?Run configure.py first}
+    command: [redis-server, --requirepass, "${JUDGE_REDIS_PASSWORD}", --appendonly, "yes"]
+    volumes:
+      - judge_redis_data:/data
+    networks: [judge]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+
+  judge0-server:
+    <<: *common
+    build:
+      context: .
+      dockerfile: judge0.Dockerfile
+    image: soes-judge:${IMAGE_TAG:-demo}
+    privileged: true
+    cgroup: host
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    command: ["./scripts/server"]
+    networks: [judge]
+    depends_on:
+      judge0-db:
+        condition: service_healthy
+      judge0-redis:
+        condition: service_healthy
+    mem_limit: 640m
+
+  judge0-workers:
+    <<: *common
+    build:
+      context: .
+      dockerfile: judge0.Dockerfile
+    image: soes-judge:${IMAGE_TAG:-demo}
+    privileged: true
+    cgroup: host
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    command: ["./scripts/workers"]
+    networks: [judge]
+    depends_on:
+      judge0-server:
+        condition: service_started
+    cpus: 1.0
+    mem_limit: 1536m
+
+  ai-agent:
+    <<: *common
+    build: ../ai-agent
+    image: soes-agent:${IMAGE_TAG:-demo}
+    init: true
+    env_file: ai-agent.env
+    environment:
+      AI_AGENT_SHARED_SECRET: ${AI_AGENT_SHARED_SECRET:?Run configure.py first}
+      AI_AGENT_MAX_CONCURRENT_REQUESTS: "2"
+    volumes:
+      - rag_cache:/app/.cache
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    mem_limit: 1024m
+
+  api:
+    <<: *common
+    build: ../be/soes-be
+    image: soes-api:${IMAGE_TAG:-demo}
+    init: true
+    env_file: backend.env
+    environment: &api-environment
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=1024
+      PORT: "3000"
+      DATABASE_URL: postgresql://soes:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-soes_db}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      PUBLIC_API_URL: https://${API_DOMAIN:?Set API_DOMAIN}
+      ALLOWED_ORIGINS: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN},https://${API_DOMAIN}
+      TRUST_PROXY: "1"
+      SYSTEM_SETTINGS_FILE: /app/state/system-settings.json
+      JUDGE0_BASE_URL: http://judge0-server:2358
+      JUDGE0_API_KEY: ${JUDGE_API_TOKEN:?Run configure.py first}
+      JUDGE0_MAX_CONCURRENT: "2"
+      AI_AGENT_ENABLED: "true"
+      AI_AGENT_URL: http://ai-agent:8001
+      AI_AGENT_SHARED_SECRET: ${AI_AGENT_SHARED_SECRET:?Run configure.py first}
+    volumes:
+      - settings:/app/state
+      - uploads:/app/uploads
+      - private_storage:/app/storage
+    networks: [default, judge]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-agent:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    stop_grace_period: 40s
+    mem_limit: 1536m
+
+  migrate:
+    build: ../be/soes-be
+    image: soes-api:${IMAGE_TAG:-demo}
+    profiles: [tools]
+    env_file: backend.env
+    environment: *api-environment
+    entrypoint: [node, node_modules/prisma/build/index.js]
+    command: [migrate, deploy]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 128m
+
+networks:
+  judge:
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  judge_postgres_data:
+  judge_redis_data:
+  settings:
+  uploads:
+  private_storage:
+  rag_cache:
+  caddy_data:
+  caddy_config:
