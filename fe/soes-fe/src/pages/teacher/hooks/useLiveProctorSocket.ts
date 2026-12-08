@@ -85,6 +85,7 @@ export function useLiveProctorSocket({
   const requestGenerationRef = useRef(0)
   const streamReadyRef = useRef(false)
   const pendingOfferRef = useRef<LiveOffer | null>(null)
+  const pendingCandidatesRef = useRef<{ sessionId: string; candidate: RTCIceCandidateInit }[]>([])
   const handleLiveOfferRef = useRef<((session: LiveOffer) => Promise<void>) | null>(null)
   const visionAlertsRef = useRef<Set<string>>(new Set())
 
@@ -94,6 +95,7 @@ export function useLiveProctorSocket({
     requestTimerRef.current = null
     streamReadyRef.current = false
     pendingOfferRef.current = null
+    pendingCandidatesRef.current = []
     const sessionId = liveSessionIdRef.current
     if (sessionId) {
       getSocket().emit('live:end', { sessionId })
@@ -237,6 +239,12 @@ export function useLiveProctorSocket({
       try {
         setLiveStatus('CONNECTING')
         await peer.setRemoteDescription(session.offer)
+        if (peerRef.current !== peer) return
+        const candidates = pendingCandidatesRef.current
+        pendingCandidatesRef.current = []
+        for (const item of candidates) {
+          if (item.sessionId === session.id) await peer.addIceCandidate(item.candidate)
+        }
         const answer = await peer.createAnswer()
         await peer.setLocalDescription(answer)
         socket.timeout(8_000).emit('live:teacher_answer', { sessionId: session.id, answer }, (error: Error | null, response: { ok: boolean }) => {
@@ -252,8 +260,13 @@ export function useLiveProctorSocket({
     handleLiveOfferRef.current = handleLiveOffer
 
     const handleStudentCandidate = async ({ sessionId, candidate }: { sessionId: string; candidate: RTCIceCandidateInit }) => {
-      if (sessionId !== liveSessionIdRef.current) return
-      await peerRef.current?.addIceCandidate(candidate).catch(() => undefined)
+      const peer = peerRef.current
+      if (!peer || (liveSessionIdRef.current && sessionId !== liveSessionIdRef.current)) return
+      if (!liveSessionIdRef.current || !peer.remoteDescription) {
+        if (pendingCandidatesRef.current.length < 64) pendingCandidatesRef.current.push({ sessionId, candidate })
+        return
+      }
+      await peer.addIceCandidate(candidate).catch(() => undefined)
     }
 
     const handleLiveEnded = (session: { id: string }) => {
@@ -304,34 +317,48 @@ export function useLiveProctorSocket({
     const requestGeneration = ++requestGenerationRef.current
     streamReadyRef.current = false
     pendingOfferRef.current = null
+    pendingCandidatesRef.current = []
     onSwitchToLiveTab?.()
     setLiveAttemptId(session.attemptId)
     setLiveStreamType(streamType)
     setLiveStatus('REQUESTING')
     setRemoteStream(null)
 
-    const peer = new RTCPeerConnection(getRtcConfiguration())
-    peerRef.current = peer
-
-    peer.ontrack = (event) => {
-      if (requestGeneration !== requestGenerationRef.current) return
-      streamReadyRef.current = true
-      if (requestTimerRef.current !== null) window.clearTimeout(requestTimerRef.current)
-      requestTimerRef.current = null
-      setRemoteStream(event.streams[0] ?? new MediaStream([event.track]))
-      setLiveStatus('CONNECTED')
-    }
-    peer.onicecandidate = (event) => {
-      const sessionId = liveSessionIdRef.current
-      if (!event.candidate || !sessionId) return
-      getSocket().emit('live:teacher_candidate', { sessionId, candidate: event.candidate.toJSON() })
-    }
-    peer.onconnectionstatechange = () => {
-      if (peer.connectionState === 'connected') setLiveStatus('CONNECTED')
-      if (['failed', 'closed'].includes(peer.connectionState)) stopLive()
-    }
-
     try {
+      const configuration = await getRtcConfiguration()
+      if (requestGeneration !== requestGenerationRef.current) return
+      const peer = new RTCPeerConnection(configuration)
+      peerRef.current = peer
+
+      peer.ontrack = (event) => {
+        if (requestGeneration !== requestGenerationRef.current) return
+        setRemoteStream(event.streams[0] ?? new MediaStream([event.track]))
+        const markReceiving = () => {
+          if (requestGeneration !== requestGenerationRef.current || event.track.readyState !== 'live' || event.track.muted) return
+          streamReadyRef.current = true
+          if (requestTimerRef.current !== null) window.clearTimeout(requestTimerRef.current)
+          requestTimerRef.current = null
+          setLiveStatus('CONNECTED')
+        }
+        event.track.onunmute = markReceiving
+        event.track.onmute = () => {
+          if (requestGeneration === requestGenerationRef.current) setLiveStatus('CONNECTING')
+        }
+        markReceiving()
+      }
+      peer.onicecandidate = (event) => {
+        const sessionId = liveSessionIdRef.current
+        if (!event.candidate || !sessionId) return
+        getSocket().emit('live:teacher_candidate', { sessionId, candidate: event.candidate.toJSON() })
+      }
+      peer.onconnectionstatechange = () => {
+        if (requestGeneration !== requestGenerationRef.current) return
+        if (['failed', 'closed'].includes(peer.connectionState)) {
+          stopLive()
+          toast.error('Không kết nối được camera/màn hình qua mạng. Vui lòng mở lại luồng trực tiếp.')
+        }
+      }
+
       const eventName = streamType === 'SCREEN' ? 'live:request_screen' : 'live:request_camera'
       const liveSession = await new Promise<Awaited<ReturnType<typeof startTeacherLiveCamera>>>((resolve, reject) => {
         getSocket().timeout(8_000).emit(eventName, { attemptId: session.attemptId }, (timeoutError: Error | null, response: { ok: boolean; data?: Awaited<ReturnType<typeof startTeacherLiveCamera>>; error?: string }) => {
@@ -352,10 +379,11 @@ export function useLiveProctorSocket({
       if (!streamReadyRef.current) requestTimerRef.current = window.setTimeout(() => {
         if (requestGeneration !== requestGenerationRef.current) return
         stopLive()
-        toast.error('Không nhận được hình ảnh trực tiếp trong 20 giây. Hãy kiểm tra kết nối của sinh viên rồi thử lại.')
+        toast.error('Không nhận được hình ảnh trực tiếp trong 20 giây. Hãy kiểm tra kết nối mạng hoặc máy chủ chuyển tiếp video rồi thử lại.')
       }, 20_000)
       toast.success(streamType === 'SCREEN' ? `Đang mở màn hình của ${session.studentName}.` : `Đang mở camera của ${session.studentName}.`)
     } catch (error) {
+      if (requestGeneration !== requestGenerationRef.current) return
       stopLive()
       const reason = error instanceof Error ? error.message : ''
       toast.error(streamType === 'SCREEN' ? 'Không thể mở màn hình sinh viên.' : 'Không thể mở camera sinh viên.', {

@@ -18,18 +18,23 @@ export function useStudentLiveStreamPublisher(input: {
     if (!input.enabled || !input.scheduleId || !input.attemptId || !hasLiveVideo) return
 
     let cancelled = false
+    let pendingCandidates: RTCIceCandidateInit[] = []
     const socket = getSocket()
 
     const cleanupPeer = () => {
+      pendingCandidates = []
       peerRef.current?.close()
       peerRef.current = null
       sessionIdRef.current = null
     }
 
     const startSession = async (sessionId: string) => {
-      if (peerRef.current || !input.stream) return
+      if (sessionIdRef.current || !input.stream) return
+      sessionIdRef.current = sessionId
+      const configuration = await getRtcConfiguration()
+      if (cancelled || sessionIdRef.current !== sessionId) return
 
-      const peer = new RTCPeerConnection(getRtcConfiguration())
+      const peer = new RTCPeerConnection(configuration)
       peerRef.current = peer
       sessionIdRef.current = sessionId
 
@@ -79,13 +84,24 @@ export function useStudentLiveStreamPublisher(input: {
       const peer = peerRef.current
       if (cancelled || !peer || session.id !== sessionIdRef.current) return
       if (session.answer && !peer.currentRemoteDescription) {
-        await peer.setRemoteDescription(session.answer).catch(() => undefined)
+        try {
+          await peer.setRemoteDescription(session.answer)
+          if (peerRef.current !== peer) return
+          const candidates = pendingCandidates
+          pendingCandidates = []
+          for (const candidate of candidates) await peer.addIceCandidate(candidate)
+        } catch { cleanupPeer() }
       }
     }
 
     const handleTeacherCandidate = async ({ sessionId, candidate }: { sessionId: string; candidate: RTCIceCandidateInit }) => {
       if (cancelled || sessionId !== sessionIdRef.current) return
-      await peerRef.current?.addIceCandidate(candidate).catch(() => undefined)
+      const peer = peerRef.current
+      if (!peer?.remoteDescription) {
+        if (pendingCandidates.length < 64) pendingCandidates.push(candidate)
+        return
+      }
+      await peer.addIceCandidate(candidate).catch(() => undefined)
     }
 
     const handleLiveEnded = (session: LiveCameraSession) => {
