@@ -4,8 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import type { StudentScore } from './api/student-portal.api'
 import { useStudentScorePage, SCORE_PAGE_SIZE as PAGE_SIZE } from './hooks/useStudentScorePage'
 import AppSelect from '../../components/common/AppSelect'
-import StudentSidebar from './components/StudentSidebar'
-import StudentTopBar from './components/StudentTopBar'
+import StudentLayout from './components/StudentLayout'
 import type { ExamType } from './types/course-detail.types'
 
 type ScoreRow = StudentScore
@@ -29,11 +28,7 @@ export default function StudentScoresPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <StudentSidebar />
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <StudentTopBar />
-        <main className="min-w-0 flex-1 space-y-5 overflow-y-auto px-6 py-7 lg:px-8">
+    <StudentLayout mainClassName="space-y-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -165,9 +160,7 @@ export default function StudentScoresPage() {
               </div>
             )}
           </section>
-        </main>
-      </div>
-    </div>
+    </StudentLayout>
   )
 }
 

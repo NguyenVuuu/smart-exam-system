@@ -7,8 +7,7 @@ import ExamHeader from './components/exam-detail/ExamHeader'
 import ExamInformation from './components/exam-detail/ExamInformation'
 import ExamLoading from './components/exam-detail/ExamLoading'
 import ExamStatusCard from './components/exam-detail/ExamStatusCard'
-import StudentSidebar from './components/StudentSidebar'
-import StudentTopBar from './components/StudentTopBar'
+import StudentLayout from './components/StudentLayout'
 import { useExamDetail } from './hooks/exam-detail/useExamDetail'
 
 export default function StudentExamDetailPage() {
@@ -31,13 +30,7 @@ export default function StudentExamDetailPage() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
-      <StudentSidebar />
-
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <StudentTopBar />
-
-        <main className="flex-1 overflow-y-auto px-6 py-5">
+    <StudentLayout>
           {/* Back button */}
           <button
             onClick={handleBack}
@@ -71,8 +64,6 @@ export default function StudentExamDetailPage() {
               </div>
             </div>
           )}
-        </main>
-      </div>
-    </div>
+    </StudentLayout>
   )
 }

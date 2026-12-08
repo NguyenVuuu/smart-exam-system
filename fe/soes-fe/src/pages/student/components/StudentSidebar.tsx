@@ -10,10 +10,11 @@ import {
   LogOut,
   Settings,
 } from 'lucide-react'
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getSocket } from '../../../api/socket'
 import { useLogout } from '../../../auth/hooks/useLogout'
+import { useSidebarState } from '../../../hooks/useSidebarState'
 import { useAuthStore } from '../../../store/authStore'
 import { useSystemSettingsStore } from '../../../store/systemSettingsStore'
 import { getStudentNotifications } from '../api/student-portal.api'
@@ -71,38 +72,6 @@ const STORAGE_KEY_STUDENT_COLLAPSED = 'soes_student_is_collapsed'
 
 export let persistentStudentIsCollapsed = false
 
-function readSessionStorage(key: string) {
-  try {
-    return sessionStorage.getItem(key)
-  } catch (error) {
-    if (error instanceof DOMException) return null
-    throw error
-  }
-}
-
-function writeSessionStorage(key: string, storedValue: string) {
-  try {
-    sessionStorage.setItem(key, storedValue)
-  } catch (error) {
-    if (!(error instanceof DOMException)) throw error
-  }
-}
-
-function getInitialExpandedGroupIds() {
-  const storedGroupIds = readSessionStorage(STORAGE_KEY_STUDENT_EXPANDED)
-  if (!storedGroupIds) return ALL_STUDENT_GROUP_IDS
-
-  try {
-    const parsedGroupIds: unknown = JSON.parse(storedGroupIds)
-    const hasValidGroupIds = Array.isArray(parsedGroupIds)
-      && parsedGroupIds.every((groupId) => typeof groupId === 'string')
-    return hasValidGroupIds ? parsedGroupIds : ALL_STUDENT_GROUP_IDS
-  } catch (error) {
-    if (error instanceof SyntaxError) return ALL_STUDENT_GROUP_IDS
-    throw error
-  }
-}
-
 function isStudentNavItemActive(pathname: string, itemPath: string) {
   if (itemPath === '/student') return pathname === '/student'
   if (itemPath === '/student/exams') {
@@ -125,56 +94,41 @@ export default function StudentSidebar() {
   const user = useAuthStore((state) => state.user)
   const { logout } = useLogout()
   const systemSettings = useSystemSettingsStore((state) => state.settings)
-  const navRef = useRef<HTMLElement>(null)
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false)
 
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    const storedState = readSessionStorage(STORAGE_KEY_STUDENT_COLLAPSED)
-    return storedState === null ? persistentStudentIsCollapsed : storedState === 'true'
+  const {
+    navRef,
+    isCollapsed,
+    isMobileOpen,
+    setIsMobileOpen,
+    expandedGroupIds,
+    toggleGroup,
+    restoreScroll,
+    handleNavScroll,
+  } = useSidebarState({
+    collapsedStorageKey: STORAGE_KEY_STUDENT_COLLAPSED,
+    expandedGroupsStorageKey: STORAGE_KEY_STUDENT_EXPANDED,
+    scrollStorageKey: STORAGE_KEY_STUDENT_SCROLL,
+    defaultExpandedGroupIds: ALL_STUDENT_GROUP_IDS,
   })
 
-  const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>(getInitialExpandedGroupIds)
+  useEffect(() => {
+    persistentStudentIsCollapsed = isCollapsed
+  }, [isCollapsed])
 
   useEffect(() => {
     const currentGroup = NAV_GROUPS.find((group) =>
       group.items.some((item) => isStudentNavItemActive(location.pathname, item.path)),
     )
-    if (!currentGroup) return
-
-    const expandTimer = window.setTimeout(() => {
-      setExpandedGroupIds((currentGroupIds) => {
-        if (currentGroupIds.includes(currentGroup.id)) return currentGroupIds
-        const nextGroupIds = [...currentGroupIds, currentGroup.id]
-        writeSessionStorage(STORAGE_KEY_STUDENT_EXPANDED, JSON.stringify(nextGroupIds))
-        return nextGroupIds
-      })
-    }, 0)
-    return () => window.clearTimeout(expandTimer)
+    if (!currentGroup || expandedGroupIds.includes(currentGroup.id)) return
+    toggleGroup(currentGroup.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname])
 
   useLayoutEffect(() => {
-    if (!navRef.current) return
-    const storedScrollPosition = readSessionStorage(STORAGE_KEY_STUDENT_SCROLL)
-    if (storedScrollPosition) navRef.current.scrollTop = Number(storedScrollPosition) || 0
+    restoreScroll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname])
-
-  useEffect(() => {
-    const handleToggle = () => {
-      setIsCollapsed((prev) => {
-        const next = !prev
-        persistentStudentIsCollapsed = next
-        writeSessionStorage(STORAGE_KEY_STUDENT_COLLAPSED, String(next))
-        return next
-      })
-    }
-    window.addEventListener('toggle-sidebar', handleToggle)
-    return () => window.removeEventListener('toggle-sidebar', handleToggle)
-  }, [])
-
-  useEffect(() => {
-    persistentStudentIsCollapsed = isCollapsed
-    writeSessionStorage(STORAGE_KEY_STUDENT_COLLAPSED, String(isCollapsed))
-  }, [isCollapsed])
 
   useEffect(() => {
     let active = true
@@ -200,44 +154,43 @@ export default function StudentSidebar() {
     }
   }, [])
 
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroupIds((currentGroupIds) => {
-      const nextGroupIds = currentGroupIds.includes(groupId)
-        ? currentGroupIds.filter((id) => id !== groupId)
-        : [...currentGroupIds, groupId]
-      writeSessionStorage(STORAGE_KEY_STUDENT_EXPANDED, JSON.stringify(nextGroupIds))
-      return nextGroupIds
-    })
-  }
-
-  const handleNavScroll = (event: React.UIEvent<HTMLElement>) => {
-    writeSessionStorage(STORAGE_KEY_STUDENT_SCROLL, String(event.currentTarget.scrollTop))
-  }
-
   const initials = getInitials(user?.fullName)
+  const compact = isCollapsed && !isMobileOpen
 
   return (
-    <aside
-      className={`${
-        isCollapsed ? 'w-16' : 'w-[256px]'
-      } z-10 flex shrink-0 select-none flex-col overflow-hidden border-r border-gray-100 bg-white font-sans text-slate-600 transition-[width] duration-200 ease-in-out`}
-    >
+    <>
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setIsMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`${
+          isMobileOpen
+            ? 'fixed inset-y-0 left-0 z-50 flex w-[256px] shadow-2xl'
+            : 'hidden lg:flex'
+        } ${
+          compact ? 'lg:w-16' : 'lg:w-[256px]'
+        } z-30 shrink-0 select-none flex-col overflow-hidden border-r border-gray-100 bg-white font-sans text-slate-600 transition-[width] duration-200 ease-in-out`}
+      >
       <div className={`h-16 flex items-center border-b border-gray-100 shrink-0 overflow-hidden whitespace-nowrap ${
-        isCollapsed ? 'justify-center px-0' : 'px-4'
+        compact ? 'justify-center px-0' : 'px-4'
       }`}>
-        <div className={`flex items-center shrink-0 min-w-0 ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
+        <div className={`flex items-center shrink-0 min-w-0 ${compact ? 'justify-center w-full' : 'gap-3'}`}>
           {systemSettings.logoUrl ? (
             <img
               src={systemSettings.logoUrl}
               alt="Logo"
-              className={`${isCollapsed ? 'w-10 h-10' : 'w-11 h-11'} object-contain shrink-0 mx-auto`}
+              className={`${compact ? 'w-10 h-10' : 'w-11 h-11'} object-contain shrink-0 mx-auto`}
             />
           ) : (
-            <div className={`${isCollapsed ? 'w-10 h-10 text-lg' : 'w-11 h-11 text-xl'} rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-200/50 shrink-0 mx-auto`}>
+            <div className={`${compact ? 'w-10 h-10 text-lg' : 'w-11 h-11 text-xl'} rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md shadow-blue-200/50 shrink-0 mx-auto`}>
               {systemSettings.shortName?.[0] || 'S'}
             </div>
           )}
-          {!isCollapsed && (
+          {!compact && (
             <div className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
               <span className="text-xl font-bold text-gray-900 tracking-tight truncate max-w-[110px]" title={systemSettings.organizationName}>
                 {systemSettings.shortName || 'SOES'}
@@ -260,7 +213,7 @@ export default function StudentSidebar() {
 
           return (
             <div key={group.id} className="space-y-1">
-              {!isCollapsed ? (
+              {!compact ? (
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
@@ -278,7 +231,7 @@ export default function StudentSidebar() {
                 groupIndex > 0 && <div className="my-2 border-t border-gray-100" />
               )}
 
-              {(!isCollapsed ? isGroupExpanded : true) && (
+              {(!compact ? isGroupExpanded : true) && (
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
                     const isActive = isStudentNavItemActive(location.pathname, item.path)
@@ -288,9 +241,9 @@ export default function StudentSidebar() {
                         type="button"
                         key={item.path}
                         onClick={() => navigate(item.path)}
-                        title={isCollapsed ? item.label : undefined}
+                        title={compact ? item.label : undefined}
                         className={`flex w-full items-center overflow-hidden whitespace-nowrap rounded-xl text-sm font-medium transition-all cursor-pointer ${
-                          isCollapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
+                          compact ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
                         } ${
                           isActive
                             ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20 font-semibold'
@@ -303,7 +256,7 @@ export default function StudentSidebar() {
                             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" />
                           )}
                         </span>
-                        {!isCollapsed && <span className="truncate">{item.label}</span>}
+                        {!compact && <span className="truncate">{item.label}</span>}
                       </button>
                     )
                   })}
@@ -314,7 +267,7 @@ export default function StudentSidebar() {
         })}
       </nav>
 
-      {!isCollapsed && (
+      {!compact && (
         <div className="shrink-0 border-t border-gray-100 p-3">
           <div className="flex items-center justify-between rounded-xl bg-gray-50 p-2 transition-colors hover:bg-gray-100">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -342,6 +295,7 @@ export default function StudentSidebar() {
         </div>
       )}
     </aside>
+    </>
   )
 }
 

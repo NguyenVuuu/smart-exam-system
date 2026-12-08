@@ -585,7 +585,7 @@ export default function StudentTakeExamPage() {
         </div>
       )}
       <main className="take-exam-page relative h-full overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-        <div className="relative mx-auto w-full max-w-[1180px] space-y-4">
+        <div className="relative mx-auto w-full max-w-[1440px] space-y-4">
             <TakeExamHeader
               session={session}
               secondsRemaining={secondsRemaining}
