@@ -36,8 +36,20 @@
   }
 
   html {
-    font-size: 15px;
+    font-size: 13.5px;
     scroll-behavior: smooth;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 14.25px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 15px;
+    }
   }
 
   * {
