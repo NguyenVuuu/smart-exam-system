@@ -39,7 +39,7 @@ export default function QuestionBankToolbar({
           <AppSelect
             value={selectedSubject}
             onChange={onSubjectChange}
-            className="w-52"
+            className="w-full sm:w-52"
             options={[
               { value: 'ALL', label: 'Tất cả môn học' },
               ...subjects.map((s) => ({ value: s.id, label: s.name })),

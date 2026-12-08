@@ -43,43 +43,43 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'overview',
     title: 'TỔNG QUAN',
     items: [
-      { label: 'Trang chủ', icon: <LayoutDashboard size={19} />, path: '/teacher' },
-      { label: 'Lớp học phần', icon: <BookOpen size={19} />, path: '/teacher/courses' },
+      { label: 'Trang chủ', icon: <LayoutDashboard size={18} />, path: '/teacher' },
+      { label: 'Lớp học phần', icon: <BookOpen size={18} />, path: '/teacher/courses' },
     ],
   },
   {
     id: 'questions',
     title: 'CÂU HỎI',
     items: [
-      { label: 'Ngân hàng câu hỏi', icon: <Database size={19} />, path: '/teacher/question-bank' },
-      { label: 'Rà soát câu hỏi', icon: <AlertCircle size={19} />, path: '/teacher/question-audit' },
+      { label: 'Ngân hàng câu hỏi', icon: <Database size={18} />, path: '/teacher/question-bank' },
+      { label: 'Rà soát câu hỏi', icon: <AlertCircle size={18} />, path: '/teacher/question-audit' },
     ],
   },
   {
     id: 'exams',
     title: 'BÀI THI / ĐỀ THI',
     items: [
-      { label: 'Quản lý đề thi', icon: <ClipboardList size={19} />, path: '/teacher/exams' },
-      { label: 'Sinh đề tự động', icon: <Layers size={19} />, path: '/teacher/exams/auto-generator' },
+      { label: 'Quản lý đề thi', icon: <ClipboardList size={18} />, path: '/teacher/exams' },
+      { label: 'Sinh đề tự động', icon: <Layers size={18} />, path: '/teacher/exams/auto-generator' },
     ],
   },
   {
     id: 'reports',
     title: 'KHẢO THÍ & BÁO CÁO',
     items: [
-      { label: 'Lịch coi thi', icon: <CalendarClock size={19} />, path: '/teacher/invigilation-schedule' },
-      { label: 'Giám sát ca thi', icon: <ShieldAlert size={19} />, path: '/teacher/proctoring' },
-      { label: 'Kết quả & Phúc khảo', icon: <FileSpreadsheet size={19} />, path: '/teacher/grading-reports' },
+      { label: 'Lịch coi thi', icon: <CalendarClock size={18} />, path: '/teacher/invigilation-schedule' },
+      { label: 'Giám sát ca thi', icon: <ShieldAlert size={18} />, path: '/teacher/proctoring' },
+      { label: 'Kết quả & Phúc khảo', icon: <FileSpreadsheet size={18} />, path: '/teacher/grading-reports' },
     ],
   },
   {
     id: 'department-approval',
     title: 'BỘ MÔN',
     items: [
-      { label: 'Nhóm duyệt đề', icon: <Users size={19} />, path: '/teacher/review-group', reviewAccess: 'canViewGroup' },
+      { label: 'Nhóm duyệt đề', icon: <Users size={18} />, path: '/teacher/review-group', reviewAccess: 'canViewGroup' },
       {
         label: 'Duyệt chuyên môn',
-        icon: <ShieldCheck size={19} />,
+        icon: <ShieldCheck size={18} />,
         path: '/teacher/department-approvals',
         reviewAccess: 'canReview',
       },
@@ -251,7 +251,7 @@ export default function TeacherSidebar() {
                           compact ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
                         } ${
                           isActive
-                            ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                            ? 'bg-blue-600 text-white shadow-xs'
                             : 'text-slate-600 hover:bg-gray-50 hover:text-slate-900'
                         }`}
                       >
@@ -272,7 +272,7 @@ export default function TeacherSidebar() {
       {/* Bottom Profile Section */}
       {!compact && (
         <div className="p-3 border-t border-gray-100 shrink-0">
-          <div className="flex items-center justify-between p-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-semibold text-xs flex items-center justify-center shrink-0">
                 {userInitials}

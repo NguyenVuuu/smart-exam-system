@@ -143,14 +143,14 @@ export default function AdminUsersPage() {
           <AdminToolbar searchValue={search} onSearchChange={setSearch} searchPlaceholder="Tìm theo mã, họ tên hoặc email..."
             onReset={() => { setSearch(''); setStaffRole('ALL'); setDepartmentId('ALL'); setStatus('ALL') }}
             filters={<>
-              {group === 'STAFF' && <AdminSelect value={staffRole} onChange={setStaffRole} className="w-56" options={[
+              {group === 'STAFF' && <AdminSelect value={staffRole} onChange={setStaffRole} className="w-full sm:w-56" options={[
                 { value: 'ALL', label: 'Tất cả vai trò' }, { value: 'ADMIN', label: 'Quản trị viên' },
                 { value: 'EDUCATION_OFFICER', label: 'Giáo vụ' },
               ]} />}
-              {group === 'TEACHER' && <AdminSelect value={departmentId} onChange={setDepartmentId} className="w-64" options={[
+              {group === 'TEACHER' && <AdminSelect value={departmentId} onChange={setDepartmentId} className="w-full sm:w-64" options={[
                 { value: 'ALL', label: 'Bộ môn' }, ...data.departments.map(({ id, name }) => ({ value: id, label: name })),
               ]} />}
-              <AdminSelect value={status} onChange={setStatus} className="w-52" options={[
+              <AdminSelect value={status} onChange={setStatus} className="w-full sm:w-52" options={[
                 { value: 'ALL', label: 'Trạng thái' }, { value: 'ACTIVE', label: 'Hoạt động' },
                 { value: 'LOCKED', label: 'Bị khóa' },
               ]} />
