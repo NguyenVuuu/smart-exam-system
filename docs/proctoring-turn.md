@@ -16,7 +16,7 @@ sudo docker compose --env-file deploy/.env -f deploy/compose.yml up -d --no-deps
 
 Deploy the corresponding frontend commit to Vercel. No new Vercel environment variables are required. The existing `VITE_RTC_ICE_SERVERS` override remains available for local development, but the backend's TURN configuration takes precedence.
 
-If EC2's public IP changes after stop/start, rerun `configure-turn.py` with the new public IP, update DuckDNS, then recreate `turn` and `api`. The script preserves the TURN shared secret and all existing application/database keys. Files containing secrets are ignored by Git and written with mode 0600.
+If EC2's public IP changes after stop/start, rerun `configure-turn.py` with the new public IP, update DuckDNS, then use `sudo docker compose --env-file deploy/.env -f deploy/compose.yml --profile turn up -d --force-recreate --no-deps turn api`. Recreating is required because the private configuration is replaced atomically. The script preserves the TURN shared secret and all existing application/database keys. Files containing secrets are ignored by Git and written with mode 0600.
 
 ## Verification
 

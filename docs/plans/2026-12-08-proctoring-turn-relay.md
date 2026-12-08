@@ -25,3 +25,11 @@
 - Deploy tested backend and Coturn on EC2, keeping the public frontend rollout reviewable through Git.
 - Verify unauthorized API access is denied, credentials agree with Coturn and a synthetic browser video flows with relay-only ICE over both UDP and TCP.
 - User adds TCP/UDP 3478 and UDP 49160–49200 inbound rules; actual two-network proctoring remains a final user check after frontend rollout.
+
+## Completed verification
+- Three backend credential tests and five deployment configuration tests passed; backend Docker build and frontend TypeScript checks passed.
+- Ten focused browser regressions passed: media readiness, early ICE, missing-media timeout, layout, evidence thumbnail authorization, concurrent 401 recovery and return navigation. Existing 500-row heartbeat batching also passed.
+- Backend and Coturn deployed on EC2. External relay-only synthetic video decoded successfully over both UDP and TCP; anonymous allocations returned 401 and missing private configuration prevented startup.
+- Added a separate grading fix: evidence thumbnails now use the same authenticated blob loading as the proctoring modal. No evidence files or scores were modified.
+- Intermittent page load failure could not be reproduced after the user's report; no speculative change was made to authentication or queries.
+- Remaining release step: push this branch, merge through develop/master and deploy Vercel; verify real webcam/screen viewing and grading images on the production UI.
