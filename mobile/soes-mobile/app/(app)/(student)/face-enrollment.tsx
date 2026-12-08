@@ -1,7 +1,7 @@
 import { BackToTopScrollView } from '../../../src/components/ui/BackToTop'
 import { useContext, useState } from 'react'
 import { LogOut, RefreshCw, ScanFace } from 'lucide-react-native'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { cancelFaceEnrollmentSession, completeFaceEnrollmentSession, createFaceEnrollmentSession, type FaceEnrollmentSession } from '../../../src/api/student-face.api'
 import { FaceLivenessCamera } from '../../../src/components/student/face/FaceLivenessCamera'
@@ -92,7 +92,12 @@ export default function StudentFaceEnrollmentPage() {
       for (let attempt = 0; attempt < 12; attempt += 1) {
         const result = await completeFaceEnrollmentSession(id)
         if (result.status === 'PASSED') {
-          await enrollment?.refresh()
+          Alert.alert(
+            'Thành công',
+            'Đăng ký khuôn mặt thành công! Bạn có thể sử dụng ứng dụng ngay bây giờ.',
+            [{ text: 'Tiếp tục', onPress: () => { void enrollment?.refresh() } }],
+            { cancelable: false },
+          )
           return
         }
         if (result.status === 'FAILED') {

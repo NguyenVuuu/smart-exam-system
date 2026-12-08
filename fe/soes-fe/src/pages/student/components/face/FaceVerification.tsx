@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { FaceLivenessDetectorProps } from '@aws-amplify/ui-react-liveness'
 import { ScanFace } from 'lucide-react'
+import { toast } from 'sonner'
 import { studentFaceApi, type FaceCompletion, type FaceSession } from '../../api/student-face.api'
 
 const identityPoolId = import.meta.env.VITE_AWS_FACE_IDENTITY_POOL_ID as string | undefined
@@ -127,6 +128,11 @@ export default function FaceVerification({ purpose, scheduleId, onPassed, onClos
         result = await studentFaceApi.complete(session.id)
       }
       if (result.status === 'PASSED') {
+        toast.success(
+          purpose === 'ENROLLMENT'
+            ? 'Đăng ký khuôn mặt thành công!'
+            : 'Xác minh khuôn mặt thành công!',
+        )
         onPassed(result.id)
         return
       }
