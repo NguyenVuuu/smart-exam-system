@@ -3,6 +3,7 @@ import { NextFunction, Request, Response } from 'express'
 import { UnauthorizedError } from '../../../errors/AppError'
 import { verifyAccessToken } from '../../../utils/jwt'
 import { tokenBlacklist } from '../../../lib/redis'
+import jwt from 'jsonwebtoken'
 
 export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
@@ -36,6 +37,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
 
     next()
   } catch (err) {
+    if (err instanceof jwt.JsonWebTokenError) {
+      next(new UnauthorizedError('Access token is invalid or expired'))
+      return
+    }
     next(err)
   }
 }
