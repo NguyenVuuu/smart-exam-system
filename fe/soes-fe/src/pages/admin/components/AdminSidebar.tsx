@@ -236,7 +236,7 @@ export default function AdminSidebar() {
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
-                  className="w-full flex items-center justify-between px-3 py-1 text-[11.5px] font-semibold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors overflow-hidden whitespace-nowrap cursor-pointer"
+                  className="w-full flex items-center justify-between px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors overflow-hidden whitespace-nowrap cursor-pointer"
                   title={`${isGroupExpanded ? 'Thu gọn' : 'Mở rộng'} danh mục ${group.title}`}
                 >
                   <span className="truncate">{group.title}</span>
