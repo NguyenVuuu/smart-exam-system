@@ -1,0 +1,10 @@
+{$API_DOMAIN} {
+	encode zstd gzip
+	@application path /api/* /socket.io/* /health /ready
+	handle @application {
+		reverse_proxy api:3000
+	}
+	handle {
+		respond "SOES API" 200
+	}
+}
