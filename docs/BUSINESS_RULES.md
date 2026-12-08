@@ -1,575 +1,480 @@
-# BUSINESS RULES
+# Business Rules
+
+Tai lieu nay mo ta rule nghiep vu dang duoc code ho tro. Nguon doi chieu chinh: `be/soes-be/prisma/schema.prisma`, `be/soes-be/src/app.ts`, cac validators/services trong `be/soes-be/src/modules`.
+
+## 1. Vai tro va tai khoan
+
+### BR-01: Vai tro va Tai khoan duy nhat
+
+He thong ho tro 5 vai tro (dinh nghia qua enum `UserRole`):
+
+- `STUDENT` — sinh vien, profile trong bang `Student`.
+- `TEACHER` — giang vien, profile trong bang `Teacher` voi `position = LECTURER`.
+- `DEPARTMENT_HEAD` — truong bo mon, profile trong bang `Teacher` voi `position = DEPARTMENT_HEAD`.
+- `ADMIN` — quan tri vien, profile trong bang `Admin` voi `role = ADMIN`.
+- `EDUCATION_OFFICER` — giao vu, profile trong bang `Admin` voi `role = EDUCATION_OFFICER`.
 
-# 1. Tổng quan
+**Mo hinh tai khoan:**
+- Moi nguoi dung chi co **DUY NHAT 1 TAI KHOAN** duoc dai dien boi thuc the `User`.
+- Thong tin dang nhap va trang thai tai khoan duoc luu truc tiep tai bang `User`:
+  - `password`: mat khau hash bcrypt cua tai khoan.
+  - `status`: trang thai tai khoan (`ACTIVE`, `INACTIVE`, `SUSPENDED`).
+  - `roles`: danh sach cac vai tro nguoi dung so huu (`UserRole[]`).
+  - `username`: ten dang nhap (unique, tuy chon).
+  - `email`: dia chi email (unique, tuy chon).
+  - `phoneNumber`, `fullName`, `avatarUrl`.
+- Cac bang profile (`Student`, `Teacher`, `Admin`) **khong con luu mat khau**. Cac bang nay chi chua thong tin hoc vu va ma dinh danh nghiep vu:
+  - `Student`: `studentCode` (prefix `SV`).
+  - `Teacher`: `teacherCode` (prefix `GV`), `departmentId`, `position`.
+  - `Admin`: `adminCode` (prefix `AD` hoac `GVO`), `role`.
+- Mot `User` co the so huu 1 hoac nhieu vai tro trong mang `roles` va co cac ban ghi profile tuong ung (vi du: vua la giang vien vua la sinh vien).
 
-SOES (Smart Online Examination System) là hệ thống thi trực tuyến có tích hợp AI, được thiết kế nhằm hỗ trợ các cơ sở giáo dục trong việc tổ chức, quản lý, giám sát và chấm điểm các kỳ thi trực tuyến.
+**Identifier dang nhap:**
+- Nguoi dung chi dang nhap bang `User.username`.
+- `User.username` phai trung voi ma tai khoan; `User.email` va cac ma profile khong phai thong tin dang nhap.
+- Mat khau duoc kiem tra mot lan duy nhat theo `User.password`.
 
-Hệ thống tập trung vào các chức năng:
+### BR-02: Dang nhap va phien lam viec
 
-- Quản lý học vụ.
-- Quản lý tài liệu học tập.
-- Tạo đề thi bằng AI.
-- Tổ chức thi trực tuyến.
-- Chấm điểm tự động.
-- Giám sát chống gian lận.
-- Quản lý điểm số.
+- **Xac thuc dang nhap:**
+  - Nguoi dung gui `username` (chinh la ma tai khoan) va `password`; email va ma profile khong duoc dung de dang nhap.
+  - Kiem tra tai khoan `User.status == ACTIVE` va so khop `User.password` bang bcrypt.
+- **Phan luong dang nhap:**
+  - **Neu tai khoan chi co dung 1 role:**
+    - Dang nhap thanh cong ngay lap tuc.
+    - He thong cap phat Access Token (JWT) va Refresh Token (HttpOnly cookie).
+    - Client chuyen huong truc tiep vao trang chu cua role do (`/student`, `/teacher`, hoac `/admin`).
+  - **Neu tai khoan co tu 2 role tro len:**
+    - He thong chua cap Access Token ngay, tra ve `requireRoleSelection: true`, kem `selectionToken` (luu trong Redis voi TTL 5 phut) va danh sach `availableRoles` ma nguoi dung so huu.
+    - Tren giao dien hien thi cac box tuong ung voi tung role cua nguoi dung.
+    - Nguoi dung nhap chon role muon lam viec -> client gui request `POST /api/auth/select-role` voi `selectionToken` va `role`.
+    - Sau khi chon role hop le, he thong moi cap phat Access Token + Refresh Token va chuyen huong vao giao dien cua role duoc chon.
+- **Phien lam viec va Token:**
+  - Access token la JWT chua: `sub` (User.id), `profileId` (ID profile tuong ung voi role dang chon, neu co), `role` (vai tro dang su dung), `jti`.
+  - Refresh token duoc luu trong HttpOnly cookie va Redis voi key theo phien vai tro: `refreshToken:${userId}:${role}`.
+  - Student chi duoc co 1 active session tai mot thoi diem (single session enforcement).
+  - Teacher, DEPARTMENT_HEAD, Admin, EDUCATION_OFFICER co the dang nhap dong thoi tu nhieu thiet bi.
+  - Logout xoa refresh token tuong ung trong Redis va blacklist access token con hieu luc.
+  - Route backend va frontend kiem tra quyen truy cap dua tren `role` trong token hien tai.
 
-Hệ thống hỗ trợ ba vai trò:
+### BR-03 (cu BR-02b): Teacher va DEPARTMENT_HEAD
 
-- ADMIN
-- TEACHER
-- STUDENT
+- Giang vien co `Teacher.position = LECTURER` tuong ung role `TEACHER`.
+- Giang vien dam nhiem chuc vu truong bo mon co `Teacher.position = DEPARTMENT_HEAD` va role `DEPARTMENT_HEAD` trong `User.roles`.
+- Ca hai role deu dung profile trong bang `Teacher` va co quyen truy cap cac route `/api/teacher/*`.
+- `DEPARTMENT_HEAD` co them cac quyen dac thu: `APPROVE_SHARED_QUESTION`, `APPROVE_FINAL_EXAM`, `VIEW_DEPARTMENT_EXAMS`, `VIEW_DEPARTMENT_REPORTS`.
 
----
+## 2. Hoc vu
 
-# 2. Quản lý người dùng
+### BR-04: Department, Semester, Subject
 
-## BR-01: Vai trò người dùng
+Admin quan ly cac du lieu hoc vu:
 
-Hệ thống hỗ trợ ba vai trò người dùng.
+- Department: khoa/bo mon, trang thai `ACTIVE`/`INACTIVE`.
+- Semester: hoc ky co `TERM_1`, `TERM_2`, `TERM_3`, trang thai `UPCOMING`, `ACTIVE`, `CLOSED`.
+- Subject: mon hoc, so tin chi, khoa/bo mon, trang thai.
 
-### ADMIN
+Moi `(academicYear, term)` chi co mot semester.
 
-Chịu trách nhiệm quản lý toàn bộ hệ thống.
+### BR-05: Course offering
 
-Các nhiệm vụ chính:
+`CourseOffering` dai dien cho mot lop hoc phan:
 
-- Quản lý người dùng.
-- Quản lý học kỳ.
-- Quản lý môn học.
-- Giám sát hoạt động hệ thống.
-- Quản lý cấu hình hệ thống.
+- Mot subject.
+- Mot semester.
+- Mot teacher phu trach.
+- Mot code unique.
+- Trang thai `ACTIVE` hoac `CLOSED`.
 
-### TEACHER
+Teacher chi quan ly cac course offering minh phu trach, tru khi duoc phan cong proctor/permission khac theo module.
 
-Chịu trách nhiệm giảng dạy và quản lý kỳ thi.
+### BR-06: Enrollment
 
-Các nhiệm vụ chính:
+- Student khong tu ghi danh.
+- Admin quan ly enrollment.
+- Mot student khong duoc ghi danh hai lan vao cung mot course offering.
+- Mot student khong duoc hoc trung cung subject trong cung semester.
+- Du lieu enrollment lich su duoc giu theo semester/course offering.
 
-- Quản lý các lớp học phần được phân công.
-- Tải lên tài liệu học tập.
-- Tạo và công bố đề thi.
-- Giám sát các kỳ thi.
-- Xem xét các vi phạm.
-- Chấm điểm bài thi.
+## 3. Noi dung hoc tap
 
-### STUDENT
+### BR-07: Bai dang
 
-Chịu trách nhiệm tham gia các kỳ thi.
+Teacher co the tao bai dang theo course offering:
 
-Các nhiệm vụ chính:
+- `DRAFT`: chua cong bo.
+- `PUBLISHED`: hien thi cho student.
+- `HIDDEN`: an khoi student.
 
-- Truy cập các lớp học phần được phân công.
-- Tham gia kỳ thi.
-- Nộp bài làm và mã nguồn.
-- Xem kết quả thi.
+Bai dang co the pin va co attachments.
 
----
+### BR-08: Tai lieu hoc tap
 
-## BR-02: Xác thực
+Teacher tai lieu theo course offering minh phu trach.
 
-- Mọi người dùng đều phải đăng nhập trước khi truy cập hệ thống.
-- Email phải là duy nhất trong toàn hệ thống.
-- Mật khẩu phải được mã hóa an toàn trước khi lưu vào cơ sở dữ liệu.
-- Một người dùng không được đăng nhập đồng thời trên nhiều thiết bị.
+Rule:
 
----
+- Moi material thuoc mot course offering.
+- File name unique trong cung course offering.
+- Metadata file duoc luu trong DB.
+- File hoc tap luu bang AWS S3 thong qua storage service cua backend.
+- `aiEnabled` cho biet material co duoc phep dung trong AI generation hay khong.
 
-# 3. Quản lý học vụ
+## 4. Ngan hang cau hoi
 
-## BR-03: Quản lý học kỳ
+### BR-09: Loai cau hoi
 
-Chỉ ADMIN mới được phép quản lý học kỳ.
+He thong ho tro:
 
-Mỗi học kỳ bao gồm:
+- `SINGLE_CHOICE`
+- `MULTIPLE_CHOICE`
+- `TRUE_FALSE`
+- `PROGRAMMING`
 
-- Tên học kỳ
-- Ngày bắt đầu
-- Ngày kết thúc
-- Trạng thái
+Do kho:
 
-Ví dụ:
+- `EASY`
+- `MEDIUM`
+- `HARD`
 
-- Học kỳ 1 năm 2026
-- Học kỳ 2 năm 2026
+Nguon cau hoi:
 
----
+- `MANUAL`
+- `AI_GENERATED`
+- `IMPORTED`
 
-## BR-04: Quản lý môn học
+### BR-10: Cau hoi trac nghiem va true/false
 
-Chỉ ADMIN mới được phép quản lý môn học.
+- `SINGLE_CHOICE` co dung mot dap an dung.
+- `MULTIPLE_CHOICE` co tu hai dap an dung tro len.
+- `TRUE_FALSE` dung hai lua chon dung/sai va mot dap an dung.
+- Options co `orderIndex` unique trong tung question.
 
-Mỗi môn học bao gồm:
+### BR-11: Cau hoi lap trinh
 
-- Mã môn học
-- Tên môn học
-- Mô tả
-- Trạng thái
+Cau hoi `PROGRAMMING`:
 
-Ví dụ:
+- Ho tro ngon ngu `JAVA`, `C`, `CPP`.
+- La bai console stdin/stdout.
+- Co `QuestionProgrammingConfig`: time limit, memory limit, max code size.
+- Co mot hoac nhieu `QuestionProgrammingTestCase`.
+- Test case co the la sample hoac hidden.
 
-- Lập trình Java
-- Lập trình C++
-- Cấu trúc dữ liệu
+### BR-12: Quyen so huu va chia se cau hoi
 
-Một môn học có thể được mở ở nhiều học kỳ khác nhau.
+- Cau hoi co `ownerId` la teacher tao/so huu.
+- Teacher khong duoc sua cau hoi cua teacher khac neu khong co rule rieng.
+- Cau hoi co the archived thay vi xoa cung.
+- Moi subject co mot `QuestionBank`.
+- `QuestionBankItem` lien ket question vao bank va co trang thai `PENDING`, `APPROVED`, `REJECTED`.
+- Remove khoi bank la soft remove qua `removedAt`, khong xoa question goc.
 
----
+### BR-13: Audit chat luong cau hoi
 
-## BR-05: Quản lý lớp học phần
+Module teacher questions co cac rule audit cho objective va programming question. Teacher nen sua cac canh bao chat luong truoc khi dua cau hoi vao exam/question bank.
 
-Một lớp học phần đại diện cho:
+## 5. AI question generation
 
-**"Một giảng viên giảng dạy một môn học trong một học kỳ."**
+### BR-14: Pham vi AI
 
-Ví dụ:
+AI chi la cong cu ho tro. Teacher quyet dinh cau hoi nao duoc dung.
 
-| Học kỳ   | Môn học | Giảng viên   | Mã lớp | Trạng thái |
-| -------- | ------- | ------------ | ------ | ---------- |
-| Học kỳ 1 | Java    | Giảng viên A | Java01 | CLOSED     |
-| Học kỳ 1 | Java    | Giảng viên B | Java02 | CLOSED     |
-| Học kỳ 2 | Java    | Giảng viên A | Java03 | ACTIVE     |
+Mode ho tro:
 
-Quy tắc:
+- `GENERATE_FROM_MATERIAL`: sinh cau hoi tu course material.
+- `EXTRACT_EXISTING_EXAM`: trich xuat cau hoi tu file de thi upload.
 
-- Một lớp học phần chỉ thuộc một học kỳ.
-- Một lớp học phần chỉ thuộc một môn học.
-- Một lớp học phần chỉ có một giảng viên phụ trách.
-- Một giảng viên có thể giảng dạy nhiều lớp học phần.
-- Mỗi lớp học phần phải có mã lớp duy nhất.
+Source type:
 
----
+- `COURSE_MATERIAL`
+- `UPLOAD_FILE`
 
-# 4. Quản lý sinh viên trong lớp học phần
+Target ho tro:
 
-## BR-06: Ghi danh sinh viên
+- Objective: `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`.
+- Programming: `PROGRAMMING`.
 
-Sinh viên **không tự đăng ký** lớp học phần.
+### BR-15: Luu vet AI
 
-Sinh viên được thêm vào lớp học phần bởi ADMIN hoặc TEACHER.
+Moi lan AI generation luu vao `AIGenerationHistory`:
 
-Quy tắc:
+- Teacher, subject, optional course offering/exam.
+- Prompt, AI model.
+- Mode, source type.
+- Source file metadata hoac danh sach `sourceFiles`.
+- So cau hoi, trang thai, loi neu co.
+- Links toi materials va questions duoc tao.
 
-- Một sinh viên có thể thuộc nhiều lớp học phần.
-- Sinh viên có thể học lại cùng một môn ở các học kỳ khác nhau.
-- Dữ liệu ghi danh của các học kỳ trước phải được lưu giữ.
+Trang thai: `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`.
 
----
+### BR-16: Review cau hoi AI
 
-## BR-07: Nhập danh sách sinh viên
+Cau hoi AI co the co `aiReviewStatus`:
 
-Sinh viên có thể được thêm vào lớp học phần bằng nhiều cách.
+- `PENDING_REVIEW`
+- `APPROVED`
+- `REJECTED`
 
-Các phương thức hỗ trợ:
+`APPROVED` chi the hien teacher da chap nhan cau hoi; cau hoi vao question bank hay exam con phu thuoc thao tac cua teacher.
 
-### Thêm thủ công
+## 6. De thi va lap lich
 
-Giảng viên hoặc quản trị viên tìm kiếm sinh viên theo mã số sinh viên và thêm trực tiếp vào lớp học phần.
+### BR-17: Tach Exam va ExamSchedule
 
-### Nhập từ tệp Excel
+Code hien tai tach:
 
-Giảng viên hoặc quản trị viên tải lên tệp Excel chứa danh sách sinh viên.
+- `Exam`: noi dung de thi, section, snapshot cau hoi, format, type va lifecycle noi dung.
+- `ExamSchedule`: ca thi/lap lich, thoi gian, target course/student, password, proctoring, distribution, result release.
 
-### Nhập từ tệp CSV
+Khong dat rule thoi gian thi, mat khau, proctoring vao `Exam`; cac rule nay thuoc `ExamSchedule`.
 
-Giảng viên hoặc quản trị viên tải lên tệp CSV chứa danh sách sinh viên.
+### BR-18: Loai va format de thi
 
-Hệ thống phải kiểm tra tính hợp lệ của dữ liệu nhập và thông báo các bản ghi không hợp lệ.
+`Exam.type`:
 
----
+- `QUIZ`
+- `MIDTERM`
+- `FINAL`
 
-# 5. Quản lý tài liệu học tập
+`Exam.format`:
 
-## BR-08: Tải lên tài liệu
+- `OBJECTIVE`
+- `PROGRAMMING`
+- `MIXED`
 
-Giảng viên có thể tải lên tài liệu học tập cho các lớp học phần của mình.
+`Exam.creationMethod`:
 
-Hệ thống phải có giới hạn kích thước tệp tối đa cho mỗi lần tải lên
+- `MANUAL`
+- `QUESTION_BANK`
+- `AI_GENERATED`
+- `MIXED`
 
-Định dạng hỗ trợ:
+### BR-19: Lifecycle Exam
 
-- PDF
-- DOCX
-- PPTX
+`Exam.status`:
 
-Quy tắc:
+- `DRAFT`: dang soan.
+- `READY`: san sang lap lich.
+- `LOCKED`: khoa distribution/chinh sua de bao toan noi dung khi da co lich/attempt.
+- `ARCHIVED`: luu tru.
 
-- Tài liệu thuộc về một lớp học phần.
-- Một lớp học phần có thể có nhiều tài liệu.
-- Mỗi giảng viên tự quản lý tài liệu của mình.
-- Tài liệu không được tự động chia sẻ giữa các giảng viên.
+Teacher chi lap lich regular exam khi exam `READY` va co cau hoi.
 
----
+Final exam duoc lap lich tap trung boi Admin; teacher schedule service chan teacher tao schedule cho `FINAL`.
 
-## BR-09: Trùng tên tệp
+### BR-20: Exam sections va snapshots
 
-Trong cùng một lớp học phần:
+- Exam co the co nhieu section.
+- Section co type `OBJECTIVE` hoac `PROGRAMMING`.
+- Cau hoi them vao exam duoc snapshot thanh `ExamQuestion`.
+- Options, programming config va test cases cung duoc snapshot de tranh thay doi question bank lam anh huong exam da tao.
 
-- Không được phép có hai tệp cùng tên.
-- Không được ghi đè lên tệp đã tồn tại.
-- Giảng viên phải đổi tên tệp trước khi tải lên nếu bị trùng.
+### BR-21: Lap lich thi
 
-Ví dụ:
+`ExamSchedule` chua:
 
-Được phép:
+- `startTime`, `endTime`, `durationMinutes`.
+- `maxAttempts`.
+- Optional password hash.
+- Target course offerings va/hoac target students.
+- Proctor assignments.
+- Location mode `ONLINE` hoac `CAMPUS`.
+- Optional allowed IP ranges.
 
-- Chapter1.pdf
-- Chapter2.pdf
+`ExamSchedule.status`: `DRAFT`, `SCHEDULED`, `OPEN`, `CLOSED`, `CANCELLED`.
 
-Không được phép:
+### BR-22: Makeup schedule
 
-- Chapter1.pdf
-- Chapter1.pdf
+- Makeup schedule lien ket schedule goc qua `makeupOfScheduleId`.
+- Makeup dung exam goc nhung co lich/target rieng.
+- Grading/submission queries co tinh den makeup schedule khi can.
 
----
+### BR-23: Distribution
 
-## BR-10: Lựa chọn tài liệu cho AI
+`distributionMode`:
 
-Giảng viên chủ động lựa chọn những tài liệu sẽ được AI sử dụng để sinh câu hỏi.
+- `FIXED_ORDER`
+- `SHUFFLE_QUESTIONS`
+- `SHUFFLE_OPTIONS`
+- `SHUFFLE_QUESTIONS_AND_OPTIONS`
+- `RANDOM_SUBSET`
 
-Quy tắc:
+Thu tu cau hoi va option cua tung attempt duoc luu trong `ExamAttemptQuestion`.
 
-- AI chỉ được sử dụng những tài liệu đã chọn.
-- Những tài liệu chưa được chọn không được AI xử lý.
+## 7. Lam bai
 
----
+### BR-24: Dieu kien vao thi
 
-# 6. Quản lý ngân hàng câu hỏi
+Student chi bat dau bai thi khi:
 
-## BR-11: Các loại câu hỏi được hỗ trợ
+- Duoc target boi schedule qua course/student.
+- Schedule dang hop le theo thoi gian/trang thai.
+- Chua vuot `maxAttempts`.
+- Nhap dung password neu schedule co password.
+- Neu `enableWebcam = true`, phai xac nhan webcam `ACTIVE`.
+- Neu `enableScreenMonitoring = true`, phai xac nhan screen share `ACTIVE`.
 
-Hệ thống hỗ trợ các loại câu hỏi sau.
+### BR-25: Attempt
 
-### Câu hỏi trắc nghiệm một đáp án
+- Moi attempt thuoc mot student, course offering va exam schedule.
+- `(examScheduleId, studentId, attemptNo)` la unique.
+- Attempt co deadline rieng theo schedule duration.
+- Attempt status: `IN_PROGRESS`, `SUBMITTED`, `AUTO_SUBMITTED`, `GRADING`, `GRADED`, `PUBLISHED`, `INVALIDATED`.
+- He thong autosave answers va draft source code.
 
-Chỉ có một đáp án đúng.
+### BR-26: Nop bai
 
-### Câu hỏi trắc nghiệm nhiều đáp án
+Bai thi ket thuc khi:
 
-Có nhiều đáp án đúng.
+- Student submit.
+- Het gio va bi auto submit.
+- System/proctor ket thuc theo rule xu ly.
 
-### Câu hỏi lập trình
+Sau khi ket thuc, student khong duoc sua dap an.
 
-Sinh viên nộp mã nguồn.
+### BR-27: Run code va submit programming
 
-Ngôn ngữ hỗ trợ:
+- Student co the run code cho cau lap trinh.
+- Lan nop/cham chinh thuc tao `ProgrammingSubmission`.
+- Moi submission co `clientRequestId` unique de tranh duplicate request.
+- Ket qua tung test case luu vao `ProgrammingSubmissionTestResult`.
 
-- Java
-- C
-- C++
+## 8. Proctoring va vi pham
 
-Các bài lập trình chỉ hỗ trợ chương trình chạy trên Console.
+### BR-28: Cau hinh proctoring theo schedule
 
----
+Schedule co cac flag:
 
-## BR-12: Quyền sở hữu câu hỏi
+- `enableTabLock`, `maxTabSwitches`
+- `requireFullscreen`
+- `enableWebcam`
+- `enableScreenMonitoring`
+- `blockCopyPaste`
+- `blockRightClick`
 
-Các câu hỏi thuộc quyền sở hữu của giảng viên.
+Neu webcam/screen monitoring bat, student phai cap quyen va gui trang thai active truoc khi bat dau.
 
-Quy tắc:
+### BR-29: Loai vi pham
 
-- Giảng viên có thể tạo câu hỏi của riêng mình.
-- Giảng viên có thể tái sử dụng câu hỏi của mình.
-- Giảng viên không được chỉnh sửa câu hỏi do người khác tạo.
-- Câu hỏi có thể thuộc hoặc không thuộc một lớp học phần.
+He thong ghi nhan cac `ViolationType`:
 
----
+- Browser: `TAB_SWITCH`, `FULLSCREEN_EXIT`, `INACTIVITY`, `COPY_PASTE`, `RIGHT_CLICK`.
+- Webcam: `NO_FACE`, `MULTIPLE_FACES`, `LOOKING_AWAY`, `PHONE_DETECTED`, `CAMERA_BLOCKED`, `CAMERA_DISCONNECTED`, `CAMERA_PERMISSION_DENIED`.
+- Screen: `SCREEN_SHARE_STOPPED`, `SCREEN_PERMISSION_DENIED`.
+- Proctor: `PROCTOR_WEBCAM_CAPTURE`, `PROCTOR_SCREEN_CAPTURE`.
 
-## BR-12A: AI Sinh câu hỏi
+Violation co `source`: `WEBCAM`, `SCREEN`, `BROWSER`, `PROCTOR`.
 
-Câu hỏi được sinh bởi AI thì không tự động công bố
+### BR-30: Phone detection
 
-Giáo viên phải đánh giá lại câu hỏi được tạo ra trước khi sử dụng
+- `PHONE_DETECTED` bat buoc co metadata hop le.
+- Ghi nhan phone detection yeu cau mot evidence image.
+- Metadata can chua model/category/confidence theo validator hien tai.
 
-Giáo viên có thể:
+### BR-31: Evidence
 
-- Sửa câu hỏi được tạo ra
-- Xóa câu hỏi được tạo ra
-- Lưu câu hỏi được tạo ra vào trong ngân hàng câu hỏi
-- Thêm trực tiếp câu hỏi được tạo ra vào bài thi
+- Evidence luu file trong AWS S3 evidence bucket.
+- Loi upload khong duoc am tham ghi vao local storage; client co the retry khi ket noi tro lai.
+- DB luu metadata trong `ViolationEvidence`; `Violation.evidenceUrls` la legacy JSON.
+- Evidence type: `WEBCAM_IMAGE`, `SCREEN_IMAGE`.
+- Prefix khuyen nghi dung `proctoringStoragePath` tren schedule.
 
----
+### BR-32: Realtime proctoring
 
-# 7. Quản lý kỳ thi
+Teacher/proctor co the:
 
-## BR-13: Loại đề thi
+- Xem danh sach session realtime theo schedule.
+- Request live webcam hoac live screen.
+- Chup evidence thu cong tu live stream.
+- Review/warn/confirm/dismiss/force submit/invalidate violation theo trang thai review.
 
-Hệ thống hỗ trợ:
+Socket.IO phat event vi pham, heartbeat, online/offline va attempt invalidation cho dashboard.
 
-- Đề thi trắc nghiệm một đáp án
-- Đề thi trắc nghiệm nhiều đáp án
-- Đề thi lập trình
-- Đề thi hỗn hợp
+### BR-33: Xu ly attempt co vi pham
 
-Đề thi hỗn hợp có thể bao gồm tất cả các loại câu hỏi.
+- He thong ghi nhan su kien, khong tu ket luan gian lan cuoi cung.
+- Teacher/proctor co quyen invalidate attempt neu co access.
+- Khi invalidate, attempt sang `INVALIDATED`, `endedBy = PROCTOR`, luu `invalidatedAt`, `invalidatedById`, `invalidationReason`.
+- Invalidation duoc broadcast realtime.
 
----
+## 9. Cham diem, cong bo ket qua va phuc khao
 
-## BR-14: Phương thức tạo đề thi
+### BR-34: Cham diem
 
-Giảng viên có thể tạo đề thi bằng một hoặc nhiều phương thức.
+- Objective questions cham tu dong.
+- Programming submissions cham qua Judge0/test cases.
+- Teacher co the manual grade va finalize score.
+- Bulk finalize bi chan neu attempt co violation chua duoc mo/xem theo rule service hien tai.
 
-Giảng viên có thể lưu đề nháp(DRAFT), công bố đề thi(PUBLISHED), đóng đề thi(CLOSED)
+### BR-35: Result release
 
-### Phương thức 1
+Ket qua thuoc `ExamSchedule`, khong phai `Exam`.
 
-Tạo câu hỏi thủ công.
+Schema co `resultReleaseMode`:
 
-### Phương thức 2
+- `IMMEDIATE`
+- `MANUAL`
+- `SCHEDULED`
+- `NEVER`
 
-Chọn câu hỏi từ ngân hàng câu hỏi.
+Teacher grading API hien expose `IMMEDIATE`, `MANUAL`, `SCHEDULED`; `NEVER` ton tai trong schema de ho tro chinh sach khong cong bo.
 
-### Phương thức 3
+Rule:
 
-Sinh câu hỏi bằng AI.
+- `IMMEDIATE`: co the publish khi cham xong.
+- `MANUAL`: teacher publish thu cong, set `resultsPublishedAt`.
+- `SCHEDULED`: bat buoc co `resultReleaseAt`.
+- Student chi thay diem khi schedule/attempt thoa dieu kien release.
 
-### Phương thức 4
+### BR-36: Review policy
 
-Kết hợp câu hỏi thủ công, câu hỏi từ ngân hàng và câu hỏi do AI sinh.
+`reviewPolicy`:
 
-Giảng viên phải được phép xem trước và chỉnh sửa câu hỏi trước khi công bố đề thi.
+- `NONE`: khong xem lai.
+- `SCORE_ONLY`: chi diem.
+- `ANSWERS_NO_KEY`: xem dap an cua minh, khong xem key.
+- `FULL_AFTER_RELEASE`: xem day du sau khi duoc release.
 
----
+`reviewStartAt`/`reviewEndAt` gioi han thoi gian xem lai neu duoc cau hinh.
 
-## BR-15: Công bố đề thi
+### BR-37: Phuc khao
 
-Quy tắc:
+- Student chi co mot `GradeAppeal` cho moi attempt.
+- Trang thai: `PENDING`, `IN_REVIEW`, `RESOLVED`, `REJECTED`.
+- Teacher xu ly va luu `teacherReply`, `handledAt`, `handledById`.
+- Khong xu ly lai phuc khao da hoan tat.
 
-- Mỗi đề thi chỉ thuộc một lớp học phần.
-- Chỉ các đề thi đã được công bố mới hiển thị cho sinh viên.
-- Giảng viên cấu hình:
-  - Thời gian bắt đầu
-  - Thời gian kết thúc
-  - Thời lượng làm bài
-  - Số lần được phép làm bài
-  - Tạo mật khẩu để vào làm bài (không bắt buộc)
+## 10. Thong bao va audit
 
----
+### BR-38: Notification
 
-## BR-16: Xáo trộn câu hỏi
+Notification gan voi `User`, co:
 
-Quy tắc:
+- `title`
+- `content`
+- `link`
+- `isRead`
 
-- Thứ tự câu hỏi phải được xáo trộn cho từng sinh viên.
-- Thứ tự đáp án phải được xáo trộn.
-- Mỗi sinh viên có thể nhận được thứ tự câu hỏi khác nhau.
-- Không yêu cầu mỗi đề thi phải hoàn toàn khác nhau.
+Teacher notification routes duoc mount tai `/api/teacher/notifications`; student portal cung co notification UI/API rieng.
 
----
+### BR-39: Audit log
 
-# 8. Tham gia kỳ thi
+He thong ghi audit cho cac thao tac quan trong:
 
-## BR-17: Điều kiện dự thi
+- Dang nhap/dang xuat khi co writer tu module.
+- Tao/cap nhat hoc vu, user, exam, schedule.
+- Review question bank.
+- Proctoring violation review/invalidation.
+- Chinh diem/finalize/cong bo ket qua.
 
-Sinh viên chỉ được tham gia kỳ thi khi:
+Audit log luu action, entity type/id, metadata, user, IP va user agent.
 
-- Thuộc lớp học phần.
-- Đề thi đang trong thời gian diễn ra.
-- Còn số lần làm bài.
-- Có mật khẩu (tùy giáo viên có đặt mật khẩu hay không)
+## 11. Gioi han hien tai can luu y
 
----
-
-## BR-18: Phiên làm bài
-
-Quy tắc:
-
-- Một sinh viên chỉ được có một phiên làm bài đang hoạt động cho mỗi kỳ thi.
-- Phiên làm bài tự động kết thúc khi hết thời gian.
-- Tiến độ làm bài phải được tự động lưu định kỳ.
-- Nếu trình duyệt bị tải lại hoặc mất kết nối tạm thời, sinh viên có thể tiếp tục bài thi đang làm nếu thời gian thi vẫn còn hiệu lực.
-
----
-
-## BR-19: Nộp bài
-
-Bài thi được xem là hoàn thành khi:
-
-- Sinh viên chủ động nộp bài.
-- Hết thời gian làm bài.
-
-Sau khi nộp bài, sinh viên không được phép chỉnh sửa đáp án.
-
----
-
-## BR-19A: Xem lại bài thi
-
-Trong thời gian làm bài và khi chưa nộp bài, sinh viên được phép xem lại toàn bộ bài làm của mình để chỉnh sửa đáp án nếu thời gian làm bài vẫn còn hiệu lực.
-
-Sau khi bài thi đã được nộp hoặc hết thời gian làm bài:
-
-- Sinh viên không được phép xem lại nội dung bài thi và đáp án.
-- Chỉ giảng viên và quản trị viên mới được phép xem chi tiết bài làm của sinh viên.
-
----
-
-# 9. Thi lập trình
-
-## BR-20: Nộp mã nguồn
-
-Sinh viên nộp mã nguồn trực tiếp trên trình duyệt.
-
-Ngôn ngữ hỗ trợ:
-
-- Java
-- C
-- C++
-
----
-
-## BR-21: Bộ kiểm thử (Test Case)
-
-Mỗi câu hỏi lập trình có một hoặc nhiều Test Case.
-
-Mỗi Test Case bao gồm:
-
-- Dữ liệu đầu vào (Input)
-- Kết quả mong đợi (Expected Output)
-- Trọng số điểm
-
----
-
-## BR-22: Chấm điểm tự động
-
-Các bài lập trình được chấm tự động dựa trên các Test Case đã định nghĩa.
-
-Quy tắc:
-
-- Điểm được tính tự động.
-- Giảng viên có thể xem kết quả chấm.
-- Giảng viên có thể điều chỉnh điểm thủ công khi cần thiết.
-
----
-
-# 10. Quy tắc chống gian lận
-
-## BR-23: Hạn chế trên trình duyệt
-
-Trong quá trình thi:
-
-- Không được sao chép.
-- Không được dán.
-- Không được nhấp chuột phải.
-- Bắt buộc chế độ toàn màn hình.
-
----
-
-## BR-24: Giám sát sự kiện trình duyệt
-
-Hệ thống theo dõi và ghi nhận:
-
-- Chuyển sang tab khác.
-- Thoát chế độ toàn màn hình.
-- Không hoạt động trên trình duyệt.
-- Mất tiêu điểm cửa sổ trình duyệt.
-- Hệ thống ghi nhận thời gian vi phạm.(ví dụ: sv chuyển tab lúc 09:15:32)
-
-Các vi phạm không làm kết thúc bài thi ngay lập tức.
-
-Tất cả sự kiện đều phải được ghi nhận để giảng viên xem xét.
-
----
-
-## BR-25: Giám sát bằng webcam
-
-Sinh viên bắt buộc phải bật webcam trong quá trình thi.
-
-Hệ thống theo dõi:
-
-- Không phát hiện khuôn mặt.
-- Phát hiện nhiều khuôn mặt.
-
----
-
-## BR-26: Lưu bằng chứng từ webcam
-
-Khi phát hiện hành vi đáng ngờ:
-
-- Hệ thống tự động chụp ảnh từ webcam.
-- Ảnh được lưu làm bằng chứng.
-- Giảng viên có thể xem lại sau khi kỳ thi kết thúc.
-
----
-
-## BR-27: Ghi nhận vi phạm
-
-Mỗi vi phạm phải bao gồm:
-
-- Sinh viên
-- Kỳ thi
-- Loại vi phạm
-- Thời gian
-- Mức độ nghiêm trọng
-- Bằng chứng (nếu có)
-
----
-
-# 11. Quản lý chấm điểm và kết quả
-
-## BR-28: Chấm điểm trắc nghiệm
-
-Các câu hỏi trắc nghiệm một đáp án và nhiều đáp án được chấm tự động.
-
----
-
-## BR-29: Chấm điểm lập trình
-
-Các câu hỏi lập trình được chấm tự động thông qua các Test Case.
-
----
-
-## BR-30: Chấm lại thủ công
-
-Giảng viên có thể ghi đè điểm do hệ thống chấm tự động.
-
----
-
-## BR-31: Công bố kết quả
-
-Sinh viên chỉ được xem kết quả sau khi giảng viên công bố.
-
----
-
-## BR-32: Quản lý điểm
-
-Giảng viên có thể:
-
-- Xem điểm của sinh viên.
-- Xem chi tiết bài làm.
-- Điều chỉnh điểm khi cần thiết.
-- Giảng viên có thể xuất bảng điểm dưới dạng Excel.
-
----
-
-# 12. Quản lý thông báo
-
-## BR-33: Thông báo
-
-Sinh viên nhận được thông báo về:
-
-- Kỳ thi sắp diễn ra.
-- Kết quả thi đã được công bố.
-- Các thông báo quan trọng liên quan đến kỳ thi.
-
-Giảng viên nhận được thông báo về:
-
-- Sinh viên đã nộp bài.
-- Các hoạt động đáng ngờ trong quá trình thi.
-
----
-
-# 13. Nhật ký và kiểm toán
-
-## BR-34: Nhật ký hệ thống
-
-Hệ thống ghi lại các hoạt động quan trọng bao gồm:
-
-- Đăng nhập và đăng xuất.
-- Tải lên tài liệu.
-- Tạo đề thi.
-- Công bố đề thi.
-- Điều chỉnh điểm.
-- Ghi danh sinh viên.
-- Các sự kiện vi phạm.
-
-Nhật ký hệ thống phải được lưu trữ để phục vụ công tác quản trị và kiểm tra.
+- Rule nghiep vu uu tien code hien tai hon mo ta cu.
+- Frontend/backend dang dung ASCII-friendly docs trong thu muc `docs`; cac API contract rieng trong `be/soes-be/docs` co the chi tiet endpoint hon.
+- `ResultReleaseMode.NEVER` co trong schema nhung validator teacher schedule/result release hien chi cho `IMMEDIATE`, `MANUAL`, `SCHEDULED`.
+- Student single-session chi ap dung cho `STUDENT`; cac role khac multi-device duoc code cho phep.
+- `DEPARTMENT_HEAD` va `TEACHER` cung dung bang `Teacher`, phan biet boi `position`.
+- `ADMIN` va `EDUCATION_OFFICER` cung dung bang `Admin`, phan biet boi `role` (BackofficeRole).
+- Mot User co the co ca role `TEACHER` va `STUDENT` cung luc (truong hop combo user trong seed demo).

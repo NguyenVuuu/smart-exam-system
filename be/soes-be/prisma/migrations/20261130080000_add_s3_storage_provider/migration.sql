@@ -1,0 +1,1 @@
+ALTER TYPE "FileStorageProvider" ADD VALUE IF NOT EXISTS 'S3';

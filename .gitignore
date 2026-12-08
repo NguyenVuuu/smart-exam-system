@@ -1,4 +1,3 @@
-```gitignore
 # =========================
 # Dependencies
 # =========================
@@ -10,6 +9,12 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# =========================
+# Local Secrets / Config
+# =========================
+judge0*.conf
+!judge0.conf.example
 
 # =========================
 # Build Output
@@ -34,15 +39,21 @@ pnpm-debug.log*
 .cache/
 .vite/
 .eslintcache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
 
 # =========================
 # Runtime
 # =========================
 *.pid
 *.pid.lock
+storage/
 
 # =========================
-# IDE
+# IDE & Editors
 # =========================
 .vscode/
 .idea/
@@ -60,6 +71,16 @@ Thumbs.db
 *.temp
 *.swp
 *.swo
+temp-skills/
+
+# =========================
+# AI & Agent Local Files
+# =========================
+.agents/
+.agent/
+.gemini/
+.codex/
+.kombai/
 
 # =========================
 # Testing
@@ -71,4 +92,3 @@ Thumbs.db
 # =========================
 .pnpm-store/
 .yarn/
-```

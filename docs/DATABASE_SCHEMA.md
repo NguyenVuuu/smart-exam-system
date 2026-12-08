@@ -1,539 +1,426 @@
-# 📘 SOES - DATABASE SCHEMA
+# Database Schema
 
-## 1. Overview
+Nguon su that: `be/soes-be/prisma/schema.prisma`.
 
-SOES uses **PostgreSQL** as the primary relational database.
+Tai lieu nay mo ta schema nghiep vu hien tai o muc domain. Khi co khac biet, uu tien Prisma schema.
 
-The schema is designed to support:
+## Quy uoc chung
 
-- Academic management
-- Online examinations
-- AI-assisted question generation
-- Automatic grading
-- Anti-cheating and proctoring
-- Audit and system logging
+- Database: PostgreSQL.
+- ORM: Prisma.
+- Primary key hau het la UUID string.
+- Timestamp dung `DateTime`; ung dung/DB luu theo UTC.
+- Moi nguoi dung chi co **DUY NHAT 1 TAI KHOAN** `User`. Mat khau (`password`), trang thai (`status`), va cac vai tro (`roles: UserRole[]`) luu tap trung tren bang `User`.
+- Cac bang profile `Student`, `Teacher`, `Admin` dong vai tro ho so hoc vu/chuyen mon va **khong con luu cot mat khau**.
+- File binary khong luu truc tiep trong PostgreSQL; database chi luu metadata/path/object key.
 
-The design follows a **Modular Monolithic Architecture** and is optimized for extensibility.
+## Identity
 
----
+### User
 
-## 2. Design Principles
+Thong tin tai khoan va ca nhan:
+- `username`: unique, nullable string (ho tro dang nhap).
+- `email`: unique, nullable string (ho tro dang nhap va lien he).
+- `password`: string hash bcrypt.
+- `status`: enum `AccountStatus` (`ACTIVE`, `INACTIVE`, `SUSPENDED`).
+- `roles`: mang enum `UserRole[]` (`ADMIN`, `EDUCATION_OFFICER`, `TEACHER`, `DEPARTMENT_HEAD`, `STUDENT`).
+- `phoneNumber`, `fullName`, `avatarUrl`.
 
-- Use UUID as primary keys.
-- Normalize relational data (3NF).
-- Enforce referential integrity via foreign keys.
-- Use ENUM for controlled states.
-- Preserve historical data.
-- Separate concerns by domain (Academic / Exam / AI / Proctoring).
-- Use UTC for all timestamps.
+Mot `User` dai dien cho 1 nguoi dung duy nhat va co the co nhieu profile dong thoi (multi-role).
+Relation chinh:
+- `students[]`, `teachers[]`, `admins[]` (onDelete: Cascade)
+- `notifications`, `auditLogs`
+- nguoi tao schedule, nguoi invalidate attempt, nguoi xem/review/detect violation, nguoi chup evidence
 
----
+### Student
 
-## 3. Core Entities Overview
+Field chinh: `studentCode` unique, `status`, `userId` (co index, FK to User voi onDelete: Cascade).
 
-### Identity & Access
+Relation: `enrollments`, `examAttempts`, `targetExamSchedules`, `gradeAppeals`.
 
-- User
+### Teacher
 
-### Academic
+Field chinh: `teacherCode` unique, `status`, `position`, `departmentId`, `userId` (co index, FK to User voi onDelete: Cascade).
 
-- Semester
-- Subject
-- CourseOffering
-- Enrollment
+`position`: `LECTURER` hoac `DEPARTMENT_HEAD`.
 
-### Learning Content
+Relation:
+- course offerings phu trach
+- exams tao ra/review
+- posts, materials, questions
+- AI generations
+- question bank reviews/removals
+- handled grade appeals
+- proctor assignments
 
-- Material
+### Admin
 
-### Question Bank
+Field chinh: `adminCode` unique, `status`, `role` (BackofficeRole), `userId` (co index, FK to User voi onDelete: Cascade).
 
-- Question
-- QuestionOption
-- ProgrammingTestCase
+`role`: `ADMIN` hoac `EDUCATION_OFFICER`.
 
-### Examination
+Relation toi question bank reviews/removals, permission overrides.
 
-- Exam
-- ExamQuestion
-- ExamAttempt
-- ExamSession
-- StudentAnswer
-- ProgrammingSubmission
+## Academic
 
-### Monitoring & Security
+### Department
 
-- Violation
+Quan ly khoa/bo mon: `code` unique, `name`, `description`, `status`.
 
-### System
+`status`: `ACTIVE`, `INACTIVE`.
 
-- Notification
-- AuditLog
+### Semester
 
----
+Field chinh:
 
-# 4. Identity & User Management
+- `code` unique
+- `name`, `academicYear`
+- `term`: `TERM_1`, `TERM_2`, `TERM_3`
+- `startDate`, `endDate`
+- `status`: `UPCOMING`, `ACTIVE`, `CLOSED`
 
-## User
+Rang buoc: `(academicYear, term)` unique.
 
-| Field        | Type      | Description               |
-| ------------ | --------- | ------------------------- |
-| id           | UUID      | Primary key               |
-| email        | VARCHAR   | Unique                    |
-| password     | VARCHAR   | Hashed password           |
-| full_name    | VARCHAR   | Full name                 |
-| role         | ENUM      | ADMIN / TEACHER / STUDENT |
-| student_code | VARCHAR   | Nullable                  |
-| teacher_code | VARCHAR   | Nullable                  |
-| avatar_url   | TEXT      | Nullable                  |
-| status       | ENUM      | ACTIVE / INACTIVE         |
-| created_at   | TIMESTAMP | Created time              |
-| updated_at   | TIMESTAMP | Updated time              |
+### Subject
 
-### Constraints
+Field chinh: `code` unique, `name`, `description`, `credits`, `status`, `departmentId`.
 
-- email must be unique.
-- student_code only applies to STUDENT.
-- teacher_code only applies to TEACHER.
+Relation toi course offerings, enrollments, questions, question bank, exams va AI generations.
 
----
+### CourseOffering
 
-# 5. Academic Domain
+Dai dien mot lop hoc phan: mot mon hoc trong mot hoc ky do mot teacher phu trach.
 
-## Semester
+Field chinh: `code` unique, `status`, `semesterId`, `subjectId`, `teacherId`, `maxCapacity`.
 
-| Field      | Type    | Description                |
-| ---------- | ------- | -------------------------- |
-| id         | UUID    | PK                         |
-| name       | VARCHAR | Semester name              |
-| start_date | DATE    | Start date                 |
-| end_date   | DATE    | End date                   |
-| status     | ENUM    | UPCOMING / ACTIVE / CLOSED |
+`status`: `ACTIVE`, `CLOSED`.
 
----
+Relation toi enrollments, materials, posts, AI generations, schedule courses va attempts.
 
-## Subject
+### Enrollment
 
-| Field       | Type    | Description       |
-| ----------- | ------- | ----------------- |
-| id          | UUID    | PK                |
-| code        | VARCHAR | Unique            |
-| name        | VARCHAR | Subject name      |
-| description | TEXT    | Optional          |
-| status      | ENUM    | ACTIVE / INACTIVE |
+Rang buoc:
 
-### Constraints
+- `(courseOfferingId, studentId)` unique
+- `(studentId, subjectId, semesterId)` unique
 
-- code must be unique.
+Rang buoc thu hai chan student hoc trung cung mon trong cung hoc ky.
 
----
+## Learning Content
 
-## CourseOffering
+### Post
 
-Represents:
+Bai dang theo course offering:
 
-> One teacher teaches one subject in one semester.
+- `title`, `content`
+- `status`: `DRAFT`, `PUBLISHED`, `HIDDEN`
+- `isPinned`, `publishedAt`
+- `courseOfferingId`, `createdById`
 
-| Field       | Type             |
-| ----------- | ---------------- |
-| id          | UUID             |
-| code        | VARCHAR          |
-| semester_id | UUID (FK)        |
-| subject_id  | UUID (FK)        |
-| teacher_id  | UUID (FK → User) |
-| status      | ENUM             |
-| created_at  | TIMESTAMP        |
-| updated_at  | TIMESTAMP        |
+### PostAttachment
 
----
+Attachment cua post: `fileName`, `objectName`, `fileSize`, `contentType`, `storagePath`.
 
-## Enrollment
+Rang buoc: `(postId, fileName)` unique.
 
-| Field              | Type      |
-| ------------------ | --------- |
-| id                 | UUID      |
-| course_offering_id | UUID      |
-| student_id         | UUID      |
-| enrolled_at        | TIMESTAMP |
-
-### Constraints
-
-- (course_offering_id, student_id) UNIQUE
-
----
+### Material
 
-# 6. Learning Materials
+Tai lieu hoc tap theo course offering:
 
-## Material
+- `title`, `fileName`, `objectName`, `fileSize`, `contentType`, `storagePath`
+- `checksum`
+- `storageProvider`: `LOCAL`, `SUPABASE`, `S3`
+- `aiEnabled`
+- `courseOfferingId`, `uploaderId`
 
-| Field              | Type      |
-| ------------------ | --------- |
-| id                 | UUID      |
-| course_offering_id | UUID      |
-| uploaded_by        | UUID      |
-| file_name          | VARCHAR   |
-| object_name        | VARCHAR   |
-| file_size          | BIGINT    |
-| content_type       | VARCHAR   |
-| storage_path       | TEXT      |
-| ai_enabled         | BOOLEAN   |
-| created_at         | TIMESTAMP |
-| updated_at         | TIMESTAMP |
+Rang buoc: `(courseOfferingId, fileName)` unique.
 
-### Constraints
+## Question Bank
 
-- (course_offering_id, file_name) UNIQUE
+### QuestionBank
 
----
+Moi `Subject` co toi da mot `QuestionBank`.
 
-# 7. Question Bank
+### QuestionBankItem
 
-## Question
+Lien ket mot `Question` vao bank:
 
-| Field       | Type            |
-| ----------- | --------------- |
-| id          | UUID            |
-| owner_id    | UUID            |
-| subject_id  | UUID            |
-| type        | ENUM            |
-| content     | TEXT            |
-| explanation | TEXT            |
-| difficulty  | ENUM            |
-| source      | ENUM            |
-| language    | ENUM (nullable) |
-| created_at  | TIMESTAMP       |
-| updated_at  | TIMESTAMP       |
+- `status`: `PENDING`, `APPROVED`, `REJECTED`
+- metadata review boi Admin/Teacher
+- metadata removal boi Admin/Teacher
+- `removedAt` la soft remove khoi bank, khong xoa `Question`
 
-### Notes
+Rang buoc: `questionId` unique.
 
-- Questions belong to teachers.
-- Questions may be reused across semesters and classes.
+### Question
 
----
+Field chinh:
 
-## QuestionOption
+- `title`, `content`, `explanation`
+- `type`: `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `PROGRAMMING`
+- `difficulty`: `EASY`, `MEDIUM`, `HARD`
+- `aiDifficultyReason`
+- `source`: `MANUAL`, `AI_GENERATED`, `IMPORTED`
+- `language`: `JAVA`, `C`, `CPP` cho programming
+- `aiReviewStatus`: `PENDING_REVIEW`, `APPROVED`, `REJECTED`
+- `archivedAt`
+- `ownerId`, `subjectId`, `aiGenerationId`
 
-| Field       | Type    |
-| ----------- | ------- |
-| id          | UUID    |
-| question_id | UUID    |
-| content     | TEXT    |
-| is_correct  | BOOLEAN |
+Relation: `options`, `programmingConfig`, `programmingTests`, `examQuestions`, `questionBankItem`.
 
----
+### QuestionOption
 
-## ProgrammingTestCase
+Rang buoc: `(questionId, orderIndex)` unique.
 
-| Field           | Type    |
-| --------------- | ------- |
-| id              | UUID    |
-| question_id     | UUID    |
-| input           | TEXT    |
-| expected_output | TEXT    |
-| weight          | DECIMAL |
-| is_hidden       | BOOLEAN |
+### QuestionProgrammingConfig
 
----
+Config code cho question bank: `timeLimitMs`, `memoryLimitKb`, `maxCodeSizeKb`.
 
-# 8. Examination Domain
+### QuestionProgrammingTestCase
 
-## Exam
+Test case cua programming question: `input`, `expectedOutput`, `isSample`, `isHidden`, `orderIndex`.
 
-| Field                      | Type               |
-| -------------------------- | ------------------ |
-| id                         | UUID               |
-| course_offering_id         | UUID               |
-| created_by                 | UUID               |
-| title                      | VARCHAR            |
-| description                | TEXT               |
-| password                   | VARCHAR (nullable) |
-| start_time                 | TIMESTAMP          |
-| end_time                   | TIMESTAMP          |
-| duration_minutes           | INT                |
-| max_attempts               | INT                |
-| shuffle_questions          | BOOLEAN            |
-| shuffle_options            | BOOLEAN            |
-| show_result_immediately    | BOOLEAN            |
-| allow_review_before_submit | BOOLEAN            |
-| status                     | ENUM               |
-| created_at                 | TIMESTAMP          |
-| updated_at                 | TIMESTAMP          |
+Rang buoc: `(questionId, orderIndex)` unique.
 
----
+## AI Generation
 
-## ExamQuestion
+### AIGenerationHistory
 
-| Field       | Type    |
-| ----------- | ------- |
-| id          | UUID    |
-| exam_id     | UUID    |
-| question_id | UUID    |
-| points      | DECIMAL |
+Luu mot luot sinh/trich xuat cau hoi bang AI.
 
-Constraint:
+Field chinh:
 
-(exam_id, question_id) UNIQUE
+- `teacherId`, `subjectId`, `courseOfferingId`, `examId`
+- `prompt`, `aiModel`
+- `mode`: `GENERATE_FROM_MATERIAL`, `EXTRACT_EXISTING_EXAM`
+- `sourceType`: `COURSE_MATERIAL`, `UPLOAD_FILE`
+- source file don: `sourceFileName`, `sourceFilePath`, `sourceFileSize`, `sourceMimeType`
+- `sourceFiles` JSON cho nhieu file
+- `questionCount`
+- `status`: `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`
+- `errorMessage`, `completedAt`
 
-Notes:
+### AIGenerationMaterial
 
-- This table only stores which questions belong to an exam.
-- Question order is generated dynamically when a student starts an exam.
+Join table giua `AIGenerationHistory` va `Material`.
 
----
+Rang buoc: `(historyId, materialId)` unique.
 
-## ExamAttemptQuestion
+## Exam Authoring
 
-Stores the actual question order for each student attempt.
+### Exam
 
-| Field       | Type |
-| ----------- | ---- |
-| id          | UUID |
-| attempt_id  | UUID |
-| question_id | UUID |
-| order_index | INT  |
+`Exam` la de thi/bo cau hoi. Lich thi, thoi gian, password, proctoring va result release nam o `ExamSchedule`.
 
-Constraint:
+Field chinh:
 
-- (attempt_id, question_id) UNIQUE
-- (attempt_id, order_index) UNIQUE
+- `title`, `description`
+- `subjectId`, `semesterId`, `createdById`
+- `defaultDurationMinutes`
+- `totalPoints`
+- `format`: `OBJECTIVE`, `PROGRAMMING`, `MIXED`
+- `status`: `DRAFT`, `READY`, `LOCKED`, `ARCHIVED`
+- `studentVisibility`: `VISIBLE`, `HIDDEN`
+- `approvalStatus`: `NOT_REQUIRED`, `PENDING`, `APPROVED`, `REJECTED`
+- `reviewedAt`, `reviewedById`, `rejectionReason`
+- `creationMethod`: `MANUAL`, `QUESTION_BANK`, `AI_GENERATED`, `MIXED`
+- `type`: `QUIZ`, `MIDTERM`, `FINAL`
 
----
+### ExamSection
 
-# 9. Exam Execution
+Nhom cau hoi trong exam: `title`, `description`, `type`, `targetPoints`, `orderIndex`.
 
-## ExamAttempt
+`type`: `OBJECTIVE`, `PROGRAMMING`.
 
-| Field             | Type      |
-| ----------------- | --------- |
-| id                | UUID      |
-| exam_id           | UUID      |
-| student_id        | UUID      |
-| attempt_no        | INT       |
-| started_at        | TIMESTAMP |
-| submitted_at      | TIMESTAMP |
-| remaining_seconds | INT       |
-| last_saved_at     | TIMESTAMP |
-| ended_by          | ENUM      |
-| status            | ENUM      |
-| total_score       | DECIMAL   |
-| auto_score        | DECIMAL   |
-| manual_score      | DECIMAL   |
-| is_published      | BOOLEAN   |
+Rang buoc: `(examId, orderIndex)` unique.
 
-Constraint:
+### ExamQuestion
 
-(exam_id, student_id, attempt_no) UNIQUE
+Snapshot noi dung question tai thoi diem them vao exam:
 
----
+- `title`, `content`, `explanation`
+- `type`, `difficulty`, `language`
+- `points`, `orderIndex`
+- `sourceQuestionId`
+- `examId`, `sectionId`
 
-## ProgrammingSubmission
+Rang buoc: `(examId, orderIndex)` unique.
 
-| Field            | Type      |
-| ---------------- | --------- |
-| id               | UUID      |
-| answer_id        | UUID      |
-| language         | ENUM      |
-| source_code      | TEXT      |
-| execution_result | JSONB     |
-| judge0_token     | VARCHAR   |
-| created_at       | TIMESTAMP |
-| updated_at       | TIMESTAMP |
+### ExamQuestionOption
 
----
+Snapshot options cua `ExamQuestion`.
 
-## ExamSession
+Rang buoc: `(examQuestionId, orderIndex)` unique.
 
-Stores runtime session information during examination.
+### ProgrammingQuestionConfig va ProgrammingTestCase
 
-| Field          | Type      |
-| -------------- | --------- |
-| id             | UUID      |
-| attempt_id     | UUID      |
-| socket_id      | VARCHAR   |
-| ip_address     | VARCHAR   |
-| device_info    | TEXT      |
-| last_heartbeat | TIMESTAMP |
-| is_online      | BOOLEAN   |
-| created_at     | TIMESTAMP |
-| updated_at     | TIMESTAMP |
+Snapshot config/test cases o cap exam question, tach voi question bank de dam bao de thi da lap lich/cham diem khong bi doi theo question goc.
 
----
+## Exam Scheduling
 
-## StudentAnswer
+### ExamSchedule
 
-| Field               | Type    |
-| ------------------- | ------- |
-| id                  | UUID    |
-| attempt_id          | UUID    |
-| question_id         | UUID    |
-| selected_option_ids | JSONB   |
-| score               | DECIMAL |
-| is_correct          | BOOLEAN |
+`ExamSchedule` la ca thi/lap lich cu the cho mot `Exam`.
 
-Constraint:
+Field chinh:
 
-(attempt_id, question_id) UNIQUE
+- `title`, `examId`
+- `startTime`, `endTime`, `durationMinutes`
+- `maxAttempts`
+- `passwordHash`
+- `enableTabLock`, `maxTabSwitches`
+- `requireFullscreen`, `enableWebcam`, `enableScreenMonitoring`
+- `blockCopyPaste`, `blockRightClick`
+- `proctoringStoragePath`
+- `locationMode`: `ONLINE`, `CAMPUS`
+- `allowedIpRanges`
+- `distributionMode`: `FIXED_ORDER`, `SHUFFLE_QUESTIONS`, `SHUFFLE_OPTIONS`, `SHUFFLE_QUESTIONS_AND_OPTIONS`, `RANDOM_SUBSET`
+- `randomQuestionCount`
+- `resultReleaseMode`: `IMMEDIATE`, `MANUAL`, `SCHEDULED`, `NEVER`
+- `resultReleaseAt`, `resultsPublishedAt`
+- `reviewPolicy`: `NONE`, `SCORE_ONLY`, `ANSWERS_NO_KEY`, `FULL_AFTER_RELEASE`
+- `reviewStartAt`, `reviewEndAt`
+- `status`: `DRAFT`, `SCHEDULED`, `OPEN`, `CLOSED`, `CANCELLED`
+- `publishedAt`, `cancelledAt`, `cancellationReason`
+- `makeupOfScheduleId`
+- `createdById`
 
-# 10. Violation
+### ExamScheduleStudent
 
-## Violation
+Danh sach student target truc tiep cho schedule.
 
-| Field          | Type      |
-| -------------- | --------- |
-| id             | UUID      |
-| attempt_id     | UUID      |
-| violation_type | ENUM      |
-| severity       | ENUM      |
-| evidence_urls  | JSONB     |
-| description    | TEXT      |
-| detected_at    | TIMESTAMP |
+Rang buoc: `(examScheduleId, studentId)` unique.
 
----
+### ExamScheduleCourse
 
-## Notification
+Join giua schedule va course offering.
 
-| Field      | Type      |
-| ---------- | --------- |
-| id         | UUID      |
-| user_id    | UUID      |
-| title      | VARCHAR   |
-| content    | TEXT      |
-| is_read    | BOOLEAN   |
-| created_at | TIMESTAMP |
-| updated_at | TIMESTAMP |
+Rang buoc: `(examScheduleId, courseOfferingId)` unique.
 
----
+### ExamScheduleProctor
 
-## AuditLog
+Phan cong proctor theo schedule course.
 
-| Field       | Type      |
-| ----------- | --------- |
-| id          | UUID      |
-| user_id     | UUID      |
-| action      | VARCHAR   |
-| entity_type | VARCHAR   |
-| entity_id   | UUID      |
-| metadata    | JSONB     |
-| created_at  | TIMESTAMP |
-| updated_at  | TIMESTAMP |
+Rang buoc: `(examScheduleCourseId, teacherId)` unique.
 
----
+## Attempt and Grading
 
-### Notes
+### ExamAttempt
 
-- `selected_option_ids` stores selected answers for multiple-choice questions.
+Field chinh:
 
-Example:
+- `attemptNo`
+- `startedAt`, `deadlineAt`, `submittedAt`, `lastSavedAt`
+- `endedBy`: `STUDENT`, `TIMEOUT`, `SYSTEM`, `PROCTOR`
+- `status`: `IN_PROGRESS`, `SUBMITTED`, `AUTO_SUBMITTED`, `GRADING`, `GRADED`, `PUBLISHED`, `INVALIDATED`
+- `totalScore`, `autoScore`, `manualScore`
+- violation viewed metadata
+- invalidation metadata
+- `version`
+- `examScheduleId`, `courseOfferingId`, `studentId`
 
-```json
-["uuid-option-1", "uuid-option-3"]
-```
+Rang buoc: `(examScheduleId, studentId, attemptNo)` unique.
 
-# 11. ENUM Definitions
+### GradeAppeal
 
-## UserRole
+Moi attempt chi co mot phuc khao.
 
-- ADMIN
-- TEACHER
-- STUDENT
+Field chinh:
 
-## UserStatus
+- `reason`
+- `status`: `PENDING`, `IN_REVIEW`, `RESOLVED`, `REJECTED`
+- `teacherReply`
+- `handledAt`
+- `attemptId`, `studentId`, `handledById`
 
-- ACTIVE
-- INACTIVE
+Rang buoc: `attemptId` unique.
 
-## SemesterStatus
+### ExamAttemptQuestion
 
-- UPCOMING
-- ACTIVE
-- CLOSED
+Snapshot thu tu cau hoi cho tung attempt:
 
-## CourseOfferingStatus
+- `displayOrder`
+- `shuffledOptionIds`
 
-- ACTIVE
-- CLOSED
+Rang buoc:
 
-## QuestionType
+- `(attemptId, examQuestionId)` unique
+- `(attemptId, displayOrder)` unique
 
-- SINGLE_CHOICE
-- MULTIPLE_CHOICE
-- PROGRAMMING
+### StudentAnswer
 
-## QuestionDifficulty
+Luu cau tra loi hien tai: `selectedOptionIds`, `draftSourceCode`, `score`, `isCorrect`.
 
-- EASY
-- MEDIUM
-- HARD
+Rang buoc: `(attemptId, examQuestionId)` unique.
 
-## QuestionSource
+### ProgrammingSubmission
 
-- MANUAL
-- AI_GENERATED
-- IMPORTED
+Ket qua nop/cham code:
 
-## ExamStatus
+- `clientRequestId` unique
+- `submissionNo`
+- `sourceCode`
+- `language`
+- `status`
+- score/test summary/runtime fields
 
-- DRAFT
-- PUBLISHED
-- CLOSED
+Rang buoc: `(attemptId, examQuestionId, submissionNo)` unique.
 
-## AttemptStatus
+### ProgrammingSubmissionTestResult
 
-- IN_PROGRESS
-- SUBMITTED
-- EXPIRED
+Ket qua tung test case cua submission.
 
-## AttemptEndedBy
+Rang buoc: `(submissionId, testCaseId)` unique.
 
-- STUDENT
-- TIMEOUT
-- SYSTEM
+## Proctoring
 
-## ViolationType
+### ExamSession
 
-- TAB_SWITCH
-- FULLSCREEN_EXIT
-- NO_FACE
-- MULTIPLE_FACES
-- INACTIVITY
+Trang thai runtime cua attempt:
 
-## SeverityLevel
+- `socketId`, `ipAddress`, `deviceInfo`
+- `lastHeartbeat`, `isOnline`
+- `webcamStatus`: `NOT_REQUIRED`, `PENDING_PERMISSION`, `ACTIVE`, `DISCONNECTED`, `PERMISSION_DENIED`, `BLOCKED`
+- `screenShareStatus`: `NOT_REQUIRED`, `PENDING_PERMISSION`, `ACTIVE`, `STOPPED`, `PERMISSION_DENIED`
+- heartbeat webcam/screen
 
-- LOW
-- MEDIUM
-- HIGH
+Rang buoc: `attemptId` unique.
 
-# 12. Relationship Summary
+### Violation
 
-User (Teacher) 1 -> N CourseOffering
-User (Student) N <-> N CourseOffering via Enrollment
-Semester 1 -> N CourseOffering
-Subject 1 -> N CourseOffering
-CourseOffering 1 -> N Material
-User (Teacher) 1 -> N Question
-Subject 1 -> N Question
-CourseOffering 1 -> N Exam
-User (Teacher) 1 -> N Exam
-Exam 1 -> N ExamQuestion
-Question 1 -> N ExamQuestion
-Exam 1 -> N ExamAttempt
-User (Student) 1 -> N ExamAttempt
-ExamAttempt 1 -> N ExamAttemptQuestion
-Question 1 -> N ExamAttemptQuestion
-ExamAttempt 1 -> N StudentAnswer
-Question 1 -> N StudentAnswer
-StudentAnswer 1 -> N ProgrammingSubmission
-Question 1 -> N QuestionOption
-Question 1 -> N ProgrammingTestCase
-ExamAttempt 1 -> N ExamSession
-ExamAttempt 1 -> N Violation
-User 1 -> N Notification
-User 1 -> N AuditLog
+Field chinh:
 
-## General Conventions
+- `violationType`
+- `source`: `WEBCAM`, `SCREEN`, `BROWSER`, `PROCTOR`
+- `severity`: `LOW`, `MEDIUM`, `HIGH`
+- `detectedBy`: `SYSTEM`, `PROCTOR`
+- `reviewStatus`: `PENDING`, `REVIEWED`, `CONFIRMED`, `DISMISSED`, `WARNED`, `FORCE_SUBMITTED`, `INVALIDATED`
+- `evidenceUrls` legacy JSON
+- `metadata`
+- timing/review fields
+- `attemptId`, `detectedById`, `reviewedById`
 
-- All primary keys use UUID.
-- All timestamps are stored in UTC.
-- All tables should include foreign key constraints.
-- Cascade delete should be carefully configured.
-- Soft delete may be implemented in the future using `deleted_at`.
+`ViolationType` hien gom: `TAB_SWITCH`, `FULLSCREEN_EXIT`, `NO_FACE`, `MULTIPLE_FACES`, `INACTIVITY`, `LOOKING_AWAY`, `PHONE_DETECTED`, `COPY_PASTE`, `RIGHT_CLICK`, `CAMERA_BLOCKED`, `CAMERA_DISCONNECTED`, `CAMERA_PERMISSION_DENIED`, `SCREEN_SHARE_STOPPED`, `SCREEN_PERMISSION_DENIED`, `PROCTOR_WEBCAM_CAPTURE`, `PROCTOR_SCREEN_CAPTURE`.
+
+### ViolationEvidence
+
+Metadata file evidence:
+
+- `evidenceType`: `WEBCAM_IMAGE`, `SCREEN_IMAGE`
+- `storageProvider`, `bucket`, `objectName`, `storagePath`
+- `fileName`, `contentType`, `fileSize`
+- `capturedById`
+
+## System
+
+### Notification
+
+Field: `title`, `content`, `link`, `isRead`, `userId`.
+
+### AuditLog
+
+Field: `action`, `entityType`, `entityId`, `metadata`, `userId`, `ipAddress`, `userAgent`.
+
+### CodeGenerationSetting
+
+Cau hinh prefix/digits sinh ma: `studentPrefix`, `studentDigits`, `teacherPrefix`, `teacherDigits`, `adminPrefix`, `adminDigits`.

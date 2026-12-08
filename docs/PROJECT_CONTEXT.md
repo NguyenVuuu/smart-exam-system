@@ -1,310 +1,206 @@
-# SOES - Hệ thống Thi Trực tuyến Thông minh
+# SOES - Smart Online Examination System
 
-## 1. Tổng quan dự án
+## 1. Tong quan du an
 
-**SOES (Smart Online Examination System)** là một nền tảng thi trực tuyến có tích hợp Trí tuệ nhân tạo (AI), được thiết kế nhằm hỗ trợ các cơ sở giáo dục tổ chức các kỳ thi trực tuyến một cách an toàn, thông minh và hiệu quả.
+SOES la nen tang thi truc tuyen cho moi truong giao duc, tap trung vao quan ly hoc vu, ngan hang cau hoi, tao de thi, lap lich thi, lam bai, cham diem, giam sat chong gian lan va cong bo ket qua.
 
-Hệ thống cung cấp các chức năng quản lý học kỳ, lớp học phần, tài liệu học tập, đề thi, chấm điểm tự động và các cơ chế chống gian lận trong quá trình thi.
+Codebase hien tai gom:
 
----
+- Backend Express/TypeScript theo modular monolith.
+- Frontend React/Vite theo feature-based UI cho Admin, Teacher va Student.
+- PostgreSQL/Prisma lam nguon du lieu chinh.
+- Redis cho refresh token, blacklist token va trang thai realtime.
+- Socket.IO cho realtime proctoring va WebRTC signaling.
+- Gemini cho AI question generation.
+- Judge0 CE cho cham bai lap trinh.
+- AWS S3 cho course materials, question images, AI source files, system assets va proctoring evidence.
 
-## 2. Mục tiêu dự án
+## 2. Doi tuong su dung va Mo hinh Tai khoan
 
-Các mục tiêu chính của dự án bao gồm:
+### Mo hinh Tai khoan duy nhat (Single User Account)
 
-- Số hóa quy trình tổ chức thi trong môi trường giáo dục.
-- Giảm khối lượng công việc của giảng viên trong việc tạo đề và chấm điểm.
-- Tự động sinh câu hỏi bằng AI.
-- Hỗ trợ cả bài thi trắc nghiệm và bài thi lập trình.
-- Phát hiện và ghi nhận các hành vi đáng ngờ trong quá trình thi.
-- Nâng cao tính công bằng và tính trung thực trong các kỳ thi trực tuyến.
+He thong ap dung kien truc **1 User = 1 Tai khoan duy nhat**:
+- Nguoi dung chi co duy nhat mot thuc the `User` luu thong tin dang nhap chung: `password` (bcrypt), `status` (`ACTIVE`, `INACTIVE`, `SUSPENDED`), `roles` (`UserRole[]`), `username` (unique, nullable), `email` (unique, nullable), `phoneNumber`, `fullName`, `avatarUrl`.
+- 5 vai tro trong he thong duoc dinh nghia tai enum `UserRole`: `ADMIN`, `EDUCATION_OFFICER`, `TEACHER`, `DEPARTMENT_HEAD`, `STUDENT`.
+- Cac bang profile `Student`, `Teacher`, `Admin` khong luu mat khau ma chi dong vai tro profile hoc vu/chuyen mon.
+- Nguoi dung chi dang nhap bang `username`, trong do `username` phai trung voi ma tai khoan (vi du `22002885`). Email va ma dinh danh profile khong duoc chap nhan.
+- Khi dang nhap:
+  - Neu user chi co **1 role**: he thong phat token ngay va chuyen huong truc tiep vao trang chu tuong ung.
+  - Neu user co **tu 2 role tro len**: he thong hien thi danh sach cac o lua chon (boxes) dai dien cho tung role ma user so huu. Chon role nao se gui request xac nhan va redirect den giao dien cua role do.
 
----
+### Admin
 
-## 3. Đối tượng sử dụng
+Admin quan tri he thong va hoc vu:
 
-### Quản trị viên (Administrator)
+- Quan ly khoa/bo mon, hoc ky, mon hoc, lop hoc phan.
+- Quan ly user, tai khoan theo vai tro, ghi danh sinh vien.
+- Quan ly lich thi tap trung, dac biet final exam.
+- Theo doi shared question bank, exam tracking, audit logs va monitoring.
+- Cau hinh he thong, logo, defaults, tich hop va code generation settings.
 
-Chịu trách nhiệm quản lý toàn bộ hệ thống.
+Role: `ADMIN` (Admin.role = ADMIN).
 
-Các nhiệm vụ chính:
+### Giao vu (Education Officer)
 
-- Quản lý tài khoản người dùng.
-- Quản lý học kỳ.
-- Quản lý môn học.
-- Giám sát hoạt động của hệ thống.
-- Quản lý cấu hình hệ thống.
+Giao vu ho tro cong tac hanh chinh va to chuc ky thi:
 
-### Giảng viên (Teacher)
+- Co quyen truy cap backoffice theo permission duoc cap.
+- Khong co quyen SETTINGS_MANAGE mac dinh.
 
-Chịu trách nhiệm tổ chức và quản lý các kỳ thi.
+Role: `EDUCATION_OFFICER` (Admin.role = EDUCATION_OFFICER, prefix `GVO`).
 
-Các nhiệm vụ chính:
+### Teacher
 
-- Quản lý các lớp học phần.
-- Tải lên tài liệu học tập.
-- Tạo đề thi.
-- Sinh câu hỏi bằng AI.
-- Xem xét và công bố đề thi.
-- Giám sát sinh viên trong quá trình thi.
-- Xem nhật ký và bằng chứng gian lận.
-- Chấm điểm bài thi.
-- Xem xét và quản lý kết quả thi.
+Teacher to chuc day hoc va danh gia:
 
-### Sinh viên (Student)
+- Quan ly cac lop hoc phan minh phu trach.
+- Dang bai viet, tai lieu hoc tap va attachments.
+- Tao va quan ly cau hoi ca nhan, chia se cau hoi vao ngan hang cau hoi mon hoc.
+- Tao de thi, section, cau hoi snapshot, lap lich thi quiz/midterm.
+- Sinh cau hoi bang AI tu course material hoac file upload.
+- Giam sat realtime, xem/cap nhat vi pham, chup bang chung thu cong.
+- Cham diem, finalize diem, cong bo ket qua, xu ly phuc khao.
 
-Chịu trách nhiệm tham gia các kỳ thi.
+Role: `TEACHER` (Teacher.position = LECTURER).
 
-Các nhiệm vụ chính:
+### Truong bo mon (Department Head)
 
-- Truy cập các lớp học phần được phân công.
-- Tham gia kỳ thi.
-- Nộp đáp án và mã nguồn.
-- Xem kết quả thi và phản hồi.
+Truong bo mon co day du chuc nang giang vien, them:
 
----
+- `APPROVE_SHARED_QUESTION`: duyet cau hoi vao ngan hang chung.
+- `APPROVE_FINAL_EXAM`: duyet de thi cuoi ky.
+- `VIEW_DEPARTMENT_EXAMS`: xem de thi cua bo mon.
+- `VIEW_DEPARTMENT_REPORTS`: xem bao cao cua bo mon.
 
-## 4. Các chức năng chính
+Role: `DEPARTMENT_HEAD` (Teacher.position = DEPARTMENT_HEAD).
 
-### Quản lý học phần
+### Student
 
-- Quản lý học kỳ.
-- Quản lý môn học.
-- Quản lý lớp học phần.
-- Phân công giảng viên cho lớp học phần.
-- Ghi danh sinh viên vào lớp học phần.
-- Nhập danh sách sinh viên từ tệp Excel hoặc CSV.
+Student su dung cong thong tin hoc tap va lam bai:
 
-### Quản lý tài liệu học tập
+- Xem dashboard, mon/lop dang hoc, timeline, bai viet, tai lieu, thanh vien.
+- Xem lich thi, chi tiet ky thi va dieu kien vao thi.
+- Lam bai trac nghiem/lap trinh, autosave, submit, run code.
+- Gui heartbeat webcam/screen, ghi nhan vi pham phia client.
+- Xem ket qua khi thoa chinh sach cong bo diem.
+- Tao phuc khao diem cho attempt da co ket qua.
 
-- Tải lên tài liệu PDF, DOCX và PPTX.
-- Quản lý tài liệu theo từng lớp học phần.
-- Lựa chọn tài liệu để AI sử dụng trong việc sinh câu hỏi.
-- Mỗi tài liệu thuộc về một lớp học phần cụ thể.
-- Giảng viên tự quản lý tài liệu của mình một cách độc lập.
-- Ngăn chặn việc trùng tên tệp trong cùng một lớp học phần.
+Role: `STUDENT`.
 
-### Sinh câu hỏi bằng AI
+## 3. Chuc nang chinh
 
-Sinh câu hỏi từ các tài liệu học tập đã được lựa chọn.
+### Hoc vu va lop hoc phan
 
-**AI chỉ đóng vai trò hỗ trợ, giảng viên là người đưa ra quyết định cuối cùng.**
+- `Department`, `Semester`, `Subject`, `CourseOffering`, `Enrollment`.
+- Course offering dai dien cho mot mon hoc trong mot hoc ky do mot teacher phu trach.
+- Sinh vien khong tu dang ky lop; Admin quan ly enrollment.
+- He thong chan ghi danh trung cung mon trong cung hoc ky qua unique `(studentId, subjectId, semesterId)`.
 
-Các loại câu hỏi được hỗ trợ:
+### Noi dung hoc tap
 
-- Câu hỏi trắc nghiệm một đáp án.
-- Câu hỏi trắc nghiệm nhiều đáp án.
-- Câu hỏi lập trình.
+- `Post` theo lop hoc phan, co `DRAFT`, `PUBLISHED`, `HIDDEN`, pin va attachments.
+- `Material` theo lop hoc phan, unique file name trong tung course offering.
+- Storage provider ho tro `LOCAL`, `SUPABASE`, `S3`; runtime hien dung S3.
 
-Giảng viên có thể:
+### Ngan hang cau hoi
 
-- Sinh câu hỏi tự động.
-- Xem trước các câu hỏi do AI tạo.
-- Chỉnh sửa câu hỏi.
-- Lưu câu hỏi vào ngân hàng câu hỏi.
+- Question type: `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `PROGRAMMING`.
+- Difficulty: `EASY`, `MEDIUM`, `HARD`.
+- Source: `MANUAL`, `AI_GENERATED`, `IMPORTED`.
+- Cau hoi lap trinh co language `JAVA`, `C`, `CPP`, config time/memory/code size va test cases.
+- Cau hoi co the archived, va co the duoc dua vao `QuestionBankItem` voi trang thai `PENDING`, `APPROVED`, `REJECTED`.
 
-### Quản lý ngân hàng câu hỏi
+### AI question generation
 
-- Tạo và quản lý ngân hàng câu hỏi.
-- Tổ chức câu hỏi theo môn học và quyền sở hữu.
-- Tìm kiếm và lọc câu hỏi.
-- Tái sử dụng câu hỏi trong các kỳ thi sau.
+AI module ho tro:
 
-### Quản lý đề thi
+- `GENERATE_FROM_MATERIAL`: sinh cau hoi tu course material.
+- `EXTRACT_EXISTING_EXAM`: trich xuat cau hoi tu file de thi upload.
+- Source type: `COURSE_MATERIAL`, `UPLOAD_FILE`.
+- Target: objective (`SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`) hoac `PROGRAMMING`.
 
-Giảng viên có thể tạo đề thi bằng nhiều phương thức:
+Ket qua duoc validate/normalize, luu vao `AIGenerationHistory`, lien ket material/source files va tao question de teacher review/trien khai tiep.
 
-- Tạo câu hỏi thủ công.
-- Chọn câu hỏi từ ngân hàng câu hỏi.
-- Sinh câu hỏi bằng AI.
-- Kết hợp câu hỏi thủ công, câu hỏi từ ngân hàng và câu hỏi do AI tạo.
+### De thi va lich thi
 
-Các loại đề thi được hỗ trợ:
+Code hien tai tach ro:
 
-- Đề thi trắc nghiệm một đáp án.
-- Đề thi trắc nghiệm nhiều đáp án.
-- Đề thi lập trình.
-- Đề thi hỗn hợp.
+- `Exam`: de thi/bo cau hoi, section, snapshot cau hoi, format, type va lifecycle noi dung.
+- `ExamSchedule`: ca thi/lap lich cu the, thoi gian, password, proctoring flags, distribution, result release, review policy, target course/student va proctor.
 
-### Thi lập trình
+`Exam.type`: `QUIZ`, `MIDTERM`, `FINAL`.
 
-Các ngôn ngữ lập trình được hỗ trợ:
+`Exam.status`: `DRAFT`, `READY`, `LOCKED`, `ARCHIVED`.
 
-- Java
-- C
-- C++
+`ExamSchedule.status`: `DRAFT`, `SCHEDULED`, `OPEN`, `CLOSED`, `CANCELLED`.
 
-Các bài lập trình được xây dựng theo dạng chương trình Console và được chấm điểm tự động bằng các bộ Test Case đã được định nghĩa.
+Teacher tao/lap lich regular exam khong phai final. Final exam duoc lap lich tap trung tu Admin. Teacher co the tao makeup schedule cho schedule duoc phep.
 
-### Chấm điểm tự động
+### Lam bai va cham diem
 
-Hệ thống tự động chấm:
+- `ExamAttempt` theo schedule/student/attempt number.
+- Cau hoi trong attempt duoc snapshot thu tu tai `ExamAttemptQuestion`, co `shuffledOptionIds`.
+- `StudentAnswer` luu dap an/draft source code hien tai.
+- `ProgrammingSubmission` luu lan nop code chinh thuc va `ProgrammingSubmissionTestResult`.
+- Objective questions va programming submissions duoc cham tu dong; teacher co the manual grade/finalize.
+- Attempt co the bi `INVALIDATED` khi proctor/teacher xu ly vi pham.
 
-- Bài thi trắc nghiệm.
-- Bài thi lập trình dựa trên các Test Case.
+### Cong bo ket qua va xem lai
 
-Giảng viên có thể:
+Ket qua duoc quan ly tren `ExamSchedule`:
 
-- Xem kết quả chấm.
-- Điều chỉnh điểm thủ công khi cần thiết.
+- `resultReleaseMode`: `IMMEDIATE`, `MANUAL`, `SCHEDULED`, `NEVER` trong schema.
+- API teacher hien cho phep cap nhat `IMMEDIATE`, `MANUAL`, `SCHEDULED`.
+- `resultsPublishedAt` danh dau da cong bo.
+- `reviewPolicy`: `NONE`, `SCORE_ONLY`, `ANSWERS_NO_KEY`, `FULL_AFTER_RELEASE`.
 
-### Chống gian lận và giám sát thi
+Student chi thay diem/noi dung review khi attempt va schedule thoa policy cong bo.
 
-Hệ thống cung cấp nhiều cơ chế chống gian lận.
+### Proctoring
 
-**Giám sát trình duyệt:**
+He thong theo doi:
 
-- Phát hiện chuyển tab.
-- Phát hiện thoát chế độ toàn màn hình.
-- Chặn sao chép và dán.
-- Chặn nhấp chuột phải.
-- Phát hiện người dùng không hoạt động.
+- Browser: tab switch, fullscreen exit, inactivity, copy/paste, right click.
+- Webcam: no face, multiple faces, looking away, phone detected, camera blocked/disconnected/permission denied.
+- Screen share: stopped, permission denied.
+- Proctor manual capture: webcam/screen evidence.
 
-**Giám sát webcam:**
+Realtime dung Socket.IO va WebRTC signaling. Evidence luu metadata trong DB va file trong S3; endpoint `/api/local-evidence` chi con de doc du lieu local legacy neu con.
 
-- Phát hiện không có khuôn mặt.
-- Phát hiện nhiều khuôn mặt.
-- Tự động chụp ảnh webcam khi phát hiện hành vi đáng ngờ.
-- Ghi nhận các sự kiện gian lận.
+### Notification, audit va phuc khao
 
-Mọi hành vi đáng ngờ đều được ghi lại để giảng viên xem xét.
+- `Notification` cho user, co link va read state.
+- `AuditLog` ghi action/entity/metadata/ip/userAgent.
+- `GradeAppeal` moi attempt chi co mot phuc khao; Teacher xu ly `PENDING`, `IN_REVIEW`, `RESOLVED`, `REJECTED`.
 
-### Giám sát thời gian thực
+## 4. Cong nghe hien tai
 
-Giảng viên có thể:
+Frontend:
 
-- Theo dõi tiến trình làm bài theo thời gian thực.
-- Nhận cảnh báo khi phát hiện gian lận.
-- Xem bằng chứng và lịch sử các sự kiện vi phạm.
+- React 19, React Router 7, Vite 8, TypeScript 6.
+- Tailwind CSS 4, lucide-react, recharts, sonner.
+- TanStack Query, Zustand, Axios, Socket.IO Client.
+- MediaPipe Tasks Vision, Monaco Editor, TinyMCE.
+- Playwright cho browser vision tests.
 
-### Quản lý kết quả
+Backend:
 
-- Lưu trữ kết quả thi.
-- Lưu trữ thông tin chấm điểm chi tiết.
-- Cung cấp báo cáo điểm số.
-- Cho phép sinh viên xem kết quả sau khi được công bố.
-- Cung cấp chức năng xem chi tiết bài làm cho giảng viên và quản trị viên.
-- Xuất báo cáo điểm dưới định dạng Excel.
+- Node.js, Express 5, TypeScript 6, Prisma 5.
+- JWT, bcrypt, cookie-parser, CORS.
+- Zod validation.
+- Socket.IO va Socket.IO Redis adapter.
+- ioredis.
+- AWS S3 SDK.
+- Gemini SDK `@google/genai`.
 
----
+Infrastructure local:
 
-## 5. Vai trò người dùng
+- `docker-compose.yml` chay PostgreSQL, Redis, Judge0 DB/server/workers.
+- Frontend va backend chay rieng bang `npm run dev` trong tung thu muc.
 
-Hiện tại hệ thống hỗ trợ ba vai trò:
+## 5. Kien truc
 
-| Vai trò | Mô tả                     |
-| ------- | ------------------------- |
-| ADMIN   | Quản trị viên hệ thống    |
-| TEACHER | Giảng viên và người ra đề |
-| STUDENT | Người tham gia kỳ thi     |
-
----
-
-## 6. Công nghệ sử dụng
-
-### Frontend
-
-- React
-- Vite
-- Tailwind CSS
-- TypeScript
-- Shadcn UI
-- TanStack Query
-- Zustand
-- Socket.IO Client
-- Axios
-
-### Backend
-
-- Node.js
-- Express.js
-- Socket.IO
-- Prisma ORM
-- Xác thực JWT
-
-### Cơ sở dữ liệu
-
-- PostgreSQL
-- Prisma ORM
-- Redis
-
-### Trí tuệ nhân tạo (AI)
-
-- Gemini API
-
-### Chống gian lận
-
-- WebRTC (getUserMedia API)
-- Giám sát sự kiện trình duyệt
-- MediaPipe Face Detection
-- Socket.IO
-
-### Lưu trữ
-
-- MinIO
-
-### Thực thi mã nguồn
-
-- Judge0 CE
-
-### Triển khai hệ thống
-
-- Vercel (Frontend)
-- Railway hoặc VPS (Backend)
-- Máy chủ PostgreSQL
-
----
-
-## 6A. Tổng quan kiến trúc
-
-Hệ thống áp dụng các mô hình kiến trúc sau:
-
-- **Backend:** Kiến trúc Modular Monolith.
-- **Thiết kế nội bộ Backend:** Kiến trúc phân tầng (Layered Architecture).
-- **Frontend:** Kiến trúc theo tính năng (Feature-Based Architecture).
-- **Giao tiếp:** REST API và Socket.IO(WebSocket) .
-
----
-
-## 7. Yêu cầu phi chức năng
-
-### Bảo mật
-
-- Xác thực bằng JWT.
-- Phân quyền theo vai trò (RBAC).
-- Mã hóa mật khẩu an toàn.
-- Môi trường làm bài được bảo vệ.
-
-### Độ tin cậy
-
-- Hệ thống tự động lưu tiến độ làm bài theo định kỳ.
-- Cho phép sinh viên tiếp tục làm bài sau khi bị gián đoạn kết nối mạng tạm thời.
-
-### Hiệu năng
-
-- Hỗ trợ nhiều phiên thi đồng thời.
-- Xử lý sự kiện theo thời gian thực.
-- Nộp bài và chấm điểm nhanh.
-
-### Khả năng mở rộng
-
-- Kiến trúc dạng module.
-- Dễ dàng mở rộng thêm các chức năng trong tương lai.
-
-### Tính sẵn sàng
-
-- Hệ thống phải hoạt động ổn định trong suốt thời gian diễn ra kỳ thi.
-- Tự động lưu và bảo toàn tiến độ làm bài của sinh viên.
-
----
-
-## 8. Định hướng phát triển trong tương lai
-
-Các cải tiến tiềm năng bao gồm:
-
-- Hỗ trợ ứng dụng trên thiết bị di động.
-- Phát hiện hướng nhìn bằng AI nâng cao.
-- Phát hiện lời nói trong quá trình thi.
-- Hỗ trợ thêm nhiều ngôn ngữ lập trình.
-- Ghi hình video trong suốt quá trình thi.
-- Dashboard phân tích và thống kê chi tiết.
+- Backend: modular monolith, moi module gom routes/controllers/services/repositories/validators/mappers/dtos khi can.
+- Frontend: feature-based theo `pages/admin`, `pages/teacher`, `pages/student`, dung router role guard.
+- Giao tiep: REST API cho nghiep vu, Socket.IO/WebRTC cho realtime proctoring.
+- Nguon su that schema: `be/soes-be/prisma/schema.prisma`.

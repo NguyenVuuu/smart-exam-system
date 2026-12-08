@@ -1,0 +1,478 @@
+import { AlertTriangle, RefreshCw, ShieldAlert, Video } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { useDebounce } from 'use-debounce'
+import AppSelect from '../../components/common/AppSelect'
+import { formatDateTime } from '../../utils/date.utils'
+import TeacherPageHeader from './components/TeacherPageHeader'
+import TeacherSidebar from './components/TeacherSidebar'
+import TeacherTablePanel from './components/TeacherTablePanel'
+import TeacherToolbar from './components/TeacherToolbar'
+import TeacherTopBar from './components/TeacherTopBar'
+import { ExamDetailBackButton } from './components/exam-detail/ExamDetailBackButton'
+import EvidenceImageModal from './components/proctoring/EvidenceImageModal'
+import ExtendTimeModal from './components/proctoring/ExtendTimeModal'
+import ProctoringActionModal from './components/proctoring/ProctoringActionModal'
+import LiveStreamPanel from './components/proctoring/LiveStreamPanel'
+import ProctoringAssignmentPicker from './components/proctoring/ProctoringAssignmentPicker'
+import ProctoringMetrics from './components/proctoring/ProctoringMetrics'
+import StudentLiveTable from './components/proctoring/StudentLiveTable'
+import FaceManualReviewPanel from './components/proctoring/FaceManualReviewPanel'
+import ViolationLogTable from './components/proctoring/ViolationLogTable'
+import { violationTypeLabels } from './constants/violationLog.constants'
+import { useTeacherProctorAssignments } from './hooks/useTeacherProctorAssignments'
+import { useLiveProctorSocket } from './hooks/useLiveProctorSocket'
+import {
+  extendTeacherAttemptTime,
+  forceSubmitTeacherAttempt,
+  getTeacherLiveProctoringSessions,
+  getTeacherLiveProctoringViolations,
+  reviewTeacherViolation,
+} from './api/teacher-exams.api'
+import type { ProctoringSessionRecord, ViolationRecord } from './types/teacher-exam.types'
+import type { TeacherPaginationMeta } from './api/teacher-exams.api'
+import type { ProctorAssignmentApiDto } from './types/teacher-course-api.types'
+
+type ProctoringTab = 'live' | 'violations' | 'face'
+
+const REFRESH_MS = 10_000
+const ASSIGNMENT_PAGE_SIZE = 10
+const VIOLATION_PAGE_SIZE = 10
+const emptyViolationPagination: TeacherPaginationMeta = {
+  page: 1,
+  pageSize: VIOLATION_PAGE_SIZE,
+  totalItems: 0,
+  totalPages: 1,
+}
+
+function reviewStatusLabel(status: NonNullable<ViolationRecord['reviewStatus']>) {
+  switch (status) {
+    case 'PENDING': return 'Chưa xem'
+    case 'REVIEWED': return 'Đã xem'
+    case 'CONFIRMED': return 'Xác nhận vi phạm'
+    case 'DISMISSED': return 'Bỏ qua vi phạm'
+    case 'WARNED': return 'Đã cảnh cáo sinh viên'
+    case 'FORCE_SUBMITTED': return 'Buộc nộp bài'
+    case 'INVALIDATED': return 'Hủy bài'
+    default: return status
+  }
+}
+
+export default function TeacherLiveProctorPage() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const scheduleId = params.get('scheduleId') ?? ''
+  const [assignmentPage, setAssignmentPage] = useState(1)
+  const [assignmentSearch, setAssignmentSearch] = useState('')
+  const [debouncedAssignmentSearch] = useDebounce(assignmentSearch.trim(), 300)
+  const assignmentQuery = useMemo(() => ({
+    page: assignmentPage,
+    pageSize: ASSIGNMENT_PAGE_SIZE,
+    keyword: debouncedAssignmentSearch || undefined,
+    status: 'OPEN' as const,
+  }), [assignmentPage, debouncedAssignmentSearch])
+  const assignmentsData = useTeacherProctorAssignments(assignmentQuery)
+
+  const [activeTab, setActiveTab] = useState<ProctoringTab>(() => params.get('tab') === 'violations' ? 'violations' : 'live')
+  const [sessions, setSessions] = useState<ProctoringSessionRecord[]>([])
+  const [violations, setViolations] = useState<ViolationRecord[]>([])
+  const [scheduleTitle, setScheduleTitle] = useState('Ca thi')
+  const [examId, setExamId] = useState('')
+  const [scheduleEnded, setScheduleEnded] = useState(() => params.get('scheduleStatus') === 'CLOSED')
+  const [liveSearchQuery, setLiveSearchQuery] = useState('')
+  const [violationSearchQuery, setViolationSearchQuery] = useState('')
+  const [debouncedViolationSearch] = useDebounce(violationSearchQuery.trim(), 300)
+  const [selectedViolationStudentId, setSelectedViolationStudentId] = useState('ALL')
+  const [selectedViolationType, setSelectedViolationType] = useState<'ALL' | ViolationRecord['type']>('ALL')
+  const [violationPage, setViolationPage] = useState(1)
+  const [violationPagination, setViolationPagination] = useState<TeacherPaginationMeta>(emptyViolationPagination)
+  const [refreshVersion, setRefreshVersion] = useState(0)
+  const [loadedRequestKey, setLoadedRequestKey] = useState('')
+  const [evidence, setEvidence] = useState<{ url: string; type: ViolationRecord['type'] } | null>(null)
+  const [extensionTarget, setExtensionTarget] = useState<ProctoringSessionRecord | null>(null)
+  const [isExtendingTime, setIsExtendingTime] = useState(false)
+  const [proctoringAction, setProctoringAction] = useState<{
+    action: 'WARN' | 'FORCE_SUBMIT'
+    attemptId?: string
+    violationId?: string
+    studentName: string
+    studentCode: string
+  } | null>(null)
+  const [isApplyingAction, setIsApplyingAction] = useState(false)
+
+  const {
+    liveAttemptId,
+    liveStreamType,
+    liveSessionId,
+    liveStatus,
+    remoteStream,
+    videoRef,
+    startLive,
+    stopLive,
+    captureManualLiveEvidence,
+  } = useLiveProctorSocket({
+    scheduleId,
+    violationPage,
+    debouncedViolationSearch,
+    selectedViolationStudentId,
+    selectedViolationType,
+    setSessions,
+    setViolations,
+    setViolationPagination,
+    setScheduleTitle,
+    onSwitchToLiveTab: () => setActiveTab('live'),
+  })
+
+  const requestKey = [
+    scheduleId,
+    violationPage,
+    debouncedViolationSearch,
+    selectedViolationStudentId,
+    selectedViolationType,
+  ].join(':')
+  const loading = Boolean(scheduleId) && loadedRequestKey !== requestKey
+
+  useEffect(() => {
+    if (!scheduleId) return
+
+    let active = true
+    void Promise.all([
+      getTeacherLiveProctoringSessions(scheduleId),
+      getTeacherLiveProctoringViolations(scheduleId, {
+        page: violationPage,
+        pageSize: VIOLATION_PAGE_SIZE,
+        keyword: debouncedViolationSearch || undefined,
+        studentId: selectedViolationStudentId === 'ALL' ? undefined : selectedViolationStudentId,
+        violationType: selectedViolationType === 'ALL' ? undefined : selectedViolationType,
+      }),
+    ]).then(([sessionData, violationItems]) => {
+      if (!active) return
+      const hasEnded = new Date(sessionData.schedule.endTime).getTime() <= Date.now()
+      setExamId(sessionData.schedule.examId)
+      setScheduleTitle(sessionData.schedule.title)
+      setScheduleEnded(hasEnded)
+      if (hasEnded) setActiveTab('violations')
+      setSessions(sessionData.items)
+      setViolations(violationItems.items)
+      setViolationPagination(violationItems.pagination)
+      setLoadedRequestKey(requestKey)
+    }).catch(() => {
+      if (!active) return
+      setLoadedRequestKey(requestKey)
+      toast.error('Không thể tải dữ liệu giám sát ca thi.')
+    })
+
+    return () => {
+      active = false
+    }
+  }, [debouncedViolationSearch, refreshVersion, requestKey, scheduleId, selectedViolationStudentId, selectedViolationType, violationPage])
+
+  const handleReviewViolation = useCallback(async (
+    violationId: string,
+    reviewStatus: NonNullable<ViolationRecord['reviewStatus']>,
+  ) => {
+    if (!examId || !scheduleId) return
+    if (reviewStatus === 'WARNED') {
+      const violation = violations.find((item) => item.id === violationId)
+      if (violation) setProctoringAction({ action: 'WARN', violationId, studentName: violation.studentName, studentCode: violation.studentCode })
+      return
+    }
+    if (reviewStatus === 'FORCE_SUBMITTED' || reviewStatus === 'INVALIDATED') return
+    try {
+      await reviewTeacherViolation(examId, scheduleId, violationId, {
+        reviewStatus,
+        reviewNote: reviewStatusLabel(reviewStatus),
+      })
+      setViolations((current) => current.map((violation) => violation.id === violationId
+        ? { ...violation, reviewStatus, reviewNote: reviewStatusLabel(reviewStatus), reviewedAt: new Date().toISOString() }
+        : violation))
+      toast.success('Đã cập nhật xử lý vi phạm.')
+    } catch {
+      toast.error('Không thể cập nhật xử lý vi phạm.')
+    }
+  }, [examId, scheduleId, violations])
+
+  const applyProctoringAction = useCallback(async (reason: string) => {
+    if (!proctoringAction || !examId || !scheduleId) return
+    setIsApplyingAction(true)
+    try {
+      if (proctoringAction.action === 'WARN' && proctoringAction.violationId) {
+        await reviewTeacherViolation(examId, scheduleId, proctoringAction.violationId, { reviewStatus: 'WARNED', reviewNote: reason })
+        setViolations((current) => current.map((item) => item.id === proctoringAction.violationId
+          ? { ...item, reviewStatus: 'WARNED', reviewNote: reason, reviewedAt: new Date().toISOString() }
+          : item))
+        toast.success('Đã gửi cảnh cáo cho sinh viên.')
+      } else if (proctoringAction.action === 'FORCE_SUBMIT' && proctoringAction.attemptId) {
+        const result = await forceSubmitTeacherAttempt(examId, scheduleId, proctoringAction.attemptId, reason)
+        if (result.gradingPending) toast.warning('Đã buộc nộp bài; phần chấm tự động cần được giảng viên kiểm tra lại.')
+        else toast.success('Đã buộc nộp bài. Các câu trả lời đã lưu được giữ để chấm và xem xét.')
+        setRefreshVersion((current) => current + 1)
+      }
+      setProctoringAction(null)
+    } catch {
+      toast.error('Không thể xử lý. Hãy kiểm tra trạng thái bài thi và thử lại.')
+    } finally {
+      setIsApplyingAction(false)
+    }
+  }, [examId, proctoringAction, scheduleId])
+
+  useEffect(() => {
+    if (!scheduleId) return
+    const intervalId = window.setInterval(() => setRefreshVersion((current) => current + 1), REFRESH_MS)
+    return () => window.clearInterval(intervalId)
+  }, [scheduleId])
+
+  const filteredSessions = useMemo(() => sessions.filter((session) => {
+    const keyword = liveSearchQuery.trim().toLocaleLowerCase('vi')
+    return !keyword ||
+      session.studentName.toLocaleLowerCase('vi').includes(keyword) ||
+      session.studentCode.toLocaleLowerCase('vi').includes(keyword)
+  }).sort((a, b) => Number(b.attemptStatus === 'IN_PROGRESS') - Number(a.attemptStatus === 'IN_PROGRESS')
+    || b.violationCount - a.violationCount || a.studentCode.localeCompare(b.studentCode)), [liveSearchQuery, sessions])
+
+  const violationStudentOptions = useMemo(() => [
+    { value: 'ALL', label: 'Tất cả sinh viên' },
+    ...sessions
+      .map((session) => ({
+        value: session.studentId,
+        label: `${session.studentCode} - ${session.studentName}`,
+      }))
+      .sort((first, second) => first.label.localeCompare(second.label, 'vi')),
+  ], [sessions])
+
+  const violationTypeOptions = useMemo(() => [
+    { value: 'ALL', label: 'Tất cả loại vi phạm' },
+    ...Object.entries(violationTypeLabels)
+      .map(([value, label]) => ({ value, label: label ?? value }))
+      .sort((first, second) => first.label.localeCompare(second.label, 'vi')),
+  ], [])
+
+  const openProctoringAssignment = useCallback((assignment: ProctorAssignmentApiDto) => {
+    const tab = assignment.status === 'CLOSED' ? 'violations' : 'live'
+    setActiveTab(tab)
+    setScheduleEnded(assignment.status === 'CLOSED')
+    setViolationSearchQuery('')
+    setSelectedViolationStudentId('ALL')
+    setSelectedViolationType('ALL')
+    setViolationPage(1)
+    navigate(`/teacher/proctoring?scheduleId=${encodeURIComponent(assignment.scheduleId)}&courseOfferingId=${encodeURIComponent(assignment.courseOffering.id)}&tab=${tab}&scheduleStatus=${assignment.status}&from=proctoring`)
+  }, [navigate])
+
+  const extendAttemptTime = useCallback(async (extraMinutes: number, reason: string) => {
+    if (!extensionTarget) return
+    setIsExtendingTime(true)
+    try {
+      const result = await extendTeacherAttemptTime(extensionTarget.attemptId, extraMinutes, reason)
+      toast.success(`Đã gia hạn ${result.extraMinutes} phút cho ${result.studentName}. Hạn mới: ${formatDateTime(result.newDeadline)}.`)
+      setExtensionTarget(null)
+      setRefreshVersion((current) => current + 1)
+    } catch {
+      toast.error('Không thể gia hạn thời gian làm bài.')
+    } finally {
+      setIsExtendingTime(false)
+    }
+  }, [extensionTarget])
+
+  const liveStudent = sessions.find((session) => session.attemptId === liveAttemptId) ?? null
+  const activeSessions = sessions.filter((session) => session.attemptStatus === 'IN_PROGRESS' && session.isOnline)
+  const onlineCount = activeSessions.length
+  const cameraActiveCount = activeSessions.filter((session) => session.webcamStatus === 'ACTIVE').length
+  const screenActiveCount = activeSessions.filter((session) => session.screenShareStatus === 'ACTIVE').length
+  const totalViolationCount = sessions.reduce((total, session) => total + session.violationCount, 0)
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
+      <TeacherSidebar />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <TeacherTopBar />
+        <main className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+          {scheduleId && (
+            <ExamDetailBackButton
+              onBack={() => navigate(params.get('from') === 'invigilation' ? '/teacher/invigilation-schedule' : '/teacher/proctoring')}
+              label={params.get('from') === 'invigilation' ? 'Quay lại lịch coi thi' : 'Quay lại giám sát ca thi'}
+            />
+          )}
+          <TeacherPageHeader
+            title="Giám sát ca thi"
+            description={scheduleId ? scheduleTitle : 'Chọn một ca thi từ lịch coi thi để mở phòng giám sát.'}
+            icon={<ShieldAlert size={21} />}
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  if (scheduleId) setRefreshVersion((current) => current + 1)
+                  else void assignmentsData.retry()
+                }}
+                disabled={scheduleId ? loading : assignmentsData.loading}
+                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer shadow-2xs"
+              >
+                <RefreshCw size={15} /> Làm mới
+              </button>
+            }
+          />
+
+          {!scheduleId ? (
+            <ProctoringAssignmentPicker
+              assignments={assignmentsData.assignments}
+              pagination={assignmentsData.pagination}
+              searchQuery={assignmentSearch}
+              loading={assignmentsData.loading}
+              error={assignmentsData.error}
+              onSearchChange={(query) => { setAssignmentSearch(query); setAssignmentPage(1) }}
+              onPageChange={setAssignmentPage}
+              onReset={() => { setAssignmentSearch(''); setAssignmentPage(1) }}
+              onRetry={assignmentsData.retry}
+              onOpen={openProctoringAssignment}
+            />
+          ) : (
+            <>
+              <ProctoringMetrics
+                onlineCount={onlineCount}
+                cameraActiveCount={cameraActiveCount}
+                screenActiveCount={screenActiveCount}
+                totalViolationCount={totalViolationCount}
+              />
+
+              <div className="flex flex-wrap gap-2 border-b border-gray-200">
+                {!scheduleEnded && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('live')}
+                    className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+                      activeTab === 'live' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    <Video size={16} /> Live proctoring
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('violations')}
+                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+                    activeTab === 'violations' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <AlertTriangle size={16} /> Nhật ký vi phạm ({totalViolationCount})
+                </button>
+                {!scheduleEnded && <button type="button" onClick={() => setActiveTab('face')}
+                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === 'face' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
+                  <ShieldAlert size={16} /> Xác minh danh tính
+                </button>}
+              </div>
+
+              {activeTab === 'face' && !scheduleEnded ? <FaceManualReviewPanel scheduleId={scheduleId} refreshVersion={refreshVersion} /> : activeTab === 'live' ? (
+                <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+                  <TeacherTablePanel>
+                    <TeacherToolbar
+                      filters={<h3 className="text-sm font-semibold text-slate-950">Sinh viên đang làm bài</h3>}
+                      searchValue={liveSearchQuery}
+                      onSearchChange={setLiveSearchQuery}
+                      searchPlaceholder="Tìm MSSV hoặc họ tên..."
+                      onReset={() => setLiveSearchQuery('')}
+                    />
+                    <StudentLiveTable
+                      sessions={filteredSessions}
+                      liveAttemptId={liveAttemptId}
+                      liveStreamType={liveStreamType}
+                      onStartLive={startLive}
+                      onStopLive={stopLive}
+                      onExtendTime={setExtensionTarget}
+                      onForceSubmit={(session) => setProctoringAction({ action: 'FORCE_SUBMIT', attemptId: session.attemptId, studentName: session.studentName, studentCode: session.studentCode })}
+                    />
+                  </TeacherTablePanel>
+
+                  <LiveStreamPanel
+                    liveStudent={liveStudent}
+                    liveStatus={liveStatus}
+                    liveSessionId={liveSessionId}
+                    liveStreamType={liveStreamType}
+                    remoteStream={remoteStream}
+                    videoRef={videoRef}
+                    onCapture={captureManualLiveEvidence}
+                  />
+                </div>
+              ) : (
+                <TeacherTablePanel>
+                  <TeacherToolbar
+                    filters={
+                      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+                        <h3 className="text-sm font-semibold text-slate-950">Nhật ký bằng chứng vi phạm</h3>
+                        <AppSelect
+                          value={selectedViolationStudentId}
+                          options={violationStudentOptions}
+                          onChange={(value) => {
+                            setSelectedViolationStudentId(value)
+                            setViolationPage(1)
+                          }}
+                          disabled={violationStudentOptions.length <= 1}
+                          placeholder="Lọc theo sinh viên"
+                          className="w-full sm:w-72"
+                          buttonClassName="rounded-lg"
+                        />
+                        <AppSelect
+                          value={selectedViolationType}
+                          options={violationTypeOptions}
+                          onChange={(value) => {
+                            setSelectedViolationType(value as 'ALL' | ViolationRecord['type'])
+                            setViolationPage(1)
+                          }}
+                          placeholder="Lọc theo loại vi phạm"
+                          className="w-full sm:w-64"
+                          buttonClassName="rounded-lg"
+                        />
+                      </div>
+                    }
+                    searchValue={violationSearchQuery}
+                    onSearchChange={(value) => {
+                      setViolationSearchQuery(value)
+                      setViolationPage(1)
+                    }}
+                    searchPlaceholder="Tìm MSSV hoặc họ tên..."
+                    onReset={() => {
+                      setViolationSearchQuery('')
+                      setSelectedViolationStudentId('ALL')
+                      setSelectedViolationType('ALL')
+                      setViolationPage(1)
+                    }}
+                  />
+                  <ViolationLogTable
+                    violations={violations}
+                    onViewEvidence={(url, type) => setEvidence({ url, type })}
+                    loading={loading}
+                    pagination={violationPagination}
+                    onPageChange={setViolationPage}
+                    onRefresh={() => setRefreshVersion((current) => current + 1)}
+                    onReviewViolation={handleReviewViolation}
+                  />
+                </TeacherTablePanel>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {extensionTarget && (
+        <ExtendTimeModal
+          session={extensionTarget}
+          submitting={isExtendingTime}
+          onClose={() => setExtensionTarget(null)}
+          onSubmit={extendAttemptTime}
+        />
+      )}
+
+      {proctoringAction && <ProctoringActionModal key={`${proctoringAction.action}:${proctoringAction.attemptId ?? proctoringAction.violationId}`}
+        action={proctoringAction.action} studentName={proctoringAction.studentName} studentCode={proctoringAction.studentCode}
+        submitting={isApplyingAction} onClose={() => setProctoringAction(null)} onConfirm={applyProctoringAction} />}
+
+      <EvidenceImageModal
+        imageUrl={evidence?.url ?? null}
+        onClose={() => setEvidence(null)}
+        title="Ảnh bằng chứng vi phạm"
+        description={evidence && ['CAMERA_BLOCKED', 'CAMERA_DISCONNECTED', 'CAMERA_PERMISSION_DENIED'].includes(evidence.type)
+          ? 'Ảnh cũ có thể là khung hình cuối trước khi camera ngừng gửi hình; ảnh không chứng minh camera hoạt động tại thời điểm báo lỗi.'
+          : undefined}
+      />
+    </div>
+  )
+}
