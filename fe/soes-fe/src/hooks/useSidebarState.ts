@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 interface UseSidebarStateOptions {
@@ -37,7 +37,19 @@ export function useSidebarState({
     return readSessionStorage(collapsedStorageKey) === 'true'
   })
 
-  const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const [mobileOpenForPath, setMobileOpenForPath] = useState<string | null>(null)
+  const isMobileOpen = mobileOpenForPath === location.pathname
+
+  const setIsMobileOpen = useCallback(
+    (value: boolean | ((prev: boolean) => boolean)) => {
+      setMobileOpenForPath((prevPath) => {
+        const currentlyOpen = prevPath === location.pathname
+        const nextOpen = typeof value === 'function' ? value(currentlyOpen) : value
+        return nextOpen ? location.pathname : null
+      })
+    },
+    [location.pathname],
+  )
 
   const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>(() => {
     const saved = readSessionStorage(expandedGroupsStorageKey)
@@ -67,12 +79,7 @@ export function useSidebarState({
     }
     window.addEventListener('toggle-sidebar', handleToggle)
     return () => window.removeEventListener('toggle-sidebar', handleToggle)
-  }, [])
-
-  // Close mobile drawer when navigating to a new route or pressing Escape
-  useEffect(() => {
-    setIsMobileOpen(false)
-  }, [location.pathname])
+  }, [setIsMobileOpen])
 
   useEffect(() => {
     if (!isMobileOpen) return
@@ -81,7 +88,7 @@ export function useSidebarState({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isMobileOpen])
+  }, [isMobileOpen, setIsMobileOpen])
 
   const toggleGroup = (groupId: string) => {
     setExpandedGroupIds((prev) => {
