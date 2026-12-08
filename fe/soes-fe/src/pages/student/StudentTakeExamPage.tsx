@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 import { getSocket } from '../../api/socket'
 import { refreshAccessToken } from '../../api/axios'
 import ExamSubmitDialog from './components/take-exam/ExamSubmitDialog'
@@ -19,8 +20,9 @@ import { useExamWebcam } from './hooks/take-exam/useExamWebcam'
 import { captureScreenEvidence, useScreenShareViolationMonitor } from './hooks/take-exam/useScreenShareViolationMonitor'
 import { useWebcamViolationMonitor } from './hooks/take-exam/useWebcamViolationMonitor'
 import { useStudentLiveStreamPublisher } from './hooks/take-exam/useStudentLiveCameraPublisher'
+import { updateCachedAttemptDeadline, useAttemptRealtime } from './hooks/take-exam/useAttemptRealtime'
 import { useTakeExam } from './hooks/take-exam/useTakeExam'
-import { useGetExamAttempt, useRecordViolationMutation, useRunCodeMutation, useSendHeartbeatMutation } from './hooks/take-exam/useTakeExamApi'
+import { takeExamQueryKeys, useGetExamAttempt, useRecordViolationMutation, useRunCodeMutation, useSendHeartbeatMutation } from './hooks/take-exam/useTakeExamApi'
 import type {
   QuestionAnswer,
   TakeExamAnswers,
@@ -52,6 +54,7 @@ function toSessionScreenShareStatus(status: ExamScreenShareStatus, stream: Media
 }
 
 export default function StudentTakeExamPage() {
+  const queryClient = useQueryClient()
   useExamFullscreenCleanup()
   const { courseOfferingId, scheduleId } = useParams<{
     courseOfferingId: string
@@ -208,6 +211,8 @@ export default function StudentTakeExamPage() {
       try {
         const status = await takeExamApi.getAttemptStatus(scheduleId, attemptId)
         if (stopped) return
+        if (status.status === 'IN_PROGRESS') updateCachedAttemptDeadline(queryClient,
+          takeExamQueryKeys.attempt(scheduleId, attemptId, faceVerificationId), status.deadlineAt)
         if (status.endedBy === 'PROCTOR' && status.status !== 'IN_PROGRESS') {
           handleEnded({ attemptId, scheduleId, status: status.status, reason: status.status === 'INVALIDATED'
             ? 'Giám thị đã hủy bài thi. Xem thông báo để biết lý do.'
@@ -236,7 +241,7 @@ export default function StudentTakeExamPage() {
       socket.off('disconnect', reconcile)
       window.clearTimeout(timer)
     }
-  }, [attemptId, navigate, phase, resultPath, scheduleId])
+  }, [attemptId, navigate, phase, resultPath, scheduleId, faceVerificationId, queryClient])
 
   useEffect(() => {
     if (phase !== 'IN_PROGRESS') stopActiveExamScreenShareStream()
@@ -305,6 +310,9 @@ export default function StudentTakeExamPage() {
     attemptId: attemptId ?? '',
     screenShareStatus: screenStatus,
   })
+
+  useAttemptRealtime({ enabled: phase === 'IN_PROGRESS' && Boolean(session),
+    scheduleId: scheduleId ?? '', attemptId: attemptId ?? '', faceVerificationId })
 
   useStudentLiveStreamPublisher({
     enabled: phase === 'IN_PROGRESS' && Boolean(session?.integritySettings.enableWebcam),

@@ -137,9 +137,9 @@ export async function initProctoringRealtime(httpServer: HttpServer) {
     ) => {
       try {
         if (user.role !== 'STUDENT') throw new Error('Only students can join attempt rooms')
-        await studentTakeExam.requireLiveAttempt(scheduleId, attemptId, user.profileId)
+        const attempt = await studentTakeExam.requireLiveAttempt(scheduleId, attemptId, user.profileId)
         await joinStudentAttemptRoom(socket, attemptId)
-        ack?.({ ok: true })
+        ack?.({ ok: true, deadlineAt: attempt.deadlineAt.toISOString() })
         for (const streamType of ['WEBCAM', 'SCREEN'] as const) {
           const pending = await live.getPendingStudentRequest(attemptId, scheduleId, streamType)
           if (pending) socket.emit('live:request', pending)
