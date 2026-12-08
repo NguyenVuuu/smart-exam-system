@@ -19,7 +19,7 @@ git clone https://github.com/NguyenVuuu/smart-exam-system.git
 cd ~/smart-exam-system
 git fetch origin
 git switch --track origin/feat/production-deployment
-python3 deploy/configure.py --frontend-origin https://YOUR-PROJECT.vercel.app
+python3 deploy/configure.py --frontend-origin https://smart-exam-system-seven.vercel.app
 ```
 
 If the repository already exists, skip clone. If the branch already exists, use `git switch feat/production-deployment` then `git pull --ff-only`. The configuration command creates private infrastructure passwords once and renders `deploy/judge0.conf`. Re-running preserves passwords and existing application env files. Do not regenerate/delete deploy/.env when data volumes already exist. Default example application credentials must be replaced before startup.
@@ -114,7 +114,7 @@ VITE_API_URL=https://soes-api.duckdns.org/api
 VITE_AUTH_API_URL=/api
 VITE_AWS_FACE_REGION=ap-northeast-1
 VITE_AWS_FACE_IDENTITY_POOL_ID=<existing public identity pool ID>
-VITE_FACE_VERIFICATION_BASE_URL=https://YOUR-PROJECT.vercel.app
+VITE_FACE_VERIFICATION_BASE_URL=https://smart-exam-system-seven.vercel.app
 ```
 
 The committed vercel.json proxies only `/api/auth/*` to the API and rewrites SPA deep links to index.html. Auth requests use the frontend origin so existing Secure/HttpOnly/SameSite=Strict refresh cookies remain usable without changing auth rules. Other APIs and Socket.IO use the absolute EC2 URL directly; this avoids Vercel's 120-second proxy limit for long AI/Judge requests. New frontend origins require updating deploy/.env and recreating api; no wildcard CORS. A separate backend-served hostname for WebSocket is not needed.
