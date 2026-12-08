@@ -4,10 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuthStore } from '../../store/authStore'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import TeacherLayout from './components/TeacherLayout'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
 import TeacherTablePanel from './components/TeacherTablePanel'
-import TeacherTopBar from './components/TeacherTopBar'
 import AIGenerationHistoryModal from './components/question-bank/AIGenerationHistoryModal'
 import QuestionBankTable from './components/question-bank/QuestionBankTable'
 import QuestionBankToolbar from './components/question-bank/QuestionBankToolbar'
@@ -138,13 +137,7 @@ export default function TeacherQuestionBankPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <TeacherPageHeader
             title="Ngân Hàng Câu Hỏi"
             description="Quản lý, đóng góp và tái sử dụng bộ câu hỏi theo môn học thuộc quyền sở hữu của Giảng viên"
@@ -252,8 +245,6 @@ export default function TeacherQuestionBankPage() {
               onRemoveFromShared={handleRemoveFromSharedBank}
             />
           </TeacherTablePanel>
-        </main>
-      </div>
 
       {/* Question Modals */}
       <QuestionEditorModal
@@ -300,6 +291,6 @@ export default function TeacherQuestionBankPage() {
         onClose={() => setRemovingSharedQuestion(null)}
         onConfirm={confirmRemoveFromSharedBank}
       />
-    </div>
+    </TeacherLayout>
   )
 }

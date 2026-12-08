@@ -22,16 +22,16 @@ export default function AdminPageHeader({
           {icon}
         </div>
         <div className="min-w-0">
-          <h1 className="text-[18px] font-semibold leading-[22.5px] text-slate-950">
+          <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
             {title}
           </h1>
-          <p className="mt-1 text-[13px] font-normal leading-[19.5px] text-slate-500">
+          <p className="mt-1 text-sm font-normal text-slate-500">
             {description}
           </p>
         </div>
       </div>
 
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="flex flex-wrap shrink-0 items-center gap-2.5">{action}</div>}
     </div>
   )
 }

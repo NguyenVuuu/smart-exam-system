@@ -3,8 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AgentConversationHistory, { type AgentConversationSummary, type AgentConversationTurn } from '../../components/common/AgentConversationHistory'
 import { getApiErrorMessage } from '../../api/errors'
 import { askLearningAgent, getLearningConversation, getLearningInsights, getStudyMaterials, listLearningConversations, type LearningAnswer, type StudentLearningInsights, type StudyMaterial } from './api/student-learning.api'
-import StudentSidebar from './components/StudentSidebar'
-import StudentTopBar from './components/StudentTopBar'
+import StudentLayout from './components/StudentLayout'
 import StudentPracticePanel from './components/StudentPracticePanel'
 import StudentMaterialPicker from './components/StudentMaterialPicker'
 import StudentTopicInsightsPanel from './components/StudentTopicInsightsPanel'
@@ -107,11 +106,7 @@ export default function StudentLearningPage() {
   const selectedMaterial = materials.find((item) => item.id === materialId)
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-800">
-      <StudentSidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <StudentTopBar />
-        <main className="min-h-0 flex-1 overflow-y-auto px-6 py-7 lg:px-8">
+    <StudentLayout>
           <div className="w-full space-y-6">
             <header className="flex items-start gap-3">
               <span className="rounded-xl bg-blue-50 p-3 text-blue-600"><Bot size={22} /></span>
@@ -193,8 +188,6 @@ export default function StudentLearningPage() {
                 topics={insights?.topics ?? []} initialTopicId={practiceRequest?.topicId} />
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+    </StudentLayout>
   )
 }

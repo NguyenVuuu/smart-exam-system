@@ -1,8 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import CourseDetailBanner from './components/course-detail/CourseDetailBanner'
 import CourseDetailNavTabs, { type CourseTab } from './components/course-detail/CourseDetailNavTabs'
 import CourseExamsTab from './components/course-detail/CourseExamsTab'
@@ -39,13 +38,7 @@ export default function TeacherCourseDetailPage() {
   const course = data.course
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           {/* Back Button */}
           <button
             onClick={() => navigate('/teacher/courses')}
@@ -107,25 +100,17 @@ export default function TeacherCourseDetailPage() {
           {activeTab === 'scores' && (
             <CourseScoresTab gradebook={collections.gradebook} onPageChange={collections.setScorePage} />
           )}
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }
 
 function CourseDetailState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="grid flex-1 place-items-center p-6">
+    <TeacherLayout mainClassName="grid place-items-center">
           <div className="text-center">
             <h1 className="text-lg font-semibold text-gray-900">{message}</h1>
             {onRetry && <button onClick={onRetry} className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white">Thử lại</button>}
           </div>
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }

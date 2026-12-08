@@ -24,19 +24,19 @@ export default function TeacherPageHeader({
           </div>
         )}
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-[18px] font-semibold leading-[22.5px] text-slate-950">{title}</h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="truncate text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{title}</h1>
             {titleContent}
           </div>
           {description && (
-            <p className="mt-1 text-[13px] font-normal leading-[19.5px] text-slate-500">
+            <p className="mt-1 text-sm font-normal text-slate-500">
               {description}
             </p>
           )}
         </div>
       </div>
 
-      {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
+      {actions && <div className="flex flex-wrap shrink-0 items-center gap-2.5">{actions}</div>}
     </div>
   )
 }

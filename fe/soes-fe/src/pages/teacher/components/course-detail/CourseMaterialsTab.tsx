@@ -125,7 +125,7 @@ export default function CourseMaterialsTab({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
         <div>
           <h3 className="text-base font-semibold text-gray-900">Tải Lên Tài Liệu Học Tập</h3>
           <p className="mt-1 text-sm text-gray-500">
@@ -134,8 +134,8 @@ export default function CourseMaterialsTab({
         </div>
 
         <form onSubmit={handleUploadMaterial} className="mt-4 space-y-3">
-          <div className="flex items-center gap-3">
-            <label className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 transition-colors hover:border-blue-300 hover:bg-blue-50/40">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 transition-colors hover:border-blue-300 hover:bg-blue-50/40 sm:py-3">
               <span className="truncate text-gray-500">Chọn file PDF, DOCX hoặc PPTX...</span>
               <Upload size={18} className="shrink-0 text-blue-600" />
               <input
@@ -152,7 +152,7 @@ export default function CourseMaterialsTab({
             <button
               type="submit"
               disabled={!selectedFiles.length || isUploading}
-              className="flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-all hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 cursor-pointer disabled:cursor-not-allowed"
+              className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 cursor-pointer disabled:cursor-not-allowed sm:w-auto sm:py-3"
             >
               <CheckCircle2 size={18} />
               {isUploading ? 'Đang tải...' : 'Lưu tài liệu'}
@@ -166,27 +166,27 @@ export default function CourseMaterialsTab({
         </form>
       </div>
 
-      <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-semibold text-gray-900">Danh Sách Tài Liệu & Lựa Chọn Cho AI</h3>
-          <span className="shrink-0 rounded-lg border border-blue-100 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700">
+      <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <h3 className="text-base font-semibold text-gray-900">Danh Sách Tài Liệu &amp; Lựa Chọn Cho AI</h3>
+          <span className="w-fit shrink-0 rounded-lg border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 sm:text-sm">
             {materials.filter((material) => material.selectedForAI).length} / {materials.length} tệp đã chọn cho AI
           </span>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-gray-100">
+        <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-100">
           {materials.map((material) => (
             <div
               key={material.id}
-              className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-gray-50 sm:p-5"
+              className="flex flex-col gap-2.5 p-3.5 transition-colors hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <label className="flex cursor-pointer select-none items-center gap-3">
                   <input
                     type="checkbox"
                     checked={material.selectedForAI}
                     onChange={() => toggleSelectForAI(material.id)}
-                    className="h-4 w-4 rounded text-blue-600 focus:ring-blue-500"
+                    className="h-4 w-4 shrink-0 rounded text-blue-600 focus:ring-blue-500"
                   />
                   <span className="truncate text-sm font-semibold text-gray-900 hover:text-blue-600">
                     {material.fileName}
@@ -194,32 +194,36 @@ export default function CourseMaterialsTab({
                 </label>
               </div>
 
-              <div className="flex shrink-0 items-center gap-4 text-sm text-gray-500">
-                <span className="hidden rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600 sm:inline">
-                  {material.storageProvider ?? 'LOCAL'}
-                </span>
-                <span>{material.fileSize}</span>
-                <span>{material.uploadedAt}</span>
-                <button
-                  type="button"
-                  disabled={busyMaterialId === material.id}
-                  onClick={() => void handleDownload(material)}
-                  className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
-                  title="Tải xuống"
-                  aria-label="Tải xuống"
-                >
-                  <Download size={17} />
-                </button>
-                <button
-                  type="button"
-                  disabled={busyMaterialId === material.id}
-                  onClick={() => setMaterialToRemove(material)}
-                  className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 cursor-pointer"
-                  title="Xóa tài liệu khỏi lớp"
-                  aria-label="Xóa tài liệu khỏi lớp"
-                >
-                  <Trash2 size={17} />
-                </button>
+              <div className="flex shrink-0 items-center justify-between gap-3 pl-7 text-xs text-gray-500 sm:justify-end sm:gap-4 sm:pl-0 sm:text-sm">
+                <div className="flex items-center gap-3">
+                  <span className="hidden rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600 sm:inline">
+                    {material.storageProvider ?? 'LOCAL'}
+                  </span>
+                  <span>{material.fileSize}</span>
+                  <span>{material.uploadedAt}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={busyMaterialId === material.id}
+                    onClick={() => void handleDownload(material)}
+                    className="cursor-pointer rounded-lg p-2 text-gray-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                    title="Tải xuống"
+                    aria-label="Tải xuống"
+                  >
+                    <Download size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyMaterialId === material.id}
+                    onClick={() => setMaterialToRemove(material)}
+                    className="cursor-pointer rounded-lg p-2 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                    title="Xóa tài liệu khỏi lớp"
+                    aria-label="Xóa tài liệu khỏi lớp"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
               </div>
             </div>
           ))}

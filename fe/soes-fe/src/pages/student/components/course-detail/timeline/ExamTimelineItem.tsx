@@ -17,21 +17,21 @@ export default function ExamTimelineItem({ item, onClick }: ExamTimelineItemProp
   return (
     <div
       onClick={() => onClick(item.id)}
-      className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex gap-4 cursor-pointer hover:shadow-md hover:border-blue-100 transition-all"
+      className="flex cursor-pointer gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:border-blue-200 hover:shadow-md"
     >
-      <div className="flex items-center justify-center w-10 h-10 bg-orange-50 rounded-xl shrink-0">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50">
         <ClipboardList size={18} className="text-orange-500" />
       </div>
 
-      <div className="flex-1 min-w-0">
-        <span className="text-xs font-medium text-orange-500 uppercase tracking-wide">
+      <div className="min-w-0 flex-1">
+        <span className="text-xs font-semibold uppercase tracking-wide text-orange-600">
           Bài thi
         </span>
-        <h3 className="text-sm font-semibold text-gray-900 leading-snug mt-0.5 mb-2 line-clamp-2">
+        <h3 className="mt-0.5 mb-2 line-clamp-2 text-sm font-bold leading-snug text-slate-900">
           {item.title}
         </h3>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-500">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-500 sm:grid-cols-2">
           <div>
             <span className="text-gray-400">Tác giả: </span>
             <span>{item.authorName}</span>

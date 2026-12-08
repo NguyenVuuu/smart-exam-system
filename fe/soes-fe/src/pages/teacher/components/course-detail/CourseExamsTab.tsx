@@ -12,17 +12,18 @@ export default function CourseExamsTab({ courseOfferingId, exams, pagination, on
   const navigate = useNavigate()
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-base font-semibold text-gray-900">Danh Sách Bài Thi Của Lớp</h3>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <p className="mt-0.5 text-sm text-gray-500">
             Theo dõi các bài kiểm tra thường kỳ, giữa kỳ và cuối kỳ được gán cho lớp.
           </p>
         </div>
         <button
+          type="button"
           onClick={() => navigate('/teacher/exams/create')}
-          className="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl flex items-center gap-2 shadow-xs transition-colors"
+          className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 sm:w-auto sm:py-3"
         >
           <Plus size={18} /> Tạo bài thi mới
         </button>
@@ -37,7 +38,7 @@ export default function CourseExamsTab({ courseOfferingId, exams, pagination, on
         return (
           <div
             key={exam.scheduleId}
-            className="flex items-center justify-between gap-4 rounded-xl border border-gray-100 p-4 transition-colors hover:bg-gray-50"
+            className="flex flex-col gap-3 rounded-xl border border-gray-100 p-4 transition-colors hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
             <div className="min-w-0">
               <h4 className="max-w-[560px] truncate text-sm font-semibold leading-5 text-gray-900" title={exam.title}>

@@ -100,7 +100,98 @@ export default function DataTable<T>({
           : 'overflow-hidden rounded-2xl border border-gray-100 bg-white font-sans shadow-xs'
       }
     >
-      <div className="overflow-x-auto">
+      {/* Mobile Card View (< md) */}
+      <div className="md:hidden divide-y divide-gray-100">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="animate-pulse space-y-2.5 p-4">
+              <div className="h-4 w-2/3 rounded bg-gray-100" />
+              <div className="h-3 w-1/2 rounded bg-gray-100" />
+              <div className="h-3 w-1/3 rounded bg-gray-100" />
+            </div>
+          ))
+        ) : paginatedData.length === 0 ? (
+          <div className="flex flex-col items-center justify-center space-y-2 px-4 py-12 text-center text-gray-400">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-400">
+              <Inbox size={22} />
+            </div>
+            <p className="text-sm font-medium text-gray-500">{emptyText}</p>
+          </div>
+        ) : (
+          paginatedData.map((item, index) => {
+            const key = keyExtractor(item)
+            const isExpanded = expandedKeys.includes(key)
+            const isSelected = selectedKeys.includes(key)
+            const rowIdx = (activePage - 1) * pageSize + index
+
+            return (
+              <div
+                key={key}
+                onClick={() => onRowClick && onRowClick(item)}
+                className={`space-y-2.5 p-4 transition-colors ${
+                  onRowClick ? 'cursor-pointer' : ''
+                } ${isSelected ? 'bg-blue-50/50' : 'bg-white'}`}
+              >
+                {(selectable || expandedRowRender) && (
+                  <div className="flex items-center justify-between gap-2 pb-1">
+                    {selectable ? (
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={(e) => toggleSelectRow(key, e)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="cursor-pointer rounded border-gray-300 text-blue-600 focus:ring-0"
+                      />
+                    ) : <span />}
+                    {expandedRowRender && (
+                      <button
+                        type="button"
+                        onClick={(e) => toggleExpand(key, e)}
+                        className="cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
+                      >
+                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  {columns.map((col, cIdx) => {
+                    const value = col.render
+                      ? col.render(item, rowIdx)
+                      : col.accessorKey
+                        ? String(item[col.accessorKey] ?? '')
+                        : null
+
+                    return (
+                      <div key={cIdx} className="flex items-start justify-between gap-3 text-sm">
+                        {col.header ? (
+                          <span className="shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            {col.header}
+                          </span>
+                        ) : null}
+                        <div className="min-w-0 flex-1 text-right text-slate-800 break-words">
+                          {value}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {expandedRowRender && isExpanded && (
+                  <div className="mt-2 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+                    {expandedRowRender(item)}
+                  </div>
+                )}
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm border-collapse table-auto">
           <thead>
             <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-500 font-bold uppercase text-[11px] tracking-wider select-none">
@@ -240,7 +331,7 @@ export default function DataTable<T>({
 
       {/* Pagination Footer */}
       {!isLoading && activeTotalItems > 0 && !hidePagination && (
-        <div className="px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-between text-sm text-gray-500">
+        <div className="flex flex-col gap-3 border-t border-gray-100 bg-white px-4 py-3.5 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 sm:text-sm">
           <div>
             Hiển thị{' '}
             <span className="font-bold text-gray-800">{(activePage - 1) * pageSize + 1}</span> -{' '}

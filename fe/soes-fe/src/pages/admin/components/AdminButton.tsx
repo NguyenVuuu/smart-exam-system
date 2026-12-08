@@ -23,7 +23,7 @@ export default function AdminButton({
   return (
     <button
       {...props}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${toneClassName[tone]} ${className}`}
+      className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${toneClassName[tone]} ${className}`}
     >
       {icon}
       {children}

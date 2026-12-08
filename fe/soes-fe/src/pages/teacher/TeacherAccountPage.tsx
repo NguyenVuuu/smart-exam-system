@@ -3,8 +3,7 @@ import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import TeacherPageHeader from './components/TeacherPageHeader'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import AccountPasswordForm from '../account/components/AccountPasswordForm'
 import AccountSecurityTipsCard from '../account/components/AccountSecurityTipsCard'
 import TeacherAccountSidebarCard from './components/account/TeacherAccountSidebarCard'
@@ -22,11 +21,7 @@ export default function TeacherAccountPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           <TeacherPageHeader
             title="Tài khoản cá nhân"
             description="Quản lý thông tin giảng viên, liên lạc và thiết lập bảo mật mật khẩu"
@@ -66,9 +61,7 @@ export default function TeacherAccountPage() {
               <AccountSecurityTipsCard />
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }
 

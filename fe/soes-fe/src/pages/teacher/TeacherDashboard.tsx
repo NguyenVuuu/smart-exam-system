@@ -13,8 +13,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import TeacherSidebar from './components/TeacherSidebar'
-import TeacherTopBar from './components/TeacherTopBar'
+import TeacherLayout from './components/TeacherLayout'
 import { useTeacherCourses } from './hooks/useTeacherCourses'
 import { useEffect } from 'react'
 import { useAccountQuery } from '../../hooks/useAccountQuery'
@@ -47,13 +46,7 @@ export default function TeacherDashboard() {
   const currentExamCount = currentCourses.reduce((total, course) => total + course.totalExams, 0)
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 font-sans text-slate-800">
-      <TeacherSidebar />
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TeacherTopBar />
-
-        <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-6 py-7 lg:px-8">
+    <TeacherLayout mainClassName="space-y-6">
           {/* Welcome Banner */}
           <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-7 text-white shadow-md relative overflow-hidden">
             <div className="absolute right-0 top-0 translate-x-4 -translate-y-4 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -94,8 +87,8 @@ export default function TeacherDashboard() {
           </p>}
 
           {/* Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Lớp HP Phụ Trách</p>
                 <p className="text-2xl font-bold text-gray-900">{courseValue(currentCourses.length)}</p>
@@ -108,7 +101,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Tổng Sinh Viên</p>
                 <p className="text-2xl font-bold text-gray-900">{courseValue(currentStudentCount)}</p>
@@ -119,7 +112,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Câu Hỏi Cần Rà Soát</p>
                 <p className="text-2xl font-bold text-rose-600">{audit.isError ? '—' : audit.data ? audit.data.summary.requiredQuestionCount + audit.data.summary.warningQuestionCount : 'Đang tải…'}</p>
@@ -130,7 +123,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Ca Thi Theo Lớp</p>
                 <p className="text-2xl font-bold text-emerald-600">{courseValue(currentExamCount)}</p>
@@ -143,9 +136,9 @@ export default function TeacherDashboard() {
           </div>
 
           {/* Quick Actions Bar */}
-          <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm space-y-3">
-            <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider">Chức Năng Nhanh Cho Giảng Viên</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Chức Năng Nhanh Cho Giảng Viên</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
               <button
                 onClick={() => navigate('/teacher/question-bank')}
                 className="p-3 bg-gray-50 hover:bg-blue-50/60 border border-gray-200/60 hover:border-blue-200 rounded-xl transition-all text-left space-y-1 group"
@@ -295,8 +288,6 @@ export default function TeacherDashboard() {
               </button>
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+    </TeacherLayout>
   )
 }
