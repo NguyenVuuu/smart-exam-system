@@ -242,7 +242,7 @@ export default function StudentSidebar() {
                         key={item.path}
                         onClick={() => navigate(item.path)}
                         title={compact ? item.label : undefined}
-                        className={`flex w-full items-center overflow-hidden whitespace-nowrap rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                        className={`flex w-full items-center overflow-hidden whitespace-nowrap rounded-xl text-[14px] font-medium transition-all cursor-pointer ${
                           compact ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
                         } ${
                           isActive

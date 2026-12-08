@@ -247,11 +247,11 @@ export default function TeacherSidebar() {
                         key={subItem.path}
                         onClick={() => navigate(subItem.path)}
                         title={compact ? subItem.label : undefined}
-                        className={`flex w-full items-center overflow-hidden whitespace-nowrap rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                        className={`flex w-full items-center overflow-hidden whitespace-nowrap rounded-xl text-[14px] font-medium transition-all cursor-pointer ${
                           compact ? 'justify-center px-0 py-2.5' : 'gap-3 px-3.5 py-2.5'
                         } ${
                           isActive
-                            ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                            ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20 font-semibold'
                             : 'text-slate-600 hover:bg-gray-50 hover:text-slate-900'
                         }`}
                       >

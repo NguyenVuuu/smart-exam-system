@@ -263,9 +263,9 @@ export default function AdminSidebar() {
                         title={compact ? subItem.label : undefined}
                         className={`w-full flex items-center justify-between ${
                           compact ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
-                        } text-sm font-medium rounded-xl transition-all overflow-hidden whitespace-nowrap cursor-pointer ${
+                        } text-[14px] font-medium rounded-xl transition-all overflow-hidden whitespace-nowrap cursor-pointer ${
                           isActive
-                            ? 'bg-[#10b981] text-white shadow-xs'
+                            ? 'bg-[#10b981] text-white shadow-xs font-semibold'
                             : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                         }`}
                       >

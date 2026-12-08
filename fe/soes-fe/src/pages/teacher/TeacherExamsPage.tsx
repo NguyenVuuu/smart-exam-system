@@ -108,7 +108,6 @@ export default function TeacherExamsPage() {
     },
     {
       header: 'Loại bài thi',
-      width: '120px',
       render: (e) => (
         <AppBadge tone="gray" shape="rounded" className="whitespace-nowrap text-xs">
           {e.category ? examCategoryLabel[e.category] : 'Chưa xác định'}
@@ -117,7 +116,6 @@ export default function TeacherExamsPage() {
     },
     {
       header: 'Cấu Trúc Câu Hỏi',
-      width: '180px',
       render: (e) => (
         <AppBadge tone="blue" shape="rounded" className="py-1 text-xs whitespace-nowrap">
           {e.type === 'MULTIPLE_CHOICE'
@@ -130,15 +128,13 @@ export default function TeacherExamsPage() {
     },
     {
       header: <span className="whitespace-nowrap">Câu Hỏi</span>,
-      width: '110px',
       align: 'center',
       render: (e) => (
-        <span className="text-gray-700 text-sm">{e.questionCount ?? e.questions?.length ?? 0} câu</span>
+        <span className="whitespace-nowrap text-sm text-gray-700">{e.questionCount ?? e.questions?.length ?? 0} câu</span>
       ),
     },
     {
       header: 'Thời Gian',
-      width: '150px',
       render: (e) => (
         <span className="whitespace-nowrap text-sm text-gray-800">
           {e.defaultDurationMinutes} phút - {e.scheduleCount ?? e.schedules?.length ?? 0} ca thi
@@ -147,7 +143,6 @@ export default function TeacherExamsPage() {
     },
     {
       header: 'Trạng Thái',
-      width: '150px',
       render: (e) => (
         <AppBadge tone={examStatusTone[e.status]} className="whitespace-nowrap">
           {examStatusLabel[e.status]}
@@ -156,7 +151,6 @@ export default function TeacherExamsPage() {
     },
     {
       header: 'Thao Tác',
-      width: '160px',
       align: 'right',
       render: (e) => (
         <div className="flex items-center justify-end gap-1">
@@ -242,13 +236,13 @@ export default function TeacherExamsPage() {
                 <AppSelect
                   value={effectiveSemester}
                   onChange={setSelectedSemester}
-                  className="w-72"
+                  className="w-full sm:w-64"
                   options={[{ value: 'ALL', label: 'Tất cả học kỳ' }, ...semesterOptions]}
                 />
                 <AppSelect
                   value={selectedStatus}
                   onChange={setSelectedStatus}
-                  className="w-52"
+                  className="w-full sm:w-52"
                   options={[
                     { value: 'ALL', label: 'Trạng thái đề thi' },
                     { value: 'DRAFT', label: 'Bản nháp (DRAFT)' },
@@ -263,7 +257,7 @@ export default function TeacherExamsPage() {
                   value={selectedCategory}
                   onChange={setSelectedCategory}
                   ariaLabel="Lọc theo loại bài thi"
-                  className="w-52"
+                  className="w-full sm:w-48"
                   options={[
                     { value: 'ALL', label: 'Tất cả loại bài thi' },
                     { value: 'QUIZ', label: examCategoryLabel.QUIZ },

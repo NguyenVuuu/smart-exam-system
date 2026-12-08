@@ -18,7 +18,7 @@ export default function TeacherToolbar({
 }: TeacherToolbarProps) {
   return (
     <div className="flex flex-col gap-3 border-b border-gray-100 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-wrap items-center gap-3">{filters}</div>
+      <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">{filters}</div>
 
       <div className="flex w-full items-center gap-2 lg:w-auto">
         {onReset && (
