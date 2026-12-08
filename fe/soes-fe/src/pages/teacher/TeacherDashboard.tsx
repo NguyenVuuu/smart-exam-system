@@ -87,8 +87,8 @@ export default function TeacherDashboard() {
           </p>}
 
           {/* Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Lớp HP Phụ Trách</p>
                 <p className="text-2xl font-bold text-gray-900">{courseValue(currentCourses.length)}</p>
@@ -101,7 +101,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Tổng Sinh Viên</p>
                 <p className="text-2xl font-bold text-gray-900">{courseValue(currentStudentCount)}</p>
@@ -112,7 +112,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Câu Hỏi Cần Rà Soát</p>
                 <p className="text-2xl font-bold text-rose-600">{audit.isError ? '—' : audit.data ? audit.data.summary.requiredQuestionCount + audit.data.summary.warningQuestionCount : 'Đang tải…'}</p>
@@ -123,7 +123,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:shadow-sm">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-500">Ca Thi Theo Lớp</p>
                 <p className="text-2xl font-bold text-emerald-600">{courseValue(currentExamCount)}</p>
@@ -136,9 +136,9 @@ export default function TeacherDashboard() {
           </div>
 
           {/* Quick Actions Bar */}
-          <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm space-y-3">
-            <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wider">Chức Năng Nhanh Cho Giảng Viên</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Chức Năng Nhanh Cho Giảng Viên</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
               <button
                 onClick={() => navigate('/teacher/question-bank')}
                 className="p-3 bg-gray-50 hover:bg-blue-50/60 border border-gray-200/60 hover:border-blue-200 rounded-xl transition-all text-left space-y-1 group"

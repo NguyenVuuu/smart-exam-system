@@ -20,18 +20,18 @@ export default function TeacherToolbar({
     <div className="flex flex-col gap-3 border-b border-gray-100 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-3">{filters}</div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center gap-2 lg:w-auto">
         {onReset && (
           <button
             type="button"
             onClick={onReset}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
             title="Làm mới bộ lọc"
           >
             <RefreshCw size={16} />
           </button>
         )}
-        <div className="flex h-10 w-full min-w-[260px] items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm text-slate-600 sm:w-80">
+        <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm text-slate-600 sm:w-72 md:w-80">
           <Search size={16} className="shrink-0 text-slate-400" />
           <input
             value={searchValue}

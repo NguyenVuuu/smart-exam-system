@@ -22,12 +22,13 @@ export function ExamDetailTabs({
   onChange: (tab: ExamDetailTab) => void
 }) {
   return (
-    <div className="flex items-center gap-2 border-b border-gray-200/80">
+    <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-gray-200/80 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {detailTabs.map((tab) => (
         <button
+          type="button"
           key={tab.id}
           onClick={() => onChange(tab.id)}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition-all ${
+          className={`flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-all sm:px-5 ${
             activeTab === tab.id
               ? 'border-blue-600 font-bold text-blue-600'
               : 'border-transparent text-gray-500 hover:text-gray-900'
