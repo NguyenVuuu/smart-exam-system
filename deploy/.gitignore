@@ -2,6 +2,8 @@
 backend.env
 ai-agent.env
 judge0.conf
+turnserver.conf
+*.tmp
 backups/
 *.dump
 *.pem

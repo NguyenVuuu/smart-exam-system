@@ -124,7 +124,7 @@ Test login, refresh/reload, logout, invalid auth, deep-link refresh, API authori
 
 ## 8. Before demonstrating monitoring
 
-- Configure a real TURN relay with authenticated, expiring credentials in `VITE_RTC_ICE_SERVERS`; rebuild the frontend after changing Vite env. STUN alone cannot guarantee camera/screen viewing across restrictive networks. This stack does not yet provision TURN; verify on two different networks before claiming monitoring is ready.
+- For monitoring across different networks, configure the optional authenticated Coturn service below. The frontend fetches expiring credentials from `/api/webrtc/configuration`; never put `TURN_SHARED_SECRET` in Vercel or `VITE_*` variables.
 - Verify browser camera/screen permission, AWS face liveness/collection access, S3 upload/view/delete, blockchain verification, save/reconnect/deadline/force-submit, score release and appeals with demo accounts.
 - Existing local Cognito/face config cannot simply refer to localhost on the deployed website or phone. Mobile requires an updated API URL and a new build when its public env changes.
 - Watch `docker stats` during concurrent code execution and API requests. No capacity claim is made for this EC2 until measured. If compilation starves the app, reduce simultaneous submissions or resize the instance.
