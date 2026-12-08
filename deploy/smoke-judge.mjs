@@ -14,6 +14,9 @@ async function request(path, body) {
   return response.json()
 }
 
+const unauthorized = await fetch(`${base}/submissions?fields=status`, { signal: AbortSignal.timeout(15000) })
+assert.equal(unauthorized.status, 401, 'Judge0 must reject unauthenticated submissions access')
+await unauthorized.body?.cancel()
 const languages = await request('/languages')
 const programs = [
   [/^C \(GCC/, '#include <stdio.h>\nint main(){int a,b;if(scanf("%d%d",&a,&b)!=2)return 1;printf("%d\\n",a+b);return 0;}'],
@@ -31,8 +34,15 @@ for (const [pattern, source_code] of programs) {
   let result
   do {
     await sleep(1000)
-    result = await request(`/submissions/${encodeURIComponent(token)}?base64_encoded=false`)
+    result = await request(`/submissions/${encodeURIComponent(token)}?base64_encoded=false&fields=status,stdout,stderr,compile_output,message`)
   } while ([1, 2].includes(result.status?.id) && Date.now() < deadline)
+  if (result.status?.id !== 3) {
+    console.error(JSON.stringify({
+      language: language.name, status: result.status,
+      compileOutput: result.compile_output?.slice(0, 4000),
+      stderr: result.stderr?.slice(0, 2000), message: result.message,
+    }, null, 2))
+  }
   assert.equal(result.status?.id, 3, `${language.name}: ${result.status?.description ?? 'missing status'}`)
   assert.equal(result.stdout?.trim(), '3', `${language.name}: unexpected output`)
   console.log(`PASS: ${language.name}`)
