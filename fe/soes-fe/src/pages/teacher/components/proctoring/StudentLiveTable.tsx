@@ -1,4 +1,4 @@
-import { ClockPlus, MonitorUp, Square, Upload, Video } from 'lucide-react'
+import { ClockPlus, MessageCircle, MonitorUp, Square, Upload, Video } from 'lucide-react'
 import AppBadge from '../../../../components/common/AppBadge'
 import AppSelect from '../../../../components/common/AppSelect'
 import type { ProctoringSessionRecord } from '../../types/teacher-exam.types'
@@ -43,8 +43,10 @@ export interface StudentLiveTableProps {
   sessions: ProctoringSessionRecord[]
   liveAttemptId: string | null
   liveStreamType: LiveStreamType
+  unreadChatByStudent?: Record<string, number>
   onStartLive: (session: ProctoringSessionRecord, streamType: LiveStreamType) => void
   onStopLive: () => void
+  onOpenChat?: (session: ProctoringSessionRecord) => void
   onExtendTime: (session: ProctoringSessionRecord) => void
   onForceSubmit: (session: ProctoringSessionRecord) => void
 }
@@ -53,8 +55,10 @@ export default function StudentLiveTable({
   sessions,
   liveAttemptId,
   liveStreamType,
+  unreadChatByStudent,
   onStartLive,
   onStopLive,
+  onOpenChat,
   onExtendTime,
   onForceSubmit,
 }: StudentLiveTableProps) {
@@ -147,6 +151,22 @@ export default function StudentLiveTable({
                         <MonitorUp size={14} /> Màn hình
                       </button>
                     </>
+                  )}
+                  {onOpenChat && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenChat(session)}
+                      title="Nhắn tin hỗ trợ sinh viên"
+                      aria-label={`Nhắn tin hỗ trợ ${session.studentName}`}
+                      className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer"
+                    >
+                      <MessageCircle size={15} />
+                      {(unreadChatByStudent?.[session.studentId] ?? 0) > 0 && (
+                        <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                          {unreadChatByStudent![session.studentId] > 9 ? '9+' : unreadChatByStudent![session.studentId]}
+                        </span>
+                      )}
+                    </button>
                   )}
                   <AppSelect
                     value=""
