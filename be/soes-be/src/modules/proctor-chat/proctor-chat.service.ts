@@ -286,8 +286,9 @@ export async function sendStudentMessage(
     hasActiveAttempt = Boolean(latestAttempt && latestAttempt.status === 'IN_PROGRESS' && latestAttempt.deadlineAt > now)
   }
 
-  if (now >= schedule.endTime && !hasActiveAttempt) {
-    throw new ForbiddenError('Ca thi đã kết thúc. Bạn chỉ có thể xem lại lịch sử trao đổi')
+  const chatCloseTime = new Date(schedule.endTime.getTime() + 15 * 60_000)
+  if (now >= chatCloseTime && !hasActiveAttempt) {
+    throw new ForbiddenError('Phòng chat hỗ trợ đã đóng sau khi kết thúc ca thi 15 phút. Bạn chỉ có thể xem lại lịch sử trao đổi')
   }
 
   const content = (input.content ?? '').trim()

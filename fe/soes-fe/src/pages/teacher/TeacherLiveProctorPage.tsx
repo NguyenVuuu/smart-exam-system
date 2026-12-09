@@ -86,6 +86,7 @@ export default function TeacherLiveProctorPage() {
   const [scheduleTitle, setScheduleTitle] = useState('Ca thi')
   const [examId, setExamId] = useState('')
   const [scheduleEnded, setScheduleEnded] = useState(() => params.get('scheduleStatus') === 'CLOSED')
+  const [chatClosed, setChatClosed] = useState(false)
   const [extendedNotice, setExtendedNotice] = useState<{ count: number; effectiveEndTime: string } | null>(null)
   const [liveSearchQuery, setLiveSearchQuery] = useState('')
   const [violationSearchQuery, setViolationSearchQuery] = useState('')
@@ -102,13 +103,9 @@ export default function TeacherLiveProctorPage() {
   const [chatThreads, setChatThreads] = useState<ProctorChatThreadSummary[]>([])
   const [chatTarget, setChatTarget] = useState<ProctorChatTarget | null>(null)
   const chatTargetRef = useRef<ProctorChatTarget | null>(null)
-  const sessionsRef = useRef<ProctoringSessionRecord[]>([])
   useEffect(() => {
     chatTargetRef.current = chatTarget
   }, [chatTarget])
-  useEffect(() => {
-    sessionsRef.current = sessions
-  }, [sessions])
   const [proctoringAction, setProctoringAction] = useState<{
     action: 'WARN' | 'FORCE_SUBMIT'
     attemptId?: string
@@ -173,11 +170,13 @@ export default function TeacherLiveProctorPage() {
         (item) => item.attemptStatus === 'IN_PROGRESS' && (!item.deadlineAt || new Date(item.deadlineAt).getTime() > nowMs),
       )
       const hasEnded = effectiveEndMs <= nowMs && activeInProgressSessions.length === 0
+      const hasChatClosed = effectiveEndMs + 15 * 60_000 <= nowMs && activeInProgressSessions.length === 0
       const activeExtendedCount = sessionData.schedule.activeExtendedCount
         ?? activeInProgressSessions.filter((item) => item.deadlineAt && new Date(item.deadlineAt).getTime() > scheduleEndMs).length
       setExamId(sessionData.schedule.examId)
       setScheduleTitle(sessionData.schedule.title)
       setScheduleEnded(hasEnded)
+      setChatClosed(hasChatClosed)
       setExtendedNotice(
         !hasEnded && scheduleEndMs <= nowMs && activeExtendedCount > 0
           ? { count: activeExtendedCount, effectiveEndTime: effectiveEndIso }
@@ -357,7 +356,7 @@ export default function TeacherLiveProctorPage() {
             type="button"
             onClick={() => {
               toast.dismiss(toastId)
-              const matched = sessionsRef.current.find((s) => s.studentId === incoming.studentId)
+              const matched = sessions.find((s) => s.studentId === incoming.studentId)
               setChatTarget({
                 studentId: incoming.studentId,
                 studentCode: incoming.studentCode,
@@ -416,298 +415,293 @@ export default function TeacherLiveProctorPage() {
 
   return (
     <TeacherLayout mainClassName="space-y-5">
-          {scheduleId && (
-            <ExamDetailBackButton
-              onBack={() => navigate(params.get('from') === 'invigilation' ? '/teacher/invigilation-schedule' : '/teacher/proctoring')}
-              label={params.get('from') === 'invigilation' ? 'Quay lại lịch coi thi' : 'Quay lại giám sát ca thi'}
-            />
-          )}
-          <TeacherPageHeader
-            title="Giám sát ca thi"
-            description={scheduleId ? scheduleTitle : 'Chọn một ca thi từ lịch coi thi để mở phòng giám sát.'}
-            icon={<ShieldAlert size={21} />}
-            actions={
-              <button
-                type="button"
-                onClick={() => {
-                  if (scheduleId) setRefreshVersion((current) => current + 1)
-                  else void assignmentsData.retry()
-                }}
-                disabled={scheduleId ? loading : assignmentsData.loading}
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer shadow-2xs"
-              >
-                <RefreshCw size={15} /> Làm mới
-              </button>
-            }
+      {scheduleId && (
+        <ExamDetailBackButton
+          onBack={() => navigate(params.get('from') === 'invigilation' ? '/teacher/invigilation-schedule' : '/teacher/proctoring')}
+          label={params.get('from') === 'invigilation' ? 'Quay lại lịch coi thi' : 'Quay lại giám sát ca thi'}
+        />
+      )}
+      <TeacherPageHeader
+        title="Giám sát ca thi"
+        description={scheduleId ? scheduleTitle : 'Chọn một ca thi từ lịch coi thi để mở phòng giám sát.'}
+        icon={<ShieldAlert size={21} />}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              if (scheduleId) setRefreshVersion((current) => current + 1)
+              else void assignmentsData.retry()
+            }}
+            disabled={scheduleId ? loading : assignmentsData.loading}
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer shadow-2xs"
+          >
+            <RefreshCw size={15} /> Làm mới
+          </button>
+        }
+      />
+
+      {!scheduleId ? (
+        <ProctoringAssignmentPicker
+          assignments={assignmentsData.assignments}
+          pagination={assignmentsData.pagination}
+          searchQuery={assignmentSearch}
+          loading={assignmentsData.loading}
+          error={assignmentsData.error}
+          onSearchChange={(query) => { setAssignmentSearch(query); setAssignmentPage(1) }}
+          onPageChange={setAssignmentPage}
+          onReset={() => { setAssignmentSearch(''); setAssignmentPage(1) }}
+          onRetry={assignmentsData.retry}
+          onOpen={openProctoringAssignment}
+        />
+      ) : (
+        <>
+          <ProctoringMetrics
+            onlineCount={onlineCount}
+            cameraActiveCount={cameraActiveCount}
+            screenActiveCount={screenActiveCount}
+            totalViolationCount={totalViolationCount}
           />
 
-          {!scheduleId ? (
-            <ProctoringAssignmentPicker
-              assignments={assignmentsData.assignments}
-              pagination={assignmentsData.pagination}
-              searchQuery={assignmentSearch}
-              loading={assignmentsData.loading}
-              error={assignmentsData.error}
-              onSearchChange={(query) => { setAssignmentSearch(query); setAssignmentPage(1) }}
-              onPageChange={setAssignmentPage}
-              onReset={() => { setAssignmentSearch(''); setAssignmentPage(1) }}
-              onRetry={assignmentsData.retry}
-              onOpen={openProctoringAssignment}
-            />
-          ) : (
-            <>
-              <ProctoringMetrics
-                onlineCount={onlineCount}
-                cameraActiveCount={cameraActiveCount}
-                screenActiveCount={screenActiveCount}
-                totalViolationCount={totalViolationCount}
-              />
+          {extendedNotice && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+              <span>
+                Ca thi đã quá giờ đóng chuẩn — đang tiếp tục giám sát trực tiếp <strong>{extendedNotice.count}</strong> thí sinh được gia hạn thời gian đến <strong>{formatDateTime(extendedNotice.effectiveEndTime)}</strong>.
+              </span>
+            </div>
+          )}
 
-              {extendedNotice && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
-                  <span>
-                    Ca thi đã quá giờ đóng chuẩn — đang tiếp tục giám sát trực tiếp <strong>{extendedNotice.count}</strong> thí sinh được gia hạn thời gian đến <strong>{formatDateTime(extendedNotice.effectiveEndTime)}</strong>.
-                  </span>
-                </div>
+          <div className="flex flex-wrap gap-2 border-b border-gray-200">
+            {!scheduleEnded && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('live')}
+                className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${activeTab === 'live' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+              >
+                <Video size={16} /> Live proctoring
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('violations')}
+              className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${activeTab === 'violations' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+            >
+              <AlertTriangle size={16} /> Nhật ký vi phạm ({totalViolationCount})
+            </button>
+            {!scheduleEnded && <button type="button" onClick={() => setActiveTab('face')}
+              className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === 'face' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
+              <ShieldAlert size={16} /> Xác minh danh tính
+            </button>}
+            <button
+              type="button"
+              onClick={() => setActiveTab('chat')}
+              className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${activeTab === 'chat' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+            >
+              <MessageCircle size={16} /> Hỗ trợ thí sinh
+              {totalUnreadChatCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">
+                  {totalUnreadChatCount > 9 ? '9+' : totalUnreadChatCount}
+                </span>
               )}
+            </button>
+          </div>
 
-              <div className="flex flex-wrap gap-2 border-b border-gray-200">
-                {!scheduleEnded && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('live')}
-                    className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
-                      activeTab === 'live' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
-                    }`}
-                  >
-                    <Video size={16} /> Live proctoring
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('violations')}
-                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'violations' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <AlertTriangle size={16} /> Nhật ký vi phạm ({totalViolationCount})
-                </button>
-                {!scheduleEnded && <button type="button" onClick={() => setActiveTab('face')}
-                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === 'face' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
-                  <ShieldAlert size={16} /> Xác minh danh tính
-                </button>}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('chat')}
-                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'chat' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <MessageCircle size={16} /> Hỗ trợ thí sinh
-                  {totalUnreadChatCount > 0 && (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">
-                      {totalUnreadChatCount > 9 ? '9+' : totalUnreadChatCount}
-                    </span>
-                  )}
-                </button>
+          {activeTab === 'face' && !scheduleEnded ? <FaceManualReviewPanel scheduleId={scheduleId} refreshVersion={refreshVersion} /> : activeTab === 'chat' ? (
+            <TeacherTablePanel>
+              <div className="border-b border-gray-100 px-5 py-3.5 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-950">Tin nhắn hỗ trợ từ thí sinh</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Bao gồm tin nhắn trong lúc đang thi và cả thí sinh báo lỗi từ bên ngoài phòng thi.
+                  </p>
+                </div>
               </div>
-
-              {activeTab === 'face' && !scheduleEnded ? <FaceManualReviewPanel scheduleId={scheduleId} refreshVersion={refreshVersion} /> : activeTab === 'chat' ? (
-                <TeacherTablePanel>
-                  <div className="border-b border-gray-100 px-5 py-3.5 flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-950">Tin nhắn hỗ trợ từ thí sinh</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Bao gồm tin nhắn trong lúc đang thi và cả thí sinh báo lỗi từ bên ngoài phòng thi.
-                      </p>
-                    </div>
-                  </div>
-                  {chatThreads.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-                      <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                        <MessageCircle size={22} />
-                      </span>
-                      <p className="text-sm font-semibold text-slate-800">Chưa có yêu cầu hỗ trợ nào</p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Khi sinh viên nhắn báo lỗi hoặc gửi ảnh sự cố, tin nhắn sẽ xuất hiện ngay tại đây.
-                      </p>
-                    </div>
-                  ) : (
-                    <ul className="divide-y divide-slate-100">
-                      {chatThreads.map((thread) => {
-                        const matchedSession = sessions.find((s) => s.studentId === thread.studentId)
-                        const initials = thread.studentName
-                          .trim()
-                          .split(/\s+/)
-                          .filter(Boolean)
-                          .slice(0, 2)
-                          .map((p) => p[0])
-                          .join('')
-                          .toUpperCase() || 'SV'
-                        return (
-                          <li key={thread.studentId}>
-                            <button
-                              type="button"
-                              onClick={() => setChatTarget({
-                                studentId: thread.studentId,
-                                studentCode: thread.studentCode,
-                                studentName: thread.studentName,
-                                attemptId: matchedSession?.attemptId ?? null,
-                                canExtendTime: matchedSession?.attemptStatus === 'IN_PROGRESS',
-                              })}
-                              className={`flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors cursor-pointer ${
-                                thread.unreadCount > 0 ? 'bg-blue-50/40 hover:bg-blue-50/70' : 'hover:bg-slate-50'
-                              }`}
-                            >
-                              <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                                <div
-                                  className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                                    thread.unreadCount > 0
-                                      ? 'bg-blue-600 text-white'
-                                      : 'bg-slate-100 text-slate-600'
-                                  }`}
-                                >
-                                  {initials}
-                                  {thread.unreadCount > 0 && (
-                                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-semibold text-slate-900">{thread.studentName}</span>
-                                    <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                                      {thread.studentCode}
-                                    </span>
-                                    {thread.unreadCount > 0 && (
-                                      <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                                        {thread.unreadCount} tin mới
-                                      </span>
-                                    )}
-                                  </div>
-                                  {thread.lastMessage && (
-                                    <p className="mt-1 truncate text-xs text-slate-500">
-                                      <span className="font-semibold text-slate-700">
-                                        {thread.lastMessage.senderRole === 'PROCTOR' ? `GV ${thread.lastMessage.senderName}: ` : 'SV: '}
-                                      </span>
-                                      {thread.lastMessage.hasAttachment ? '[Ảnh đính kèm] ' : ''}
-                                      {thread.lastMessage.content}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex shrink-0 flex-col items-end gap-1.5">
-                                {thread.lastMessage && (
-                                  <span className="text-[11px] text-slate-400">
-                                    {formatDateTime(thread.lastMessage.createdAt)}
-                                  </span>
-                                )}
-                                <span className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                  <MessageCircle size={13} /> Mở chat
-                                </span>
-                              </div>
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </TeacherTablePanel>
-              ) : activeTab === 'live' ? (
-                <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
-                  <TeacherTablePanel>
-                    <TeacherToolbar
-                      filters={<h3 className="text-sm font-semibold text-slate-950">Sinh viên đang làm bài</h3>}
-                      searchValue={liveSearchQuery}
-                      onSearchChange={setLiveSearchQuery}
-                      searchPlaceholder="Tìm MSSV hoặc họ tên..."
-                      onReset={() => setLiveSearchQuery('')}
-                    />
-                    <StudentLiveTable
-                      sessions={filteredSessions}
-                      liveAttemptId={liveAttemptId}
-                      liveStreamType={liveStreamType}
-                      unreadChatByStudent={unreadChatByStudent}
-                      onStartLive={startLive}
-                      onStopLive={stopLive}
-                      onOpenChat={(session) => setChatTarget({
-                        studentId: session.studentId,
-                        studentCode: session.studentCode,
-                        studentName: session.studentName,
-                        attemptId: session.attemptId,
-                        canExtendTime: session.attemptStatus === 'IN_PROGRESS',
-                      })}
-                      onExtendTime={setExtensionTarget}
-                      onForceSubmit={(session) => setProctoringAction({ action: 'FORCE_SUBMIT', attemptId: session.attemptId, studentName: session.studentName, studentCode: session.studentCode })}
-                    />
-                  </TeacherTablePanel>
-
-                  <LiveStreamPanel
-                    liveStudent={liveStudent}
-                    liveStatus={liveStatus}
-                    liveSessionId={liveSessionId}
-                    liveStreamType={liveStreamType}
-                    remoteStream={remoteStream}
-                    videoRef={videoRef}
-                    onCapture={captureManualLiveEvidence}
-                  />
+              {chatThreads.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                  <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                    <MessageCircle size={22} />
+                  </span>
+                  <p className="text-sm font-semibold text-slate-800">Chưa có yêu cầu hỗ trợ nào</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Khi sinh viên nhắn báo lỗi hoặc gửi ảnh sự cố, tin nhắn sẽ xuất hiện ngay tại đây.
+                  </p>
                 </div>
               ) : (
-                <TeacherTablePanel>
-                  <TeacherToolbar
-                    filters={
-                      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-                        <h3 className="text-sm font-semibold text-slate-950">Nhật ký bằng chứng vi phạm</h3>
-                        <AppSelect
-                          value={selectedViolationStudentId}
-                          options={violationStudentOptions}
-                          onChange={(value) => {
-                            setSelectedViolationStudentId(value)
-                            setViolationPage(1)
-                          }}
-                          disabled={violationStudentOptions.length <= 1}
-                          placeholder="Lọc theo sinh viên"
-                          className="w-full sm:w-72"
-                          buttonClassName="rounded-lg"
-                        />
-                        <AppSelect
-                          value={selectedViolationType}
-                          options={violationTypeOptions}
-                          onChange={(value) => {
-                            setSelectedViolationType(value as 'ALL' | ViolationRecord['type'])
-                            setViolationPage(1)
-                          }}
-                          placeholder="Lọc theo loại vi phạm"
-                          className="w-full sm:w-64"
-                          buttonClassName="rounded-lg"
-                        />
-                      </div>
-                    }
-                    searchValue={violationSearchQuery}
-                    onSearchChange={(value) => {
-                      setViolationSearchQuery(value)
-                      setViolationPage(1)
-                    }}
-                    searchPlaceholder="Tìm MSSV hoặc họ tên..."
-                    onReset={() => {
-                      setViolationSearchQuery('')
-                      setSelectedViolationStudentId('ALL')
-                      setSelectedViolationType('ALL')
-                      setViolationPage(1)
-                    }}
-                  />
-                  <ViolationLogTable
-                    violations={violations}
-                    onViewEvidence={(url, type) => setEvidence({ url, type })}
-                    loading={loading}
-                    pagination={violationPagination}
-                    onPageChange={setViolationPage}
-                    onRefresh={() => setRefreshVersion((current) => current + 1)}
-                    onReviewViolation={handleReviewViolation}
-                  />
-                </TeacherTablePanel>
+                <ul className="divide-y divide-slate-100">
+                  {chatThreads.map((thread) => {
+                    const matchedSession = sessions.find((s) => s.studentId === thread.studentId)
+                    const initials = thread.studentName
+                      .trim()
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((p) => p[0])
+                      .join('')
+                      .toUpperCase() || 'SV'
+                    return (
+                      <li key={thread.studentId}>
+                        <button
+                          type="button"
+                          onClick={() => setChatTarget({
+                            studentId: thread.studentId,
+                            studentCode: thread.studentCode,
+                            studentName: thread.studentName,
+                            attemptId: matchedSession?.attemptId ?? null,
+                            canExtendTime: matchedSession?.attemptStatus === 'IN_PROGRESS',
+                          })}
+                          className={`flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors cursor-pointer ${thread.unreadCount > 0 ? 'bg-blue-50/40 hover:bg-blue-50/70' : 'hover:bg-slate-50'
+                            }`}
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                            <div
+                              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${thread.unreadCount > 0
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-slate-100 text-slate-600'
+                                }`}
+                            >
+                              {initials}
+                              {thread.unreadCount > 0 && (
+                                <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-semibold text-slate-900">{thread.studentName}</span>
+                                <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                                  {thread.studentCode}
+                                </span>
+                                {thread.unreadCount > 0 && (
+                                  <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                                    {thread.unreadCount} tin mới
+                                  </span>
+                                )}
+                              </div>
+                              {thread.lastMessage && (
+                                <p className="mt-1 truncate text-xs text-slate-500">
+                                  <span className="font-semibold text-slate-700">
+                                    {thread.lastMessage.senderRole === 'PROCTOR' ? `GV ${thread.lastMessage.senderName}: ` : 'SV: '}
+                                  </span>
+                                  {thread.lastMessage.hasAttachment ? '[Ảnh đính kèm] ' : ''}
+                                  {thread.lastMessage.content}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1.5">
+                            {thread.lastMessage && (
+                              <span className="text-[11px] text-slate-400">
+                                {formatDateTime(thread.lastMessage.createdAt)}
+                              </span>
+                            )}
+                            <span className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700">
+                              <MessageCircle size={13} /> Mở chat
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
               )}
-            </>
+            </TeacherTablePanel>
+          ) : activeTab === 'live' ? (
+            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+              <TeacherTablePanel>
+                <TeacherToolbar
+                  filters={<h3 className="text-sm font-semibold text-slate-950">Sinh viên đang làm bài</h3>}
+                  searchValue={liveSearchQuery}
+                  onSearchChange={setLiveSearchQuery}
+                  searchPlaceholder="Tìm MSSV hoặc họ tên..."
+                  onReset={() => setLiveSearchQuery('')}
+                />
+                <StudentLiveTable
+                  sessions={filteredSessions}
+                  liveAttemptId={liveAttemptId}
+                  liveStreamType={liveStreamType}
+                  unreadChatByStudent={unreadChatByStudent}
+                  onStartLive={startLive}
+                  onStopLive={stopLive}
+                  onOpenChat={(session) => setChatTarget({
+                    studentId: session.studentId,
+                    studentCode: session.studentCode,
+                    studentName: session.studentName,
+                    attemptId: session.attemptId,
+                    canExtendTime: session.attemptStatus === 'IN_PROGRESS',
+                  })}
+                  onExtendTime={setExtensionTarget}
+                  onForceSubmit={(session) => setProctoringAction({ action: 'FORCE_SUBMIT', attemptId: session.attemptId, studentName: session.studentName, studentCode: session.studentCode })}
+                />
+              </TeacherTablePanel>
+
+              <LiveStreamPanel
+                liveStudent={liveStudent}
+                liveStatus={liveStatus}
+                liveSessionId={liveSessionId}
+                liveStreamType={liveStreamType}
+                remoteStream={remoteStream}
+                videoRef={videoRef}
+                onCapture={captureManualLiveEvidence}
+              />
+            </div>
+          ) : (
+            <TeacherTablePanel>
+              <TeacherToolbar
+                filters={
+                  <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+                    <h3 className="text-sm font-semibold text-slate-950">Nhật ký bằng chứng vi phạm</h3>
+                    <AppSelect
+                      value={selectedViolationStudentId}
+                      options={violationStudentOptions}
+                      onChange={(value) => {
+                        setSelectedViolationStudentId(value)
+                        setViolationPage(1)
+                      }}
+                      disabled={violationStudentOptions.length <= 1}
+                      placeholder="Lọc theo sinh viên"
+                      className="w-full sm:w-72"
+                      buttonClassName="rounded-lg"
+                    />
+                    <AppSelect
+                      value={selectedViolationType}
+                      options={violationTypeOptions}
+                      onChange={(value) => {
+                        setSelectedViolationType(value as 'ALL' | ViolationRecord['type'])
+                        setViolationPage(1)
+                      }}
+                      placeholder="Lọc theo loại vi phạm"
+                      className="w-full sm:w-64"
+                      buttonClassName="rounded-lg"
+                    />
+                  </div>
+                }
+                searchValue={violationSearchQuery}
+                onSearchChange={(value) => {
+                  setViolationSearchQuery(value)
+                  setViolationPage(1)
+                }}
+                searchPlaceholder="Tìm MSSV hoặc họ tên..."
+                onReset={() => {
+                  setViolationSearchQuery('')
+                  setSelectedViolationStudentId('ALL')
+                  setSelectedViolationType('ALL')
+                  setViolationPage(1)
+                }}
+              />
+              <ViolationLogTable
+                violations={violations}
+                onViewEvidence={(url, type) => setEvidence({ url, type })}
+                loading={loading}
+                pagination={violationPagination}
+                onPageChange={setViolationPage}
+                onRefresh={() => setRefreshVersion((current) => current + 1)}
+                onReviewViolation={handleReviewViolation}
+              />
+            </TeacherTablePanel>
           )}
+        </>
+      )}
 
       {extensionTarget && (
         <ExtendTimeModal
@@ -736,7 +730,7 @@ export default function TeacherLiveProctorPage() {
           key={`${scheduleId}:${chatTarget.studentId}`}
           scheduleId={scheduleId}
           target={chatTarget}
-          readOnly={scheduleEnded}
+          readOnly={chatClosed}
           onClose={() => setChatTarget(null)}
           onMessagesRead={handleMarkChatRead}
           onExtendTime={() => {
