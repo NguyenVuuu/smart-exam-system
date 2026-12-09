@@ -40,8 +40,8 @@ export async function notifyCourseStudents(
   content: string,
   options: { link?: string | null } = {},
 ) {
-  const enrollments = await prisma.courseEnrollment.findMany({
-    where: { courseOfferingId, status: 'ACTIVE' },
+  const enrollments = await prisma.enrollment.findMany({
+    where: { courseOfferingId },
     select: { student: { select: { userId: true } } },
   })
   const userIds = enrollments.map((entry) => entry.student.userId)

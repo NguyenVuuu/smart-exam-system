@@ -43,7 +43,10 @@ export default function StudentNotificationsPage() {
   }, [page, unreadOnly])
 
   useEffect(() => {
-    void load(page, unreadOnly)
+    const timer = window.setTimeout(() => {
+      void load(page, unreadOnly)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [load, page, unreadOnly])
 
   useEffect(() => {

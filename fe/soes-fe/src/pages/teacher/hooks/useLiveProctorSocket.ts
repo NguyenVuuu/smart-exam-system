@@ -231,12 +231,12 @@ export function useLiveProctorSocket({
         : 'Sinh viên'
       if (violation.severity === 'HIGH') {
         toast.error(`Phát hiện vi phạm nghiêm trọng: ${studentLabel}`, {
-          description: violation.description || label,
+          description: label,
           duration: 6000,
         })
       } else {
         toast.warning(`Cảnh báo giám sát: ${studentLabel}`, {
-          description: violation.description || label,
+          description: label,
           duration: 4500,
         })
       }

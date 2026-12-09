@@ -36,7 +36,7 @@ interface RoleHelpConfig {
   tips: string[]
 }
 
-const ROLE_HELP_CONTENT: Record<UserRole, RoleHelpConfig> = {
+const ROLE_HELP_CONTENT: Partial<Record<UserRole, RoleHelpConfig>> = {
   STUDENT: {
     badge: 'Sinh viên',
     title: 'Hướng dẫn sử dụng Cổng Sinh viên',
@@ -202,7 +202,7 @@ interface RoleHelpModalProps {
 
 export default function RoleHelpModal({ role, open, onClose }: RoleHelpModalProps) {
   const navigate = useNavigate()
-  const config = ROLE_HELP_CONTENT[role]
+  const config = ROLE_HELP_CONTENT[role] ?? ROLE_HELP_CONTENT.TEACHER!
 
   useEffect(() => {
     if (!open) return

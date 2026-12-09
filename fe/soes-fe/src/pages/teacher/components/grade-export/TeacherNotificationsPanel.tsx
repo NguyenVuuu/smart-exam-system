@@ -66,7 +66,6 @@ export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notific
           </div>
           <TeacherPagination
             page={currentPage}
-            pageSize={PAGE_SIZE}
             totalItems={notifications.length}
             totalPages={totalPages}
             onChange={setPage}
