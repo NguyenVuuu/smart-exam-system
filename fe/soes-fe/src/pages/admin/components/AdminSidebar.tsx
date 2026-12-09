@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   BookOpen,
   Calendar,
   ChevronDown,
@@ -98,6 +99,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'system',
     title: 'HỆ THỐNG',
     items: [
+      { label: 'Thông báo', icon: <Bell size={18} />, path: '/admin/notifications' },
       { label: 'Audit Log', icon: <ScrollText size={18} />, path: '/admin/audit-logs', permission: 'AUDIT_VIEW' },
       { label: 'Cấu hình', icon: <Settings size={18} />, path: '/admin/settings', permission: 'SETTINGS_VIEW' },
     ],

@@ -16,10 +16,14 @@ export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notific
   const load = useTeacherNotificationsStore((state) => state.load)
   const markRead = useTeacherNotificationsStore((state) => state.markRead)
   const markAllRead = useTeacherNotificationsStore((state) => state.markAllRead)
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const [page, setPage] = useState(1)
-  const totalPages = Math.max(1, Math.ceil(notifications.length / PAGE_SIZE))
+  const filteredNotifications = unreadOnly
+    ? notifications.filter((item) => !item.isRead)
+    : notifications
+  const totalPages = Math.max(1, Math.ceil(filteredNotifications.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
-  const visibleNotifications = notifications.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const visibleNotifications = filteredNotifications.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const openNotification = (notification: TeacherNotification) => {
     void markRead(notification.id)
@@ -40,20 +44,50 @@ export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notific
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void markAllRead()}
-          disabled={unreadCount === 0}
-          className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-default disabled:opacity-45"
-        >
-          <CheckCheck size={15} /> Đánh dấu tất cả đã đọc
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setUnreadOnly(false)
+                setPage(1)
+              }}
+              className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                !unreadOnly ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Tất cả ({notifications.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUnreadOnly(true)
+                setPage(1)
+              }}
+              className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                unreadOnly ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Chưa đọc ({unreadCount})
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            disabled={unreadCount === 0}
+            className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-default disabled:opacity-45"
+          >
+            <CheckCheck size={15} /> Đánh dấu tất cả đã đọc
+          </button>
+        </div>
       </div>
 
       {loading && <NotificationsLoading />}
       {!loading && error && <NotificationError message={error} onRetry={() => void load()} />}
-      {!loading && !error && notifications.length === 0 && <NotificationsEmpty />}
-      {!loading && !error && notifications.length > 0 && (
+      {!loading && !error && filteredNotifications.length === 0 && (
+        <NotificationsEmpty unreadOnly={unreadOnly} />
+      )}
+      {!loading && !error && filteredNotifications.length > 0 && (
         <>
           <div className="divide-y divide-slate-100">
             {visibleNotifications.map((notification) => (
@@ -66,7 +100,7 @@ export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notific
           </div>
           <TeacherPagination
             page={currentPage}
-            totalItems={notifications.length}
+            totalItems={filteredNotifications.length}
             totalPages={totalPages}
             onChange={setPage}
           />
@@ -81,9 +115,8 @@ function NotificationRow({ notification, onClick }: { notification: TeacherNotif
     <button
       type="button"
       onClick={onClick}
-      className={`group grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${
-        notification.isRead ? 'bg-white' : 'border-l-2 border-l-blue-600 bg-blue-50/40 pl-[18px]'
-      }`}
+      className={`group grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${notification.isRead ? 'bg-white' : 'border-l-2 border-l-blue-600 bg-blue-50/40 pl-[18px]'
+        }`}
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -124,12 +157,16 @@ function NotificationError({ message, onRetry }: { message: string; onRetry: () 
   )
 }
 
-function NotificationsEmpty() {
+function NotificationsEmpty({ unreadOnly = false }: { unreadOnly?: boolean }) {
   return (
     <div className="flex flex-col items-center px-5 py-14 text-center">
       <span className="grid h-12 w-12 place-items-center rounded-lg bg-slate-100 text-slate-400"><Inbox size={22} /></span>
-      <p className="mt-3 text-sm font-semibold text-slate-700">Chưa có thông báo</p>
-      <p className="mt-1 text-xs text-slate-500">Thông báo phúc khảo mới sẽ xuất hiện tại đây.</p>
+      <p className="mt-3 text-sm font-semibold text-slate-700">
+        {unreadOnly ? 'Không có thông báo chưa đọc' : 'Chưa có thông báo'}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        {unreadOnly ? 'Bạn đã đọc toàn bộ thông báo hiện có.' : 'Thông báo mới sẽ xuất hiện tại đây.'}
+      </p>
     </div>
   )
 }
