@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ExamAction from './components/exam-detail/ExamAction'
@@ -18,6 +19,12 @@ export default function StudentExamDetailPage() {
   }>()
 
   const navigate = useNavigate()
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const { data, isLoading, error, refetch } = useExamDetail(
     courseOfferingId ?? '',
@@ -63,7 +70,21 @@ export default function StudentExamDetailPage() {
               <div className="flex justify-end">
                 <ExamAction data={data} />
               </div>
-              {scheduleId && <StudentProctorChatWidget scheduleId={scheduleId} />}
+              {scheduleId && (
+                <StudentProctorChatWidget
+                  scheduleId={scheduleId}
+                  readOnly={
+                    !data.canResume &&
+                    (new Date(data.endTime).getTime() <= nowMs ||
+                      nowMs < new Date(data.startTime).getTime() - 15 * 60_000)
+                  }
+                  readOnlyMessage={
+                    nowMs < new Date(data.startTime).getTime() - 15 * 60_000
+                      ? 'Phòng chat hỗ trợ sẽ mở trước giờ thi 15 phút.'
+                      : 'Ca thi đã kết thúc — bạn chỉ có thể xem lại lịch sử trao đổi.'
+                  }
+                />
+              )}
             </div>
           )}
     </StudentLayout>

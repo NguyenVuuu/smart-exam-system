@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type FormEvent } from 'react'
 import { ClockPlus, ImagePlus, MessageCircle, Send, ShieldCheck, Users, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -34,12 +34,14 @@ function getInitials(name: string): string {
 export default function ProctorChatDrawer({
   scheduleId,
   target,
+  readOnly = false,
   onClose,
   onMessagesRead,
   onExtendTime,
 }: {
   scheduleId: string
   target: ProctorChatTarget | null
+  readOnly?: boolean
   onClose: () => void
   onMessagesRead?: (studentId: string) => void
   onExtendTime?: () => void
@@ -128,6 +130,23 @@ export default function ProctorChatDrawer({
       return
     }
     setSelectedFile(file)
+  }
+
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    if (readOnly) return
+    const items = Array.from(event.clipboardData?.items ?? [])
+    const imageItem = items.find((item) => item.type.startsWith('image/'))
+    if (!imageItem) return
+    const pastedFile = imageItem.getAsFile()
+    if (!pastedFile) return
+    event.preventDefault()
+    if (pastedFile.size > 4 * 1024 * 1024) {
+      toast.error('Ảnh dán từ clipboard tối đa 4MB.')
+      return
+    }
+    const ext = pastedFile.type === 'image/png' ? 'png' : pastedFile.type === 'image/webp' ? 'webp' : 'jpg'
+    setSelectedFile(new File([pastedFile], `screenshot-${Date.now()}.${ext}`, { type: pastedFile.type || 'image/png' }))
+    toast.success('Đã dán ảnh từ clipboard.')
   }
 
   const handleSend = async (event?: FormEvent, quickText?: string) => {
@@ -264,85 +283,94 @@ export default function ProctorChatDrawer({
           <div ref={listEndRef} />
         </div>
 
-        {/* Quick replies */}
-        <div className="border-t border-slate-100 bg-white px-4 pt-2.5 pb-1.5">
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Phản hồi nhanh
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {PROCTOR_QUICK_REPLIES.map((reply) => (
-              <button
-                key={reply}
-                type="button"
-                disabled={sending}
-                onClick={() => void handleSend(undefined, reply)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                {reply}
-              </button>
-            ))}
+        {readOnly ? (
+          <div className="border-t border-slate-200 bg-slate-50 px-4 py-3 text-center text-xs font-medium text-slate-500">
+            Ca thi đã kết thúc — chế độ xem lại lịch sử trao đổi.
           </div>
-        </div>
-
-        {/* Selected image preview */}
-        {selectedPreview && (
-          <div className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <img
-                src={selectedPreview}
-                alt="Ảnh sắp gửi"
-                className="h-10 w-14 rounded-lg object-cover border border-blue-200"
-              />
-              <span className="truncate text-xs font-medium text-slate-700">{selectedFile?.name}</span>
+        ) : (
+          <>
+            {/* Quick replies */}
+            <div className="border-t border-slate-100 bg-white px-4 pt-2.5 pb-1.5">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Phản hồi nhanh
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {PROCTOR_QUICK_REPLIES.map((reply) => (
+                  <button
+                    key={reply}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => void handleSend(undefined, reply)}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {reply}
+                  </button>
+                ))}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setSelectedFile(null)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
-              aria-label="Xóa ảnh đính kèm"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
 
-        {/* Composer */}
-        <form onSubmit={(e) => void handleSend(e)} className="bg-white px-4 py-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 transition-all focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
-            <button
-              type="button"
-              disabled={sending}
-              onClick={() => fileInputRef.current?.click()}
-              title="Đính kèm ảnh hướng dẫn"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 transition-colors cursor-pointer"
-            >
-              <ImagePlus size={18} />
-            </button>
-            <input
-              type="text"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Nhập phản hồi cho sinh viên..."
-              maxLength={1000}
-              className="h-9 flex-1 bg-transparent px-1.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
-            />
-            <button
-              type="submit"
-              disabled={sending || (!content.trim() && !selectedFile)}
-              aria-label="Gửi phản hồi"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 transition-colors cursor-pointer"
-            >
-              <Send size={15} />
-            </button>
-          </div>
-        </form>
+            {/* Selected image preview */}
+            {selectedPreview && (
+              <div className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src={selectedPreview}
+                    alt="Ảnh sắp gửi"
+                    className="h-10 w-14 rounded-lg object-cover border border-blue-200"
+                  />
+                  <span className="truncate text-xs font-medium text-slate-700">{selectedFile?.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedFile(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
+                  aria-label="Xóa ảnh đính kèm"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
+
+            {/* Composer */}
+            <form onSubmit={(e) => void handleSend(e)} className="bg-white px-4 py-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+              <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 transition-all focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Đính kèm ảnh hướng dẫn"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <ImagePlus size={18} />
+                </button>
+                <input
+                  type="text"
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  onPaste={handlePaste}
+                  placeholder="Nhập phản hồi hoặc Ctrl+V dán ảnh..."
+                  maxLength={1000}
+                  className="h-9 flex-1 bg-transparent px-1.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || (!content.trim() && !selectedFile)}
+                  aria-label="Gửi phản hồi"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 transition-colors cursor-pointer"
+                >
+                  <Send size={15} />
+                </button>
+              </div>
+            </form>
+          </>
+        )}
       </aside>
     </div>
   )

@@ -102,9 +102,13 @@ export default function TeacherLiveProctorPage() {
   const [chatThreads, setChatThreads] = useState<ProctorChatThreadSummary[]>([])
   const [chatTarget, setChatTarget] = useState<ProctorChatTarget | null>(null)
   const chatTargetRef = useRef<ProctorChatTarget | null>(null)
+  const sessionsRef = useRef<ProctoringSessionRecord[]>([])
   useEffect(() => {
     chatTargetRef.current = chatTarget
   }, [chatTarget])
+  useEffect(() => {
+    sessionsRef.current = sessions
+  }, [sessions])
   const [proctoringAction, setProctoringAction] = useState<{
     action: 'WARN' | 'FORCE_SUBMIT'
     attemptId?: string
@@ -179,7 +183,9 @@ export default function TeacherLiveProctorPage() {
           ? { count: activeExtendedCount, effectiveEndTime: effectiveEndIso }
           : null,
       )
-      if (hasEnded) setActiveTab('violations')
+      if (hasEnded) {
+        setActiveTab((current) => (current === 'live' || current === 'face' ? 'violations' : current))
+      }
       setSessions(sessionData.items)
       setViolations(violationItems.items)
       setViolationPagination(violationItems.pagination)
@@ -345,19 +351,34 @@ export default function TeacherLiveProctorPage() {
       })
 
       if (incoming.senderRole === 'STUDENT' && !isViewingThisStudent) {
-        toast.info(`Tin nhắn mới từ ${incoming.studentName} (${incoming.studentCode})`, {
-          description: incoming.content,
-          duration: 8000,
-          action: {
-            label: 'Mở chat',
-            onClick: () => setChatTarget({
-              studentId: incoming.studentId,
-              studentCode: incoming.studentCode,
-              studentName: incoming.studentName,
-              attemptId: incoming.attemptId,
-            }),
+        const toastId = `proctor-chat-${incoming.id}`
+        toast.info(
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(toastId)
+              const matched = sessionsRef.current.find((s) => s.studentId === incoming.studentId)
+              setChatTarget({
+                studentId: incoming.studentId,
+                studentCode: incoming.studentCode,
+                studentName: incoming.studentName,
+                attemptId: incoming.attemptId ?? matched?.attemptId ?? null,
+                canExtendTime: matched?.attemptStatus === 'IN_PROGRESS',
+              })
+            }}
+            className="w-full text-left cursor-pointer"
+          >
+            <p className="text-xs font-semibold text-slate-900">
+              Tin nhắn mới từ {incoming.studentName} ({incoming.studentCode})
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{incoming.content}</p>
+            <p className="mt-1 text-[11px] font-medium text-blue-600">Nhấn để mở khung chat</p>
+          </button>,
+          {
+            id: toastId,
+            duration: 8000,
           },
-        })
+        )
       }
     }
 
@@ -715,6 +736,7 @@ export default function TeacherLiveProctorPage() {
           key={`${scheduleId}:${chatTarget.studentId}`}
           scheduleId={scheduleId}
           target={chatTarget}
+          readOnly={scheduleEnded}
           onClose={() => setChatTarget(null)}
           onMessagesRead={handleMarkChatRead}
           onExtendTime={() => {

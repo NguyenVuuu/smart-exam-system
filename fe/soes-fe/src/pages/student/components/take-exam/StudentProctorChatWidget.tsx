@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ClipboardEvent,
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -97,10 +98,14 @@ export default function StudentProctorChatWidget({
   scheduleId,
   attemptId,
   inExamRoom = false,
+  readOnly = false,
+  readOnlyMessage = 'Ca thi đã kết thúc — bạn chỉ có thể xem lại lịch sử trao đổi.',
 }: {
   scheduleId: string
   attemptId?: string | null
   inExamRoom?: boolean
+  readOnly?: boolean
+  readOnlyMessage?: string
 }) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<Point>(getInitialPosition)
@@ -269,6 +274,23 @@ export default function StudentProctorChatWidget({
     setSelectedFile(file)
   }
 
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    if (readOnly) return
+    const items = Array.from(event.clipboardData?.items ?? [])
+    const imageItem = items.find((item) => item.type.startsWith('image/'))
+    if (!imageItem) return
+    const pastedFile = imageItem.getAsFile()
+    if (!pastedFile) return
+    event.preventDefault()
+    if (pastedFile.size > 4 * 1024 * 1024) {
+      toast.error('Ảnh dán từ clipboard tối đa 4MB.')
+      return
+    }
+    const ext = pastedFile.type === 'image/png' ? 'png' : pastedFile.type === 'image/webp' ? 'webp' : 'jpg'
+    setSelectedFile(new File([pastedFile], `screenshot-${Date.now()}.${ext}`, { type: pastedFile.type || 'image/png' }))
+    toast.success('Đã dán ảnh từ clipboard.')
+  }
+
   const handleCaptureScreen = async () => {
     setCapturing(true)
     try {
@@ -357,19 +379,21 @@ export default function StudentProctorChatWidget({
           </div>
 
           {/* Quick report chips */}
-          <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-slate-50 px-3 py-2">
-            {QUICK_REPORTS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                disabled={sending}
-                onClick={() => void handleSend(undefined, label)}
-                className="shrink-0 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 cursor-pointer"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {!readOnly && (
+            <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-slate-50 px-3 py-2">
+              {QUICK_REPORTS.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void handleSend(undefined, label)}
+                  className="shrink-0 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 cursor-pointer"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Messages */}
           <div className="flex-1 space-y-3 overflow-y-auto px-3.5 py-3 bg-slate-50/40">
@@ -405,74 +429,83 @@ export default function StudentProctorChatWidget({
             <div ref={listEndRef} />
           </div>
 
-          {/* Selected image preview */}
-          {selectedPreview && (
-            <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-blue-50/60 px-3 py-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <img src={selectedPreview} alt="Ảnh sắp gửi" className="h-10 w-14 rounded-md object-cover border border-blue-200" />
-                <span className="truncate text-[11px] font-medium text-slate-700">{selectedFile?.name}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedFile(null)}
-                className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
-                aria-label="Xóa ảnh đính kèm"
-              >
-                <X size={14} />
-              </button>
+          {readOnly ? (
+            <div className="border-t border-slate-200 bg-slate-50 px-3.5 py-3 text-center text-[11px] font-medium text-slate-500">
+              {readOnlyMessage}
             </div>
-          )}
+          ) : (
+            <>
+              {/* Selected image preview */}
+              {selectedPreview && (
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-blue-50/60 px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <img src={selectedPreview} alt="Ảnh sắp gửi" className="h-10 w-14 rounded-md object-cover border border-blue-200" />
+                    <span className="truncate text-[11px] font-medium text-slate-700">{selectedFile?.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFile(null)}
+                    className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
+                    aria-label="Xóa ảnh đính kèm"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
 
-          {/* Composer */}
-          <form onSubmit={(e) => void handleSend(e)} className="flex items-center gap-1.5 border-t border-slate-200 bg-white p-2.5">
-            {inExamRoom ? (
-              <button
-                type="button"
-                disabled={capturing || sending}
-                onClick={() => void handleCaptureScreen()}
-                title="Chụp ảnh màn hình lỗi hiện tại (không rời toàn màn hình)"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 cursor-pointer"
-              >
-                <Camera size={16} />
-              </button>
-            ) : (
-              <>
+              {/* Composer */}
+              <form onSubmit={(e) => void handleSend(e)} className="flex items-center gap-1.5 border-t border-slate-200 bg-white p-2.5">
+                {inExamRoom ? (
+                  <button
+                    type="button"
+                    disabled={capturing || sending}
+                    onClick={() => void handleCaptureScreen()}
+                    title="Chụp ảnh màn hình lỗi hiện tại (không rời toàn màn hình)"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Camera size={16} />
+                  </button>
+                ) : (
+                  <>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={handleFileChange}
+                    />
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={() => fileInputRef.current?.click()}
+                      title="Đính kèm ảnh chụp lỗi (PNG/JPG/WebP, tối đa 4MB)"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 cursor-pointer"
+                    >
+                      <ImagePlus size={16} />
+                    </button>
+                  </>
+                )}
+
                 <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={handleFileChange}
+                  type="text"
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  onPaste={handlePaste}
+                  placeholder={inExamRoom ? 'Nhắn báo lỗi cho giám thị...' : 'Nhắn báo lỗi hoặc Ctrl+V dán ảnh...'}
+                  maxLength={1000}
+                  className="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
                 />
                 <button
-                  type="button"
-                  disabled={sending}
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Đính kèm ảnh chụp lỗi (PNG/JPG/WebP, tối đa 4MB)"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 cursor-pointer"
+                  type="submit"
+                  disabled={sending || (!content.trim() && !selectedFile)}
+                  aria-label="Gửi tin nhắn"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300 cursor-pointer"
                 >
-                  <ImagePlus size={16} />
+                  <Send size={15} />
                 </button>
-              </>
-            )}
-
-            <input
-              type="text"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Nhắn báo lỗi cho giám thị..."
-              maxLength={1000}
-              className="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
-            />
-            <button
-              type="submit"
-              disabled={sending || (!content.trim() && !selectedFile)}
-              aria-label="Gửi tin nhắn"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300 cursor-pointer"
-            >
-              <Send size={15} />
-            </button>
-          </form>
+              </form>
+            </>
+          )}
         </section>
       )}
 

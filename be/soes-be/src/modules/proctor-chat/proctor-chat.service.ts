@@ -104,6 +104,8 @@ async function assertStudentScheduleAccess(studentId: string, scheduleId: string
     select: {
       id: true,
       status: true,
+      startTime: true,
+      endTime: true,
       scheduleCourses: { select: { courseOfferingId: true } },
       targetStudents: { select: { studentId: true } },
     },
@@ -256,32 +258,44 @@ export async function sendStudentMessage(
   scheduleId: string,
   input: { content?: string; attemptId?: string | null; file?: Express.Multer.File },
 ): Promise<ProctorChatMessageDto> {
-  await assertStudentScheduleAccess(studentId, scheduleId)
+  const schedule = await assertStudentScheduleAccess(studentId, scheduleId)
   await checkRateLimit(userId)
+
+  const now = new Date()
+  const openBufferStart = new Date(schedule.startTime.getTime() - 15 * 60_000)
+  if (now < openBufferStart) {
+    throw new ForbiddenError('Phòng chat hỗ trợ sẽ mở trước giờ thi 15 phút')
+  }
+
+  let resolvedAttemptId: string | null = null
+  let hasActiveAttempt = false
+  if (input.attemptId) {
+    const attempt = await prisma.examAttempt.findFirst({
+      where: { id: input.attemptId, examScheduleId: scheduleId, studentId },
+      select: { id: true, status: true, deadlineAt: true },
+    })
+    resolvedAttemptId = attempt?.id ?? null
+    hasActiveAttempt = Boolean(attempt && attempt.status === 'IN_PROGRESS' && attempt.deadlineAt > now)
+  } else {
+    const latestAttempt = await prisma.examAttempt.findFirst({
+      where: { examScheduleId: scheduleId, studentId },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, status: true, deadlineAt: true },
+    })
+    resolvedAttemptId = latestAttempt?.id ?? null
+    hasActiveAttempt = Boolean(latestAttempt && latestAttempt.status === 'IN_PROGRESS' && latestAttempt.deadlineAt > now)
+  }
+
+  if (now >= schedule.endTime && !hasActiveAttempt) {
+    throw new ForbiddenError('Ca thi đã kết thúc. Bạn chỉ có thể xem lại lịch sử trao đổi')
+  }
 
   const content = (input.content ?? '').trim()
   if (!content && !input.file) {
     throw new AppError(400, 'Vui lòng nhập nội dung tin nhắn hoặc đính kèm ảnh lỗi')
   }
 
-  let resolvedAttemptId: string | null = null
-  if (input.attemptId) {
-    const attempt = await prisma.examAttempt.findFirst({
-      where: { id: input.attemptId, examScheduleId: scheduleId, studentId },
-      select: { id: true },
-    })
-    resolvedAttemptId = attempt?.id ?? null
-  } else {
-    const latestAttempt = await prisma.examAttempt.findFirst({
-      where: { examScheduleId: scheduleId, studentId },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true },
-    })
-    resolvedAttemptId = latestAttempt?.id ?? null
-  }
-
   const stored = await storeChatAttachment(scheduleId, studentId, input.file)
-  const now = new Date()
 
   const created = await prisma.examProctorMessage.create({
     data: {
