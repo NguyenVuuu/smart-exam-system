@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import RoleHelpModal from '../../../components/common/RoleHelpModal'
 import { useLogout } from '../../../auth/hooks/useLogout'
 import { useSwitchRole } from '../../../auth/hooks/useSwitchRole'
 import { useAuthStore } from '../../../store/authStore'
@@ -30,6 +31,7 @@ export default function TeacherTopBar() {
   const { items: notifications, unreadCount, loading, error, load, markRead, markAllRead } = useTeacherNotifications()
   const [openUserMenu, setOpenUserMenu] = useState(false)
   const [openNotifications, setOpenNotifications] = useState(false)
+  const [openHelp, setOpenHelp] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => persistentTeacherIsCollapsed)
   const notificationsRef = useRef<HTMLDivElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
@@ -94,8 +96,11 @@ export default function TeacherTopBar() {
       <div className="flex items-center gap-4">
         {/* Help Circle */}
         <button
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-slate-500 transition-colors hover:bg-gray-200 hover:text-slate-800"
+          type="button"
+          onClick={() => setOpenHelp(true)}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 text-slate-500 transition-colors hover:bg-gray-200 hover:text-slate-800"
           title="Trợ giúp & Hướng dẫn"
+          aria-label="Trợ giúp & Hướng dẫn"
         >
           <HelpCircle size={18} />
         </button>
@@ -259,6 +264,8 @@ export default function TeacherTopBar() {
           )}
         </div>
       </div>
+
+      <RoleHelpModal role="TEACHER" open={openHelp} onClose={() => setOpenHelp(false)} />
     </header>
   )
 }
