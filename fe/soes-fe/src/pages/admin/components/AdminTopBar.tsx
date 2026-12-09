@@ -124,50 +124,89 @@ export default function AdminTopBar() {
           </button>
 
           {openUserMenu && (
-            <div className="absolute right-0 top-11 w-56 bg-[#0e1726] border border-slate-800 rounded-2xl shadow-2xl z-30 py-2 font-sans">
-              <div className="px-4 py-2 border-b border-slate-800">
-                <p className="text-xs font-bold text-white">{user?.fullName ?? 'Chưa có thông tin'}</p>
-                <p className="text-[11px] text-[#10b981] font-semibold">
-                  Tài khoản {user?.role === 'EDUCATION_OFFICER' ? 'Giáo vụ' : 'Quản trị viên'}
-                </p>
+            <div
+              className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-slate-800 bg-[#0e1726] p-2 font-sans shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+              role="menu"
+            >
+              {/* Header profile info */}
+              <div className="mb-1.5 flex items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-900/70 p-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e11d48] text-xs font-bold text-white shadow-xs">
+                  {user?.fullName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—'}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold leading-tight text-white">
+                    {user?.fullName ?? 'Chưa có thông tin'}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-normal text-slate-400">
+                    {user?.email || (user?.role === 'EDUCATION_OFFICER' ? 'Tài khoản giáo vụ' : 'Tài khoản quản trị')}
+                  </p>
+                  <span className="mt-1 inline-flex items-center rounded-md border border-[#10b981]/30 bg-[#10b981]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#10b981]">
+                    {user?.role === 'EDUCATION_OFFICER' ? 'Giáo vụ' : 'Quản trị viên'}
+                  </span>
+                </div>
               </div>
 
-              <div className="py-1">
+              {/* Menu items */}
+              <div className="space-y-0.5">
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => { setOpenUserMenu(false); navigate('/admin/account') }}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800/60 hover:text-white"
+                  className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-slate-200 transition-colors hover:bg-slate-800/70 hover:text-white"
                 >
-                  <UserRound size={14} /> Hồ sơ cá nhân
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-slate-400 transition-colors group-hover:bg-[#10b981]/15 group-hover:text-[#10b981]">
+                    <UserRound size={15} />
+                  </div>
+                  <span>Hồ sơ cá nhân</span>
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => { setOpenUserMenu(false); navigate('/admin/account?tab=security') }}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800/60 hover:text-white"
+                  className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-slate-200 transition-colors hover:bg-slate-800/70 hover:text-white"
                 >
-                  <KeyRound size={14} /> Đổi mật khẩu
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-slate-400 transition-colors group-hover:bg-[#10b981]/15 group-hover:text-[#10b981]">
+                    <KeyRound size={15} />
+                  </div>
+                  <span>Đổi mật khẩu</span>
                 </button>
-                {hasMultipleRoles && (
+              </div>
+
+              {hasMultipleRoles && (
+                <div className="space-y-0.5">
                   <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       setOpenUserMenu(false)
                       void switchRole()
                     }}
                     disabled={isSwitching}
-                    className="w-full text-left px-4 py-2 text-xs font-medium text-indigo-400 hover:bg-slate-800/60 hover:text-indigo-300 transition-colors flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-indigo-400 transition-colors hover:bg-slate-800/70 hover:text-indigo-300 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {isSwitching ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400 transition-colors group-hover:bg-indigo-500/25">
+                      {isSwitching ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+                    </div>
                     <span>{isSwitching ? 'Đang chuyển...' : 'Chuyển vai trò'}</span>
                   </button>
-                )}
-                <button
-                  onClick={() => {
-                    setOpenUserMenu(false)
-                    logout()
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-rose-400 transition-colors hover:bg-rose-950/40"
-                >
-                  <LogOut size={14} /> Đăng xuất
-                </button>
-              </div>
+                </div>
+              )}
+
+              <div className="my-1.5 border-t border-slate-800" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenUserMenu(false)
+                  logout()
+                }}
+                className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-rose-400 transition-colors hover:bg-rose-950/50"
+              >
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400 transition-colors group-hover:bg-rose-500/25">
+                  <LogOut size={15} />
+                </div>
+                <span>Đăng xuất</span>
+              </button>
             </div>
           )}
         </div>
