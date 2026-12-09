@@ -1,7 +1,11 @@
 import { CheckCheck, ChevronRight, Inbox } from 'lucide-react'
+import { useState } from 'react'
 import type { TeacherNotification } from '../../api/teacher-notifications.api'
 import { useTeacherNotificationsStore } from '../../store/teacherNotificationsStore'
 import { formatTeacherNotificationTime } from '../../utils/teacher-notification.utils'
+import TeacherPagination from '../TeacherPagination'
+
+const PAGE_SIZE = 10
 
 export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notification: TeacherNotification) => void }) {
   const notifications = useTeacherNotificationsStore((state) => state.items)
@@ -12,6 +16,10 @@ export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notific
   const load = useTeacherNotificationsStore((state) => state.load)
   const markRead = useTeacherNotificationsStore((state) => state.markRead)
   const markAllRead = useTeacherNotificationsStore((state) => state.markAllRead)
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(notifications.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const visibleNotifications = notifications.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const openNotification = (notification: TeacherNotification) => {
     void markRead(notification.id)
@@ -46,15 +54,24 @@ export default function TeacherNotificationsPanel({ onOpen }: { onOpen: (notific
       {!loading && error && <NotificationError message={error} onRetry={() => void load()} />}
       {!loading && !error && notifications.length === 0 && <NotificationsEmpty />}
       {!loading && !error && notifications.length > 0 && (
-        <div className="divide-y divide-slate-100">
-          {notifications.map((notification) => (
-            <NotificationRow
-              key={notification.id}
-              notification={notification}
-              onClick={() => openNotification(notification)}
-            />
-          ))}
-        </div>
+        <>
+          <div className="divide-y divide-slate-100">
+            {visibleNotifications.map((notification) => (
+              <NotificationRow
+                key={notification.id}
+                notification={notification}
+                onClick={() => openNotification(notification)}
+              />
+            ))}
+          </div>
+          <TeacherPagination
+            page={currentPage}
+            pageSize={PAGE_SIZE}
+            totalItems={notifications.length}
+            totalPages={totalPages}
+            onChange={setPage}
+          />
+        </>
       )}
     </section>
   )
