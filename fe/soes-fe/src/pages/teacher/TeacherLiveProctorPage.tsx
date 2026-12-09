@@ -103,9 +103,13 @@ export default function TeacherLiveProctorPage() {
   const [chatThreads, setChatThreads] = useState<ProctorChatThreadSummary[]>([])
   const [chatTarget, setChatTarget] = useState<ProctorChatTarget | null>(null)
   const chatTargetRef = useRef<ProctorChatTarget | null>(null)
+  const sessionsRef = useRef<ProctoringSessionRecord[]>([])
   useEffect(() => {
     chatTargetRef.current = chatTarget
   }, [chatTarget])
+  useEffect(() => {
+    sessionsRef.current = sessions
+  }, [sessions])
   const [proctoringAction, setProctoringAction] = useState<{
     action: 'WARN' | 'FORCE_SUBMIT'
     attemptId?: string
@@ -356,7 +360,7 @@ export default function TeacherLiveProctorPage() {
             type="button"
             onClick={() => {
               toast.dismiss(toastId)
-              const matched = sessions.find((s) => s.studentId === incoming.studentId)
+              const matched = sessionsRef.current.find((s) => s.studentId === incoming.studentId)
               setChatTarget({
                 studentId: incoming.studentId,
                 studentCode: incoming.studentCode,
