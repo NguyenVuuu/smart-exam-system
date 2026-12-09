@@ -8,6 +8,7 @@ import ExamInformation from './components/exam-detail/ExamInformation'
 import ExamLoading from './components/exam-detail/ExamLoading'
 import ExamStatusCard from './components/exam-detail/ExamStatusCard'
 import StudentLayout from './components/StudentLayout'
+import StudentProctorChatWidget from './components/take-exam/StudentProctorChatWidget'
 import { useExamDetail } from './hooks/exam-detail/useExamDetail'
 
 export default function StudentExamDetailPage() {
@@ -62,6 +63,7 @@ export default function StudentExamDetailPage() {
               <div className="flex justify-end">
                 <ExamAction data={data} />
               </div>
+              {scheduleId && <StudentProctorChatWidget scheduleId={scheduleId} />}
             </div>
           )}
     </StudentLayout>

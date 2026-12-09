@@ -1,5 +1,5 @@
-import { AlertTriangle, RefreshCw, ShieldAlert, Video } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, MessageCircle, RefreshCw, ShieldAlert, Video } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useDebounce } from 'use-debounce'
@@ -18,7 +18,14 @@ import ProctoringAssignmentPicker from './components/proctoring/ProctoringAssign
 import ProctoringMetrics from './components/proctoring/ProctoringMetrics'
 import StudentLiveTable from './components/proctoring/StudentLiveTable'
 import FaceManualReviewPanel from './components/proctoring/FaceManualReviewPanel'
+import ProctorChatDrawer, { type ProctorChatTarget } from './components/proctoring/ProctorChatDrawer'
 import ViolationLogTable from './components/proctoring/ViolationLogTable'
+import {
+  getProctorChatThreads,
+  type ProctorChatMessage,
+  type ProctorChatThreadSummary,
+} from '../../api/proctor-chat.api'
+import { getSocket } from '../../api/socket'
 import { violationTypeLabels } from './constants/violationLog.constants'
 import { useTeacherProctorAssignments } from './hooks/useTeacherProctorAssignments'
 import { useLiveProctorSocket } from './hooks/useLiveProctorSocket'
@@ -33,7 +40,7 @@ import type { ProctoringSessionRecord, ViolationRecord } from './types/teacher-e
 import type { TeacherPaginationMeta } from './api/teacher-exams.api'
 import type { ProctorAssignmentApiDto } from './types/teacher-course-api.types'
 
-type ProctoringTab = 'live' | 'violations' | 'face'
+type ProctoringTab = 'live' | 'violations' | 'face' | 'chat'
 
 const REFRESH_MS = 10_000
 const ASSIGNMENT_PAGE_SIZE = 10
@@ -92,6 +99,12 @@ export default function TeacherLiveProctorPage() {
   const [evidence, setEvidence] = useState<{ url: string; type: ViolationRecord['type'] } | null>(null)
   const [extensionTarget, setExtensionTarget] = useState<ProctoringSessionRecord | null>(null)
   const [isExtendingTime, setIsExtendingTime] = useState(false)
+  const [chatThreads, setChatThreads] = useState<ProctorChatThreadSummary[]>([])
+  const [chatTarget, setChatTarget] = useState<ProctorChatTarget | null>(null)
+  const chatTargetRef = useRef<ProctorChatTarget | null>(null)
+  useEffect(() => {
+    chatTargetRef.current = chatTarget
+  }, [chatTarget])
   const [proctoringAction, setProctoringAction] = useState<{
     action: 'WARN' | 'FORCE_SUBMIT'
     attemptId?: string
@@ -288,6 +301,91 @@ export default function TeacherLiveProctorPage() {
     }
   }, [extensionTarget])
 
+  useEffect(() => {
+    if (!scheduleId) return
+    let active = true
+    void getProctorChatThreads(scheduleId)
+      .then((items) => {
+        if (active) setChatThreads(items)
+      })
+      .catch(() => undefined)
+
+    const socket = getSocket()
+    const handleChatMessage = (incoming: ProctorChatMessage) => {
+      if (incoming.scheduleId !== scheduleId) return
+      const isViewingThisStudent = chatTargetRef.current?.studentId === incoming.studentId
+      setChatThreads((current) => {
+        const idx = current.findIndex((item) => item.studentId === incoming.studentId)
+        const lastMessage = {
+          id: incoming.id,
+          content: incoming.content,
+          hasAttachment: Boolean(incoming.attachmentUrl),
+          senderRole: incoming.senderRole,
+          senderName: incoming.senderName,
+          createdAt: incoming.createdAt,
+        }
+        const unreadDelta = incoming.senderRole === 'STUDENT' && !isViewingThisStudent ? 1 : 0
+        if (idx === -1) {
+          return [{
+            studentId: incoming.studentId,
+            studentCode: incoming.studentCode,
+            studentName: incoming.studentName,
+            unreadCount: unreadDelta,
+            totalCount: 1,
+            lastMessage,
+          }, ...current]
+        }
+        const updated: ProctorChatThreadSummary = {
+          ...current[idx],
+          unreadCount: incoming.senderRole === 'PROCTOR' ? 0 : current[idx].unreadCount + unreadDelta,
+          totalCount: current[idx].totalCount + 1,
+          lastMessage,
+        }
+        return [updated, ...current.filter((_, i) => i !== idx)]
+      })
+
+      if (incoming.senderRole === 'STUDENT' && !isViewingThisStudent) {
+        toast.info(`Tin nhắn mới từ ${incoming.studentName} (${incoming.studentCode})`, {
+          description: incoming.content,
+          duration: 8000,
+          action: {
+            label: 'Mở chat',
+            onClick: () => setChatTarget({
+              studentId: incoming.studentId,
+              studentCode: incoming.studentCode,
+              studentName: incoming.studentName,
+              attemptId: incoming.attemptId,
+            }),
+          },
+        })
+      }
+    }
+
+    socket.on('proctor:chat:message', handleChatMessage)
+    return () => {
+      active = false
+      socket.off('proctor:chat:message', handleChatMessage)
+    }
+  }, [scheduleId, refreshVersion])
+
+  const unreadChatByStudent = useMemo(
+    () => chatThreads.reduce<Record<string, number>>((acc, item) => {
+      if (item.unreadCount > 0) acc[item.studentId] = item.unreadCount
+      return acc
+    }, {}),
+    [chatThreads],
+  )
+  const totalUnreadChatCount = useMemo(
+    () => chatThreads.reduce((sum, item) => sum + item.unreadCount, 0),
+    [chatThreads],
+  )
+
+  const handleMarkChatRead = useCallback((studentId: string) => {
+    setChatThreads((current) =>
+      current.map((item) => (item.studentId === studentId ? { ...item, unreadCount: 0 } : item)),
+    )
+  }, [])
+
   const liveStudent = sessions.find((session) => session.attemptId === liveAttemptId) ?? null
   const activeSessions = sessions.filter((session) => session.attemptStatus === 'IN_PROGRESS' && session.isOnline)
   const onlineCount = activeSessions.length
@@ -377,9 +475,85 @@ export default function TeacherLiveProctorPage() {
                   className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === 'face' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
                   <ShieldAlert size={16} /> Xác minh danh tính
                 </button>}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('chat')}
+                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+                    activeTab === 'chat' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <MessageCircle size={16} /> Hỗ trợ thí sinh
+                  {totalUnreadChatCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">
+                      {totalUnreadChatCount > 9 ? '9+' : totalUnreadChatCount}
+                    </span>
+                  )}
+                </button>
               </div>
 
-              {activeTab === 'face' && !scheduleEnded ? <FaceManualReviewPanel scheduleId={scheduleId} refreshVersion={refreshVersion} /> : activeTab === 'live' ? (
+              {activeTab === 'face' && !scheduleEnded ? <FaceManualReviewPanel scheduleId={scheduleId} refreshVersion={refreshVersion} /> : activeTab === 'chat' ? (
+                <TeacherTablePanel>
+                  <div className="border-b border-gray-100 px-5 py-3.5 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-950">Tin nhắn hỗ trợ từ thí sinh</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Bao gồm tin nhắn trong lúc đang thi và cả thí sinh báo lỗi từ bên ngoài phòng thi.
+                      </p>
+                    </div>
+                  </div>
+                  {chatThreads.length === 0 ? (
+                    <div className="px-6 py-12 text-center text-sm text-slate-400">
+                      Chưa có thí sinh nào gửi yêu cầu hỗ trợ trong ca thi này.
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-gray-100">
+                      {chatThreads.map((thread) => {
+                        const matchedSession = sessions.find((s) => s.studentId === thread.studentId)
+                        return (
+                          <li key={thread.studentId}>
+                            <button
+                              type="button"
+                              onClick={() => setChatTarget({
+                                studentId: thread.studentId,
+                                studentCode: thread.studentCode,
+                                studentName: thread.studentName,
+                                attemptId: matchedSession?.attemptId ?? null,
+                                canExtendTime: matchedSession?.attemptStatus === 'IN_PROGRESS',
+                              })}
+                              className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left hover:bg-blue-50/40 transition-colors cursor-pointer"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-slate-900">{thread.studentName}</span>
+                                  <span className="text-xs font-medium text-blue-600">{thread.studentCode}</span>
+                                  {thread.unreadCount > 0 && (
+                                    <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                                      {thread.unreadCount} mới
+                                    </span>
+                                  )}
+                                </div>
+                                {thread.lastMessage && (
+                                  <p className="mt-1 truncate text-xs text-slate-500">
+                                    <span className="font-medium text-slate-700">
+                                      {thread.lastMessage.senderRole === 'PROCTOR' ? `GV ${thread.lastMessage.senderName}: ` : 'SV: '}
+                                    </span>
+                                    {thread.lastMessage.content}
+                                  </p>
+                                )}
+                              </div>
+                              {thread.lastMessage && (
+                                <span className="shrink-0 text-xs text-slate-400">
+                                  {formatDateTime(thread.lastMessage.createdAt)}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </TeacherTablePanel>
+              ) : activeTab === 'live' ? (
                 <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
                   <TeacherTablePanel>
                     <TeacherToolbar
@@ -393,8 +567,16 @@ export default function TeacherLiveProctorPage() {
                       sessions={filteredSessions}
                       liveAttemptId={liveAttemptId}
                       liveStreamType={liveStreamType}
+                      unreadChatByStudent={unreadChatByStudent}
                       onStartLive={startLive}
                       onStopLive={stopLive}
+                      onOpenChat={(session) => setChatTarget({
+                        studentId: session.studentId,
+                        studentCode: session.studentCode,
+                        studentName: session.studentName,
+                        attemptId: session.attemptId,
+                        canExtendTime: session.attemptStatus === 'IN_PROGRESS',
+                      })}
                       onExtendTime={setExtensionTarget}
                       onForceSubmit={(session) => setProctoringAction({ action: 'FORCE_SUBMIT', attemptId: session.attemptId, studentName: session.studentName, studentCode: session.studentCode })}
                     />
@@ -489,6 +671,20 @@ export default function TeacherLiveProctorPage() {
           ? 'Ảnh cũ có thể là khung hình cuối trước khi camera ngừng gửi hình; ảnh không chứng minh camera hoạt động tại thời điểm báo lỗi.'
           : undefined}
       />
+
+      {scheduleId && chatTarget && (
+        <ProctorChatDrawer
+          key={`${scheduleId}:${chatTarget.studentId}`}
+          scheduleId={scheduleId}
+          target={chatTarget}
+          onClose={() => setChatTarget(null)}
+          onMessagesRead={handleMarkChatRead}
+          onExtendTime={() => {
+            const matched = sessions.find((s) => s.studentId === chatTarget.studentId)
+            if (matched) setExtensionTarget(matched)
+          }}
+        />
+      )}
     </TeacherLayout>
   )
 }

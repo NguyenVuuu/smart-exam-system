@@ -8,6 +8,7 @@ import { getSocket } from '../../api/socket'
 import { refreshAccessToken } from '../../api/axios'
 import ExamSubmitDialog from './components/take-exam/ExamSubmitDialog'
 import ExamWebcamPanel from './components/take-exam/ExamWebcamPanel'
+import StudentProctorChatWidget from './components/take-exam/StudentProctorChatWidget'
 import QuestionCard from './components/take-exam/QuestionCard'
 import QuestionNavigator from './components/take-exam/QuestionNavigator'
 import TakeExamHeader from './components/take-exam/TakeExamHeader'
@@ -696,6 +697,14 @@ export default function StudentTakeExamPage() {
         onConfirm={handleSubmitConfirm}
         isSubmitting={isSubmitting}
       />
+
+      {scheduleId && phase === 'IN_PROGRESS' && (
+        <StudentProctorChatWidget
+          scheduleId={scheduleId}
+          attemptId={attemptId}
+          inExamRoom
+        />
+      )}
     </div>
   )
 }
