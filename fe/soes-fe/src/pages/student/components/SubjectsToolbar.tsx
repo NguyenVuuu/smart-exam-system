@@ -1,4 +1,5 @@
 import { RotateCcw, Search, X } from 'lucide-react'
+import AppSelect from '../../../components/common/AppSelect'
 import type { SemesterOption } from '../types/subjects.types'
 
 interface SubjectsToolbarProps {
@@ -50,17 +51,17 @@ export default function SubjectsToolbar({
       <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
         {/* Semester filter */}
         {semesterOptions.length > 0 && (
-          <select
+          <AppSelect
             value={selectedSemesterId ?? ''}
-            onChange={(e) => onSemesterChange(e.target.value)}
-            className="h-10 w-full shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15 sm:w-auto"
-          >
-            {semesterOptions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}{s.isCurrent ? ' (Hiện tại)' : ''}
-              </option>
-            ))}
-          </select>
+            onChange={onSemesterChange}
+            ariaLabel="Chọn học kỳ"
+            className="w-full sm:w-56"
+            buttonClassName="h-10 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700"
+            options={semesterOptions.map((s) => ({
+              value: s.id,
+              label: `${s.name}${s.isCurrent ? ' (Hiện tại)' : ''}`,
+            }))}
+          />
         )}
 
         {/* Reset Button */}
