@@ -9,6 +9,7 @@ import {
   type StudentNotification,
 } from './api/student-portal.api'
 import StudentLayout from './components/StudentLayout'
+import { StudentPageHeader } from './components/StudentPageHeader'
 
 const PAGE_SIZE = 10
 
@@ -108,37 +109,31 @@ export default function StudentNotificationsPage() {
 
   return (
     <StudentLayout mainClassName="space-y-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            <Bell size={22} />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Thông báo</h1>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Các cập nhật quan trọng từ lớp học phần và hệ thống thi.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={markAllRead}
-            disabled={isLoading || unreadCount === 0}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CheckCheck size={15} /> Đánh dấu tất cả đã đọc
-          </button>
-          <button
-            type="button"
-            onClick={() => void load(page, unreadOnly)}
-            disabled={isLoading}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} /> Làm mới
-          </button>
-        </div>
-      </div>
+      <StudentPageHeader
+        icon={<Bell size={22} />}
+        title="Thông báo"
+        description="Các cập nhật quan trọng từ lớp học phần và hệ thống thi."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={markAllRead}
+              disabled={isLoading || unreadCount === 0}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CheckCheck size={15} /> Đánh dấu tất cả đã đọc
+            </button>
+            <button
+              type="button"
+              onClick={() => void load(page, unreadOnly)}
+              disabled={isLoading}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} /> Làm mới
+            </button>
+          </>
+        }
+      />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Metric label="Tổng thông báo" value={totalItems} tone="text-blue-600" />
@@ -162,9 +157,8 @@ export default function StudentNotificationsPage() {
                 setUnreadOnly(false)
                 setPage(1)
               }}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                !unreadOnly ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${!unreadOnly ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
             >
               Tất cả
             </button>
@@ -174,9 +168,8 @@ export default function StudentNotificationsPage() {
                 setUnreadOnly(true)
                 setPage(1)
               }}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                unreadOnly ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${unreadOnly ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
             >
               Chưa đọc ({unreadCount})
             </button>
@@ -195,9 +188,8 @@ export default function StudentNotificationsPage() {
                 key={item.id}
                 type="button"
                 onClick={() => void handleNotificationClick(item)}
-                className={`group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${
-                  item.isRead ? 'bg-white' : 'border-l-2 border-l-blue-600 bg-blue-50/35 pl-[18px]'
-                }`}
+                className={`group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${item.isRead ? 'bg-white' : 'border-l-2 border-l-blue-600 bg-blue-50/35 pl-[18px]'
+                  }`}
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

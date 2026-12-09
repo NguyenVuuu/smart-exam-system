@@ -1,5 +1,6 @@
 import { BookOpen } from 'lucide-react'
 import StudentLayout from './components/StudentLayout'
+import { StudentPageHeader } from './components/StudentPageHeader'
 import SubjectCard from './components/SubjectCard'
 import SubjectCardSkeleton from './components/SubjectCardSkeleton'
 import SubjectsPagination from './components/SubjectsPagination'
@@ -24,10 +25,11 @@ export default function StudentSubjectsPage() {
   return (
     <StudentLayout mainClassName="space-y-6">
           {/* Page header */}
-          <div className="flex items-center gap-3">
-            <BookOpen size={24} className="text-blue-600" />
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Môn học của tôi</h1>
-          </div>
+          <StudentPageHeader
+            icon={<BookOpen size={22} />}
+            title="Môn học của tôi"
+            description="Danh sách các lớp học phần đang tham gia theo học kỳ."
+          />
 
           {/* Toolbar — always visible once semesterOptions arrive */}
           {!isLoading && !error && (

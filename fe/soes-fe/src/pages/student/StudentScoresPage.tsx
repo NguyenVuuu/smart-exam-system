@@ -5,6 +5,7 @@ import type { StudentScore } from './api/student-portal.api'
 import { useStudentScorePage, SCORE_PAGE_SIZE as PAGE_SIZE } from './hooks/useStudentScorePage'
 import AppSelect from '../../components/common/AppSelect'
 import StudentLayout from './components/StudentLayout'
+import { StudentPageHeader } from './components/StudentPageHeader'
 import type { ExamType } from './types/course-detail.types'
 
 type ScoreRow = StudentScore
@@ -29,25 +30,21 @@ export default function StudentScoresPage() {
 
   return (
     <StudentLayout mainClassName="space-y-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                <BarChart3 size={22} />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-slate-950">Điểm số</h1>
-                <p className="mt-0.5 text-sm text-slate-500">Tổng hợp điểm đã công bố từ các lớp học phần.</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={load}
-              disabled={loading}
-              className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-            >
-              <RefreshCw size={15} /> Làm mới
-            </button>
-          </div>
+          <StudentPageHeader
+            icon={<BarChart3 size={22} />}
+            title="Điểm số"
+            description="Tổng hợp điểm đã công bố từ các lớp học phần."
+            actions={
+              <button
+                type="button"
+                onClick={load}
+                disabled={loading}
+                className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                <RefreshCw size={15} /> Làm mới
+              </button>
+            }
+          />
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Metric label="Bài có điểm" value={totalItems} tone="text-blue-600" />
