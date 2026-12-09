@@ -10,6 +10,7 @@ import type { ProctoringSessionRecord, ViolationRecord } from '../types/teacher-
 import type { TeacherPaginationMeta } from '../api/teacher-exams.api'
 import type { LiveStatus } from '../components/proctoring/LiveStreamPanel'
 import type { LiveStreamType } from '../components/proctoring/StudentLiveTable'
+import { ipWarningDescription, violationTypeLabels } from '../constants/violationLog.constants'
 import { getRtcConfiguration } from '../../../utils/rtc-configuration'
 
 type LiveOffer = { id: string; status: string; offer: RTCSessionDescriptionInit | null }
@@ -88,6 +89,7 @@ export function useLiveProctorSocket({
   const pendingCandidatesRef = useRef<{ sessionId: string; candidate: RTCIceCandidateInit }[]>([])
   const handleLiveOfferRef = useRef<((session: LiveOffer) => Promise<void>) | null>(null)
   const visionAlertsRef = useRef<Set<string>>(new Set())
+  const seenViolationsRef = useRef(new Set<string>())
 
   const stopLive = useCallback(() => {
     requestGenerationRef.current++
@@ -203,6 +205,10 @@ export function useLiveProctorSocket({
     const handleViolationCreated = (payload: ViolationRecord) => {
       const violation = normalizeRealtimeViolation(payload)
       if (!violation) return
+      if (seenViolationsRef.current.has(violation.id)) return
+      seenViolationsRef.current.add(violation.id)
+      if (seenViolationsRef.current.size > 1000) seenViolationsRef.current.delete(seenViolationsRef.current.values().next().value!)
+      const isIpWarning = violation.type === 'IP_CHANGED' || violation.type === 'SHARED_IP'
       const matchesActiveViolationFilters =
         violationPage === 1 &&
         matchesViolationKeyword(violation, debouncedViolationSearch) &&
@@ -221,8 +227,31 @@ export function useLiveProctorSocket({
         }))
       }
       setSessions((current) => current.map((item) => item.attemptId === violation.attemptId
-        ? { ...item, violationCount: item.violationCount + 1 }
+        ? { ...item, violationCount: item.violationCount + 1,
+            ipWarningCount: (item.ipWarningCount ?? 0) + (isIpWarning ? 1 : 0),
+            ipAddress: violation.type === 'IP_CHANGED' ? violation.metadata?.newIp ?? item.ipAddress : item.ipAddress }
         : item))
+
+      const label = violationTypeLabels[violation.type] ?? violation.type
+      const studentLabel = violation.studentName
+        ? `${violation.studentName}${violation.studentCode ? ` (${violation.studentCode})` : ''}`
+        : 'Sinh viên'
+      if (isIpWarning) {
+        toast.warning(`Cảnh báo IP: ${studentLabel}`, {
+          description: `${label}: ${ipWarningDescription(violation)}`,
+          duration: 6000,
+        })
+      } else if (violation.severity === 'HIGH') {
+        toast.error(`Phát hiện vi phạm nghiêm trọng: ${studentLabel}`, {
+          description: label,
+          duration: 6000,
+        })
+      } else {
+        toast.warning(`Cảnh báo giám sát: ${studentLabel}`, {
+          description: label,
+          duration: 4500,
+        })
+      }
     }
 
     const handleViolationEnded = (payload: Pick<ViolationRecord, 'id' | 'endedAt' | 'durationSeconds'>) => {

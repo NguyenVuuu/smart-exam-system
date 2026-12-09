@@ -1,5 +1,6 @@
 import { Clock, Eye, Globe, HelpCircle, Lock, ShieldCheck, Shuffle, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
+import ExamNetworkInput, { OnlineIpNotice } from '../../../../../components/common/ExamNetworkInput'
 import AppNumberInput from '../../../../../components/common/AppNumberInput'
 import AppSelect from '../../../../../components/common/AppSelect'
 import type { CourseOffering } from '../../../types/teacher-course.types'
@@ -11,10 +12,18 @@ import type {
 
 const inputClassName =
   'h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm font-normal text-slate-800 outline-none transition-colors focus:border-blue-400'
-const whiteInputClassName =
-  'h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none transition-colors focus:border-blue-400'
 const selectButtonClassName = 'bg-gray-50'
 const whiteSelectButtonClassName = 'bg-white'
+
+function addMinutesToTime(time: string, minutes: number): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
+  if (!match || !Number.isFinite(minutes) || minutes <= 0) return ''
+  const startTotal = Number(match[1]) * 60 + Number(match[2])
+  const endTotal = Math.min(startTotal + Math.round(minutes), 23 * 60 + 59)
+  const hh = String(Math.floor(endTotal / 60)).padStart(2, '0')
+  const mm = String(endTotal % 60).padStart(2, '0')
+  return `${hh}:${mm}`
+}
 
 export interface ExamSessionDraft {
   courseOfferingId: string
@@ -63,6 +72,17 @@ export function ExamSessionForm({
     onChange({ ...draft, [key]: value })
   }
 
+  const handleStartTimeChange = (value: string) => {
+    onFieldChange?.('startTime')
+    const autoEndTime = addMinutesToTime(value, draft.durationMinutes)
+    if (autoEndTime) {
+      onFieldChange?.('endTime')
+      onChange({ ...draft, startTime: value, endTime: autoEndTime })
+      return
+    }
+    onChange({ ...draft, startTime: value })
+  }
+
   return (
     <div className="space-y-4">
       <SectionTitle icon={<Users size={15} className="text-blue-600" />} title="Lớp và thời gian thi" />
@@ -96,7 +116,7 @@ export function ExamSessionForm({
           <input
             type="time"
             value={draft.startTime}
-            onChange={(event) => update('startTime', event.target.value)}
+            onChange={(event) => handleStartTimeChange(event.target.value)}
             className={inputClassName}
           />
         </Field>
@@ -193,15 +213,14 @@ export function ExamSessionForm({
           />
           {draft.ipMode === 'CAMPUS' && (
             <>
-              <input
+              <ExamNetworkInput
                 value={draft.allowedIpRange}
-                onChange={(event) => update('allowedIpRange', event.target.value)}
-                placeholder="Ví dụ: 192.168.1.1 - 192.168.1.254"
-                className={whiteInputClassName}
+                onChange={(value) => update('allowedIpRange', value)}
               />
               {fieldErrors.allowedIpRange && <p className="text-xs text-rose-600">{fieldErrors.allowedIpRange}</p>}
             </>
           )}
+          {draft.ipMode !== 'CAMPUS' && <OnlineIpNotice />}
         </div>
       </div>
 

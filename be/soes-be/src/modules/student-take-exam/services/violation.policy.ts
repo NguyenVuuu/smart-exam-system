@@ -11,6 +11,7 @@ type IntegrityFlags = {
 }
 
 const severityByType: Record<ViolationType, SeverityLevel> = {
+  IP_CHANGED: 'LOW', SHARED_IP: 'LOW',
   TAB_SWITCH: 'MEDIUM', FULLSCREEN_EXIT: 'MEDIUM', NO_FACE: 'MEDIUM',
   MULTIPLE_FACES: 'HIGH', INACTIVITY: 'MEDIUM', LOOKING_AWAY: 'LOW',
   PHONE_DETECTED: 'HIGH', COPY_PASTE: 'LOW', RIGHT_CLICK: 'LOW',
@@ -20,6 +21,7 @@ const severityByType: Record<ViolationType, SeverityLevel> = {
 }
 
 export function studentViolationSeverity(type: ViolationType, flags: IntegrityFlags): SeverityLevel {
+  if (type === 'IP_CHANGED' || type === 'SHARED_IP') throw new ForbiddenError('IP warnings are derived by the server')
   if (type.startsWith('PROCTOR_')) throw new ForbiddenError('This violation is reserved for proctors')
   const requiredFlag =
     type === 'TAB_SWITCH' ? 'enableTabLock' :

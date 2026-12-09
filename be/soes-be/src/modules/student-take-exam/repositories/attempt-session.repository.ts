@@ -73,7 +73,7 @@ export async function findAttemptForHeartbeat(attemptId: string, scheduleId: str
       status: true,
       deadlineAt: true,
       examSchedule: { select: { enableWebcam: true, enableScreenMonitoring: true } },
-      examSession: { select: { lastHeartbeat: true } },
+      examSession: { select: { lastHeartbeat: true, ipAddress: true } },
       student: {
         select: {
           studentCode: true,

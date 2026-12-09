@@ -122,7 +122,7 @@ export default function AppSelect<T extends string | number = string>({
         <div
           ref={menuRef}
           style={menuStyle}
-          className={`fixed rounded-xl border border-gray-100 bg-white shadow-lg p-1 z-50 flex flex-col max-h-60 overflow-y-auto ${menuClassName}`}
+          className={`fixed rounded-xl border border-gray-100 bg-white shadow-lg p-1 z-[120] flex flex-col max-h-60 overflow-y-auto ${menuClassName}`}
         >
           {options.map((option) => (
             <button

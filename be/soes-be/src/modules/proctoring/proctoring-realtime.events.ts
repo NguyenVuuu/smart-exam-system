@@ -5,9 +5,14 @@ type ProctoringEmitter = {
   emitToStudent(studentId: string, event: string, payload: unknown): void
   emitToUser(userId: string, event: string, payload: unknown): void
   leaveAttemptRoom(attemptId: string): void
+  emitToMonitoring?(event: string, payload: unknown): void
 }
 
 let emitter: ProctoringEmitter | null = null
+
+export function emitMonitoringIpWarning(payload: unknown) {
+  emitter?.emitToMonitoring?.('proctoring:ip-warning', payload)
+}
 
 export function setProctoringEmitter(nextEmitter: ProctoringEmitter) {
   emitter = nextEmitter

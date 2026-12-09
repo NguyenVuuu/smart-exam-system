@@ -4,6 +4,7 @@ import AgentConversationHistory, { type AgentConversationSummary, type AgentConv
 import { getApiErrorMessage } from '../../api/errors'
 import { askLearningAgent, getLearningConversation, getLearningInsights, getStudyMaterials, listLearningConversations, type LearningAnswer, type StudentLearningInsights, type StudyMaterial } from './api/student-learning.api'
 import StudentLayout from './components/StudentLayout'
+import { StudentPageHeader } from './components/StudentPageHeader'
 import StudentPracticePanel from './components/StudentPracticePanel'
 import StudentMaterialPicker from './components/StudentMaterialPicker'
 import StudentTopicInsightsPanel from './components/StudentTopicInsightsPanel'
@@ -108,13 +109,11 @@ export default function StudentLearningPage() {
   return (
     <StudentLayout>
           <div className="w-full space-y-6">
-            <header className="flex items-start gap-3">
-              <span className="rounded-xl bg-blue-50 p-3 text-blue-600"><Bot size={22} /></span>
-              <div>
-                <h1 className="text-xl font-bold text-slate-950">Trợ lý học tập</h1>
-                <p className="text-sm text-slate-500">Hỏi về tài liệu lớp học, luyện tập và xem những chủ đề cần ôn.</p>
-              </div>
-            </header>
+            <StudentPageHeader
+              icon={<Bot size={22} />}
+              title="Trợ lý học tập"
+              description="Hỏi về tài liệu lớp học, luyện tập và xem những chủ đề cần ôn."
+            />
 
             <nav className="flex flex-wrap gap-1 border-b border-slate-200" role="tablist" aria-label="Trợ lý học tập">
               {([

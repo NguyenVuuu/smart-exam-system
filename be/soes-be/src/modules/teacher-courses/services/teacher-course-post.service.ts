@@ -1,6 +1,7 @@
 import { NotFoundError } from '../../../errors/AppError'
 import { storageBuckets } from '../../../config/storage'
 import { downloadBufferFromBucket, removeObjectsFromBucket, uploadBufferToBucket } from '../../../services/storage.service'
+import { notifyCourseStudents } from '../../notifications/notifications.service'
 import { toPostDto } from '../mappers/teacher-course.mapper'
 import * as repo from '../repositories/teacher-course-post.repository'
 import type { PostBody } from '../validators/teacher-course-post.validator'
@@ -32,7 +33,16 @@ const requirePost = async (teacherId: string, courseId: string, postId: string) 
 
 export async function create(teacherId: string, courseId: string, data: PostBody, files: Express.Multer.File[]) {
   const course = await requireCourse(teacherId, courseId)
-  return toPostDto(await repo.createPost(teacherId, courseId, data, await attachmentData(course.code, files)))
+  const post = toPostDto(await repo.createPost(teacherId, courseId, data, await attachmentData(course.code, files)))
+  if (post.status === 'PUBLISHED') {
+    await notifyCourseStudents(
+      courseId,
+      `Bài đăng mới · ${course.code}`,
+      post.title,
+      { link: `/student/course-offerings/${courseId}/posts/${post.id}` },
+    )
+  }
+  return post
 }
 
 export async function update(teacherId: string, courseId: string, postId: string, data: PostBody, files: Express.Multer.File[]) {
@@ -51,8 +61,17 @@ export async function setPinned(teacherId: string, courseId: string, postId: str
 }
 
 export async function setStatus(teacherId: string, courseId: string, postId: string, status: 'DRAFT' | 'PUBLISHED') {
-  await requirePost(teacherId, courseId, postId)
-  return toPostDto(await repo.setPostStatus(postId, status))
+  const existing = await requirePost(teacherId, courseId, postId)
+  const updated = toPostDto(await repo.setPostStatus(postId, status))
+  if (existing.status !== 'PUBLISHED' && status === 'PUBLISHED') {
+    await notifyCourseStudents(
+      courseId,
+      `Bài đăng mới · ${existing.courseOffering.code}`,
+      updated.title,
+      { link: `/student/course-offerings/${courseId}/posts/${updated.id}` },
+    )
+  }
+  return updated
 }
 
 export async function remove(teacherId: string, courseId: string, postId: string) {

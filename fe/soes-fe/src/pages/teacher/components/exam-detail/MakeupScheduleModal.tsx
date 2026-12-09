@@ -528,7 +528,14 @@ export default function MakeupScheduleModal({
                         type="datetime-local"
                         value={startTime}
                         min={toLocalInputValue(new Date(sourceEndTime.getTime() + 60_000))}
-                        onChange={(e) => setStartTime(e.target.value)}
+                        onChange={(e) => {
+                          const nextStart = e.target.value
+                          setStartTime(nextStart)
+                          const parsed = new Date(nextStart)
+                          if (!Number.isNaN(parsed.getTime()) && durationMinutes > 0) {
+                            setEndTime(toLocalInputValue(new Date(parsed.getTime() + durationMinutes * 60_000)))
+                          }
+                        }}
                         className="mt-2 h-11 w-full rounded-xl border border-gray-200 px-3 text-sm focus:border-blue-400 focus:outline-none"
                       />
                     </label>

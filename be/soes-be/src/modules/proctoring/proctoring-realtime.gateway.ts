@@ -12,6 +12,7 @@ import * as studentTakeExam from '../student-take-exam/services/student-take-exa
 import * as live from '../proctoring-live/proctoring-live.service'
 import { setProctoringEmitter } from './proctoring-realtime.events'
 import { attemptRoom, isTeacherRole, joinStudentAttemptRoom, scheduleRoom } from './proctoring-room.policy'
+import { requireMonitoringSocketAccess } from '../admin-monitoring/admin-monitoring-access'
 
 type SocketUser = {
   id: string
@@ -108,6 +109,7 @@ export async function initProctoringRealtime(httpServer: HttpServer) {
     emitToStudent: (studentId, event, payload) => io?.to(studentRoom(studentId)).emit(event, payload),
     emitToUser: (userId, event, payload) => io?.to(userRoom(userId)).emit(event, payload),
     leaveAttemptRoom: (attemptId) => { void io?.in(attemptRoom(attemptId)).socketsLeave(attemptRoom(attemptId)) },
+    emitToMonitoring: (event, payload) => io?.to('proctoring:monitoring').emit(event, payload),
   })
 
   io.on('connection', (socket) => {
@@ -115,6 +117,17 @@ export async function initProctoringRealtime(httpServer: HttpServer) {
     void socket.join(userRoom(user.id))
     if (isTeacherRole(user.role)) void socket.join(teacherRoom(user.profileId))
     if (user.role === 'STUDENT') void socket.join(studentRoom(user.profileId))
+
+    socket.on('monitoring:join', async (ack?: (data: { ok: boolean }) => void) => {
+      try {
+        await requireMonitoringSocketAccess(user)
+        await socket.join('proctoring:monitoring')
+        if (typeof ack === 'function') ack({ ok: true })
+      } catch {
+        if (typeof ack === 'function') ack({ ok: false })
+      }
+    })
+    socket.on('monitoring:leave', () => { void socket.leave('proctoring:monitoring') })
 
     socket.on('proctoring:join_schedule', async ({ scheduleId }: { scheduleId: string }, ack?: (data: unknown) => void) => {
       try {

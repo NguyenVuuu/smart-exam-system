@@ -17,6 +17,9 @@ const socket = {
 window.addEventListener('fixture:heartbeat', event => {
   for (const handler of handlers.get('student:heartbeat') ?? []) handler(event.detail)
 })
+window.addEventListener('fixture:violation', event => {
+  for (const handler of handlers.get('violation:created') ?? []) handler(event.detail)
+})
 export function getSocket() { return socket }
 export function updateSocketAuthToken() {}
 export function disconnectSocket() { socket.connected = false }

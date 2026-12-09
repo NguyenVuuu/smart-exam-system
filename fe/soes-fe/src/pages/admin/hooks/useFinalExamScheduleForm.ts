@@ -19,6 +19,16 @@ import {
   toMinutes,
 } from '../utils/finalExamScheduleUtils'
 
+function addMinutesToTime(time: string, minutes: number): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
+  if (!match || !Number.isFinite(minutes) || minutes <= 0) return ''
+  const startTotal = Number(match[1]) * 60 + Number(match[2])
+  const endTotal = Math.min(startTotal + Math.round(minutes), 23 * 60 + 59)
+  const hh = String(Math.floor(endTotal / 60)).padStart(2, '0')
+  const mm = String(endTotal % 60).padStart(2, '0')
+  return `${hh}:${mm}`
+}
+
 export function useFinalExamScheduleForm({
   exams,
   schedules,
@@ -226,6 +236,10 @@ export function useFinalExamScheduleForm({
     if (exam) {
       setDepartmentId(exam.departmentId)
       setSubjectCode(exam.subjectCode)
+      if (startTime && !endTime && exam.durationMinutes > 0) {
+        const autoEnd = addMinutesToTime(startTime, exam.durationMinutes)
+        if (autoEnd) setEndTime(autoEnd)
+      }
     }
     setSelectedCourseIds([])
     setProctorsByCourse({})
@@ -454,7 +468,18 @@ export function useFinalExamScheduleForm({
       changeSubject,
       changeExam,
       setExamDate: (value: string) => { clearFieldError('examDate'); setExamDate(value) },
-      setStartTime: (value: string) => { clearFieldError('startTime'); setStartTime(value) },
+      setStartTime: (value: string) => {
+        clearFieldError('startTime')
+        setStartTime(value)
+        const duration = selectedExam?.durationMinutes
+        if (value && duration && duration > 0) {
+          const autoEnd = addMinutesToTime(value, duration)
+          if (autoEnd) {
+            clearFieldError('endTime')
+            setEndTime(autoEnd)
+          }
+        }
+      },
       setEndTime: (value: string) => { clearFieldError('endTime'); setEndTime(value) },
       setExamMode: (value: 'ONLINE' | 'SCHOOL_IP') => {
         clearFieldError('ipRange')

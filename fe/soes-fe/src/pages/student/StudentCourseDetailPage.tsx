@@ -73,7 +73,10 @@ export default function StudentCourseDetailPage() {
 
               {/* Tab content */}
               {activeTab === 'timeline' && (
-                <Timeline courseOfferingId={courseOfferingId ?? ''} />
+                <Timeline courseOfferingId={courseOfferingId ?? ''} filterType="POST" />
+              )}
+              {activeTab === 'exams' && (
+                <Timeline courseOfferingId={courseOfferingId ?? ''} filterType="EXAM" />
               )}
               {activeTab === 'materials' && (
                 <MaterialsList courseOfferingId={courseOfferingId ?? ''} />

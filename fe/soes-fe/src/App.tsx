@@ -4,6 +4,7 @@ import AppRouter from './router/AppRouter'
 import { useInitAuth } from './auth/hooks/useInitAuth'
 import { useSystemSettingsStore } from './store/systemSettingsStore'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import RealtimeNotificationBridge from './components/common/RealtimeNotificationBridge'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppRouter />
+      <RealtimeNotificationBridge />
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   )

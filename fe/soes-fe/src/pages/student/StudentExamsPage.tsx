@@ -2,6 +2,7 @@ import { ClipboardList, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentLayout from './components/StudentLayout'
+import { StudentPageHeader } from './components/StudentPageHeader'
 import StudentExamCalendar from './components/exams/StudentExamCalendar'
 import StudentExamDayDialog from './components/exams/StudentExamDayDialog'
 import StudentExamState from './components/exams/StudentExamState'
@@ -34,26 +35,22 @@ export default function StudentExamsPage() {
 
   return (
     <StudentLayout mainClassName="space-y-5">
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                <ClipboardList size={22} />
-              </span>
-              <div className="min-w-0">
-                <h1 className="text-xl font-bold text-slate-950">Bài thi</h1>
-                <p className="mt-1 text-sm text-slate-500">Theo dõi lịch thi và kết quả từ các lớp học phần.</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void model.reload()}
-              disabled={model.loading}
-              className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer transition-colors"
-            >
-              <RefreshCw size={15} className={model.loading ? 'animate-spin' : ''} />
-              Làm mới
-            </button>
-          </header>
+          <StudentPageHeader
+            icon={<ClipboardList size={22} />}
+            title="Bài thi"
+            description="Theo dõi lịch thi và kết quả từ các lớp học phần."
+            actions={
+              <button
+                type="button"
+                onClick={() => void model.reload()}
+                disabled={model.loading}
+                className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                <RefreshCw size={15} className={model.loading ? 'animate-spin' : ''} />
+                Làm mới
+              </button>
+            }
+          />
 
           <StudentExamSummary counts={model.stats} />
 

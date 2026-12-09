@@ -16,6 +16,7 @@ const AdminPermissionsPage = lazy(() => import('../pages/admin/AdminPermissionsP
 const AdminDepartmentsSubjectsPage = lazy(() => import('../pages/admin/AdminDepartmentsSubjectsPage'))
 const AdminExamSchedulesPage = lazy(() => import('../pages/admin/AdminExamSchedulesPage'))
 const AdminExamTrackingPage = lazy(() => import('../pages/admin/AdminExamTrackingPage'))
+const AdminNotificationsPage = lazy(() => import('../pages/admin/AdminNotificationsPage'))
 const AdminProctoringPage = lazy(() => import('../pages/admin/AdminProctoringPage'))
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'))
 const AdminReviewGroupsPage = lazy(() => import('../pages/admin/AdminReviewGroupsPage'))
@@ -92,6 +93,14 @@ export default function AppRouter() {
           element={
             <RoleRoute allowedRoles={['ADMIN', 'EDUCATION_OFFICER']}>
               <AdminAccountPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/notifications"
+          element={
+            <RoleRoute allowedRoles={['ADMIN', 'EDUCATION_OFFICER']}>
+              <AdminNotificationsPage />
             </RoleRoute>
           }
         />

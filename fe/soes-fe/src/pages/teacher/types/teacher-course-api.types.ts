@@ -36,6 +36,8 @@ export interface ProctorAssignmentApiDto {
   title: string
   startTime: string
   endTime: string
+  effectiveEndTime?: string
+  activeExtendedCount?: number
   status: ProctorAssignmentStatus
   source: 'ASSIGNED' | 'CREATED'
   courseOffering: {

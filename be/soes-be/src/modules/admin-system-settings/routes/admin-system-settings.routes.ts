@@ -1,11 +1,13 @@
 import { Router } from 'express'
 import { asyncHandler } from '../../../middlewares/asyncHandler'
 import { authenticate } from '../../auth/middlewares/authenticate'
+import { requireRoles } from '../../auth'
 import { requireTeacher } from '../../auth/middlewares/authorize'
 import { requireBackoffice } from '../../auth/middlewares/requireBackoffice'
 import { uploadSystemLogo } from '../../../middlewares/fileUpload'
 import {
   getPublicSettings,
+  getClientIp,
   getSettings,
   getTeacherExamDefaults,
   removeLogo,
@@ -21,6 +23,8 @@ const router = Router()
 // Public route for login and student lobby
 export const publicSystemSettingsRouter = Router()
 publicSystemSettingsRouter.get('/public', asyncHandler(getPublicSettings))
+publicSystemSettingsRouter.get('/client-ip', authenticate,
+  requireRoles('TEACHER', 'DEPARTMENT_HEAD', 'EDUCATION_OFFICER', 'ADMIN'), asyncHandler(getClientIp))
 
 export const teacherSystemSettingsRouter = Router()
 teacherSystemSettingsRouter.use(authenticate, requireTeacher())
