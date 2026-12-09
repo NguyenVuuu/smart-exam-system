@@ -3,7 +3,7 @@ import AppBadge from "../../../../components/common/AppBadge";
 import TeacherPagination from "../TeacherPagination";
 import type { ViolationRecord } from "../../types/teacher-exam.types";
 import { formatViolationDateTime } from "../../../../utils/date.utils";
-import { violationTypeLabels } from "../../constants/violationLog.constants";
+import { ipWarningDescription, violationTypeLabels } from "../../constants/violationLog.constants";
 
 const severityTone: Record<
   ViolationRecord["severity"],
@@ -46,6 +46,9 @@ function renderEvidenceCell(
   violation: ViolationRecord,
   onViewEvidence: (url: string, type: ViolationRecord['type']) => void,
 ) {
+  if (violation.type === 'IP_CHANGED' || violation.type === 'SHARED_IP') {
+    return <span className="inline-block max-w-64 text-xs leading-5 text-slate-600">{ipWarningDescription(violation)}</span>;
+  }
   if (violation.evidenceImageUrl) {
     return (
       <button

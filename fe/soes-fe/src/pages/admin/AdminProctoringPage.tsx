@@ -10,6 +10,8 @@ import AdminTablePanel from './components/AdminTablePanel'
 import { useAdminProctoringOverview } from './hooks/useAdminMonitoring'
 import type { AdminProctoringRowDto } from './api/admin-monitoring.api'
 import EvidenceImageModal from '../teacher/components/proctoring/EvidenceImageModal'
+import { violationTypeLabels } from '../teacher/constants/violationLog.constants'
+import type { ViolationRecord } from '../teacher/types/teacher-exam.types'
 
 export default function AdminProctoringPage() {
   const { rows, loading, error, retry } = useAdminProctoringOverview()
@@ -29,6 +31,8 @@ export default function AdminProctoringPage() {
         <div className="space-y-1">
           <p className="text-sm font-semibold text-slate-950">{item.scheduleName}</p>
           <p className="text-xs text-slate-400">{item.subjectName} · {item.courseCode || 'Chưa gán lớp'}</p>
+          {item.recentViolations.some(violation => ['IP_CHANGED', 'SHARED_IP'].includes(violation.type)) &&
+            <span className="inline-block rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">Có cảnh báo IP</span>}
         </div>
       ),
     },
@@ -87,7 +91,7 @@ export default function AdminProctoringPage() {
         />
       </AdminTablePanel>
 
-      <SessionDetailModal session={selected} onClose={() => setSelected(null)} />
+      <SessionDetailModal session={rows.find(row => row.id === selected?.id) ?? null} onClose={() => setSelected(null)} />
     </AdminLayout>
   )
 }
@@ -131,7 +135,11 @@ function SessionDetailModal({ session, onClose }: { session: AdminProctoringRowD
                         <p className="text-xs text-slate-400">{violation.studentCode}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-slate-700">{violation.type}</p>
+                        <p className="text-sm text-slate-700">{violationTypeLabels[violation.type as ViolationRecord['type']] ?? violation.type}</p>
+                        {['IP_CHANGED', 'SHARED_IP'].includes(violation.type) && <>
+                          <span className="text-xs font-semibold text-amber-700">Cảnh báo IP</span>
+                          <p className="text-xs text-slate-500">{violation.description}</p>
+                        </>}
                         <p className="text-xs text-slate-400">{new Date(violation.detectedAt).toLocaleString('vi-VN')}</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">

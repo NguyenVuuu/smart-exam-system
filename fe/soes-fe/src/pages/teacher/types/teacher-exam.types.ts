@@ -206,6 +206,7 @@ export interface ViolationRecord {
     | 'PROCTOR_WEBCAM_CAPTURE'
     | 'PROCTOR_SCREEN_CAPTURE'
     | 'IP_CHANGED'
+    | 'SHARED_IP'
     | 'HEARTBEAT_MISSED'
     | 'MULTIPLE_ACTIVE_SESSIONS'
     | 'INACTIVITY'
@@ -217,7 +218,8 @@ export interface ViolationRecord {
   reviewNote?: string | null
   reviewedAt?: string | null
   evidenceImageUrl?: string
-  metadata?: { confidence?: number; capturedAt?: string; boundingBox?: { originX: number; originY: number; width: number; height: number } } | null
+  metadata?: { oldIp?: string; newIp?: string; ipAddress?: string; studentCount?: number; warningOnly?: boolean;
+    confidence?: number; capturedAt?: string; boundingBox?: { originX: number; originY: number; width: number; height: number } } | null
   evidenceText?: string | null
   note?: string
 }
@@ -241,6 +243,7 @@ export interface ProctoringSessionRecord {
   answeredCount: number
   totalQuestionCount: number
   violationCount: number
+  ipWarningCount?: number
   lastViolation: {
     type: ViolationRecord['type']
     detectedAt: string

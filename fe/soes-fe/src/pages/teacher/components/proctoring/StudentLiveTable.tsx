@@ -107,6 +107,9 @@ export default function StudentLiveTable({
                 <AppBadge tone={session.violationCount >= 3 ? 'rose' : session.violationCount > 0 ? 'amber' : 'gray'}>
                   {session.violationCount} tín hiệu
                 </AppBadge>
+                {(session.ipWarningCount ?? 0) > 0 && <div className="mt-1" title={session.ipAddress ?? undefined}>
+                  <AppBadge tone="amber">{session.ipWarningCount} cảnh báo IP</AppBadge>
+                </div>}
               </td>
               <td className="whitespace-nowrap px-3 py-4 text-right">
                 <div className="flex items-center justify-end gap-1.5">
