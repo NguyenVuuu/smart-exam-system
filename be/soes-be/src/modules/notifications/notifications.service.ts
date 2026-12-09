@@ -34,6 +34,21 @@ export async function notifyUsers(userIds: string[], title: string, content: str
   return { count: notifications.length }
 }
 
+export async function notifyCourseStudents(
+  courseOfferingId: string,
+  title: string,
+  content: string,
+  options: { link?: string | null } = {},
+) {
+  const enrollments = await prisma.courseEnrollment.findMany({
+    where: { courseOfferingId, status: 'ACTIVE' },
+    select: { student: { select: { userId: true } } },
+  })
+  const userIds = enrollments.map((entry) => entry.student.userId)
+  if (userIds.length === 0) return { count: 0 }
+  return notifyUsers(userIds, title, content, options)
+}
+
 export async function notifyExamSchedulers(examTitle: string) {
   const [accounts, rolePermissions] = await Promise.all([
     prisma.admin.findMany({

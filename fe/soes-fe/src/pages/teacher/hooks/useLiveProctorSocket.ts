@@ -10,6 +10,7 @@ import type { ProctoringSessionRecord, ViolationRecord } from '../types/teacher-
 import type { TeacherPaginationMeta } from '../api/teacher-exams.api'
 import type { LiveStatus } from '../components/proctoring/LiveStreamPanel'
 import type { LiveStreamType } from '../components/proctoring/StudentLiveTable'
+import { violationTypeLabels } from '../constants/violationLog.constants'
 import { getRtcConfiguration } from '../../../utils/rtc-configuration'
 
 type LiveOffer = { id: string; status: string; offer: RTCSessionDescriptionInit | null }
@@ -223,6 +224,22 @@ export function useLiveProctorSocket({
       setSessions((current) => current.map((item) => item.attemptId === violation.attemptId
         ? { ...item, violationCount: item.violationCount + 1 }
         : item))
+
+      const label = violationTypeLabels[violation.type] ?? violation.type
+      const studentLabel = violation.studentName
+        ? `${violation.studentName}${violation.studentCode ? ` (${violation.studentCode})` : ''}`
+        : 'Sinh viên'
+      if (violation.severity === 'HIGH') {
+        toast.error(`Phát hiện vi phạm nghiêm trọng: ${studentLabel}`, {
+          description: violation.description || label,
+          duration: 6000,
+        })
+      } else {
+        toast.warning(`Cảnh báo giám sát: ${studentLabel}`, {
+          description: violation.description || label,
+          duration: 4500,
+        })
+      }
     }
 
     const handleViolationEnded = (payload: Pick<ViolationRecord, 'id' | 'endedAt' | 'durationSeconds'>) => {

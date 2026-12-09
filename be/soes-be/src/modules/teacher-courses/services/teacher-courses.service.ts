@@ -7,6 +7,7 @@ import { toTeacherCourseDetailDto } from '../mappers/teacher-course.mapper'
 import { computeScheduleStatus } from '../../exam-schedules/mappers/exam-schedule.mapper'
 import { storageBuckets } from '../../../config/storage'
 import { downloadBufferFromBucket, removeObjectsFromBucket, uploadBufferToBucket } from '../../../services/storage.service'
+import { notifyCourseStudents } from '../../notifications/notifications.service'
 import { toCourseMaterialDto } from '../mappers/teacher-course.mapper'
 
 export async function list(teacherId: string, query: TeacherCoursesQuery) {
@@ -152,7 +153,14 @@ export async function uploadMaterials(
       uploaderId: teacherId,
     })))
 
-    return materials.map(toCourseMaterialDto)
+    const dtos = materials.map(toCourseMaterialDto)
+    await notifyCourseStudents(
+      courseOfferingId,
+      `Tài liệu mới · ${course.code}`,
+      `Giảng viên vừa đăng ${fileNames.length} tài liệu mới: ${fileNames.slice(0, 3).join(', ')}${fileNames.length > 3 ? '...' : ''}`,
+      { link: `/student/course-offerings/${courseOfferingId}` },
+    ).catch(() => undefined)
+    return dtos
   } catch (error) {
     await removeObjectsFromBucket(
       storageBuckets.courseMaterials,
