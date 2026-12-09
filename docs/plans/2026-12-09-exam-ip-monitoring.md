@@ -28,3 +28,11 @@
 - Document migration-before-code deployment on EC2 + Caddy, Vercel update and four real-network acceptance scenarios.
 - Check complete diff and tests; commit documentation separately.
 - Do not deploy to a live exam server as part of local implementation.
+
+## Implementation status
+
+- Network parser, trusted request context and both schedule validators implemented and committed.
+- Additive enum migration, server observations, campus entry guard, protected current-IP endpoint and monitoring permission checks implemented.
+- Shared teacher/admin network field, IP labels/metadata, realtime toasts and persistent teacher badge counts implemented.
+- Validation: 255 backend tests in the full run; additional monitoring-access, heartbeat-context and migration tests passed separately. Five browser tests passed, including IP fields, warning deduplication, batched heartbeats and attempt realtime. Backend TypeScript and frontend build passed; final frontend lint/typecheck results are recorded in the completion report.
+- Deployment instructions saved in docs/exam-ip-monitoring.md. No live database, EC2 deployment or real cellular network test was performed as part of this implementation.
