@@ -99,6 +99,7 @@ function AssignExamToCourseModalContent({
     return {
       ...DEFAULT_DRAFT,
       ...defaultConfig,
+      allowedIpRange: defaultConfig?.allowedIpRange ?? '',
     }
   })
   const [publishSessions, setPublishSessions] = useState<ExamSchedule[]>(initialSessions ?? [])

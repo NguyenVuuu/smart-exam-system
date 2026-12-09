@@ -80,7 +80,14 @@ export default function StudentLiveTable({
             >
               <td className="px-5 py-4">
                 <p className="font-semibold text-slate-900">{session.studentName}</p>
-                <p className="text-xs text-blue-600 font-medium">MSSV: {session.studentCode}</p>
+                <p className="flex flex-wrap items-center gap-x-1.5 text-xs">
+                  <span className="font-medium text-blue-600">MSSV: {session.studentCode}</span>
+                  {session.ipAddress && session.ipAddress !== 'unknown' && (
+                    <span className="font-mono text-slate-500" title={`Địa chỉ IP: ${session.ipAddress}`}>
+                      · IP: {session.ipAddress}
+                    </span>
+                  )}
+                </p>
                 {session.attemptStatus === 'INVALIDATED' && <p className="mt-1 text-xs font-semibold text-rose-700">Bài thi đã hủy</p>}
                 {session.endedBy === 'PROCTOR' && session.attemptStatus !== 'INVALIDATED' && <p className="mt-1 text-xs font-semibold text-amber-700">Đã buộc nộp</p>}
               </td>

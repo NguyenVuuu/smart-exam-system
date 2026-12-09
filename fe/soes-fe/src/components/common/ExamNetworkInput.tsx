@@ -27,7 +27,7 @@ export default function ExamNetworkInput({ value, onChange, tone = 'blue' }: {
       if (controller.signal.aborted) return
       const ip = data.data.ipAddress
       if (!ip) throw new Error('Missing client IP')
-      const entries = latest.current.value.split(',').map(entry => entry.trim()).filter(Boolean)
+      const entries = (latest.current.value ?? '').split(',').map(entry => entry.trim()).filter(Boolean)
       if (!entries.includes(ip)) entries.push(ip)
       latest.current.onChange(entries.join(', '))
     } catch {
@@ -38,7 +38,7 @@ export default function ExamNetworkInput({ value, onChange, tone = 'blue' }: {
   }
 
   return <div className="space-y-2">
-    <input aria-label="Dải IP được phép" value={value} onChange={event => onChange(event.target.value)}
+    <input aria-label="Dải IP được phép" value={value ?? ''} onChange={event => onChange(event.target.value)}
       placeholder="VD: 113.161.72.10, 113.161.72.0/24, 113.161.73.1 - 113.161.73.50"
       className={`h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-slate-800 outline-none ${tone === 'emerald' ? 'focus:border-emerald-400' : 'focus:border-blue-400'}`} />
     <button type="button" disabled={loading} onClick={() => void getCurrentIp()}
