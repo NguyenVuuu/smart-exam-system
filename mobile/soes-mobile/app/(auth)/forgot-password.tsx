@@ -254,7 +254,8 @@ export default function ForgotPasswordScreen() {
               <View className="flex-row items-center border border-slate-200 rounded-xl bg-slate-50 px-3.5">
                 <Mail size={18} color="#94a3b8" />
                 <TextInput
-                  className="flex-1 px-3 py-3.5 text-slate-800 text-base"
+                  className="flex-1 h-12 px-3 text-slate-800 text-base"
+                  style={{ includeFontPadding: false, textAlignVertical: 'center' }}
                   placeholder="VD: SV001 hoặc ten@truong.edu.vn"
                   placeholderTextColor="#94a3b8"
                   value={identifier}
@@ -313,6 +314,7 @@ export default function ForgotPasswordScreen() {
                   keyboardType="number-pad"
                   maxLength={6}
                   textAlign="center"
+                  style={{ includeFontPadding: false, textAlignVertical: 'center' }}
                   className="flex-1 h-14 rounded-xl border border-slate-200 bg-slate-50 text-xl font-bold text-blue-700"
                 />
               ))}
@@ -380,7 +382,8 @@ export default function ForgotPasswordScreen() {
               <Text className="text-sm font-medium text-slate-700 mb-1.5">Mật khẩu mới</Text>
               <View className="flex-row items-center border border-slate-200 rounded-xl bg-slate-50">
                 <TextInput
-                  className="flex-1 px-4 py-3.5 text-slate-800 text-base"
+                  className="flex-1 h-12 px-4 text-slate-800 text-base"
+                  style={{ includeFontPadding: false, textAlignVertical: 'center' }}
                   placeholder="Tối thiểu 6 ký tự"
                   placeholderTextColor="#94a3b8"
                   value={newPassword}
@@ -403,7 +406,8 @@ export default function ForgotPasswordScreen() {
               <Text className="text-sm font-medium text-slate-700 mb-1.5">Xác nhận mật khẩu mới</Text>
               <View className="flex-row items-center border border-slate-200 rounded-xl bg-slate-50">
                 <TextInput
-                  className="flex-1 px-4 py-3.5 text-slate-800 text-base"
+                  className="flex-1 h-12 px-4 text-slate-800 text-base"
+                  style={{ includeFontPadding: false, textAlignVertical: 'center' }}
                   placeholder="Nhập lại mật khẩu mới"
                   placeholderTextColor="#94a3b8"
                   value={confirmPassword}
