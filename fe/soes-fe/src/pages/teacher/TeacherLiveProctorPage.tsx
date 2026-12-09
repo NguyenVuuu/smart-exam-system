@@ -502,13 +502,27 @@ export default function TeacherLiveProctorPage() {
                     </div>
                   </div>
                   {chatThreads.length === 0 ? (
-                    <div className="px-6 py-12 text-center text-sm text-slate-400">
-                      Chưa có thí sinh nào gửi yêu cầu hỗ trợ trong ca thi này.
+                    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                      <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                        <MessageCircle size={22} />
+                      </span>
+                      <p className="text-sm font-semibold text-slate-800">Chưa có yêu cầu hỗ trợ nào</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Khi sinh viên nhắn báo lỗi hoặc gửi ảnh sự cố, tin nhắn sẽ xuất hiện ngay tại đây.
+                      </p>
                     </div>
                   ) : (
-                    <ul className="divide-y divide-gray-100">
+                    <ul className="divide-y divide-slate-100">
                       {chatThreads.map((thread) => {
                         const matchedSession = sessions.find((s) => s.studentId === thread.studentId)
+                        const initials = thread.studentName
+                          .trim()
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((p) => p[0])
+                          .join('')
+                          .toUpperCase() || 'SV'
                         return (
                           <li key={thread.studentId}>
                             <button
@@ -520,32 +534,56 @@ export default function TeacherLiveProctorPage() {
                                 attemptId: matchedSession?.attemptId ?? null,
                                 canExtendTime: matchedSession?.attemptStatus === 'IN_PROGRESS',
                               })}
-                              className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left hover:bg-blue-50/40 transition-colors cursor-pointer"
+                              className={`flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors cursor-pointer ${
+                                thread.unreadCount > 0 ? 'bg-blue-50/40 hover:bg-blue-50/70' : 'hover:bg-slate-50'
+                              }`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-sm font-semibold text-slate-900">{thread.studentName}</span>
-                                  <span className="text-xs font-medium text-blue-600">{thread.studentCode}</span>
+                              <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                                <div
+                                  className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                                    thread.unreadCount > 0
+                                      ? 'bg-blue-600 text-white'
+                                      : 'bg-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  {initials}
                                   {thread.unreadCount > 0 && (
-                                    <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                                      {thread.unreadCount} mới
-                                    </span>
+                                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />
                                   )}
                                 </div>
-                                {thread.lastMessage && (
-                                  <p className="mt-1 truncate text-xs text-slate-500">
-                                    <span className="font-medium text-slate-700">
-                                      {thread.lastMessage.senderRole === 'PROCTOR' ? `GV ${thread.lastMessage.senderName}: ` : 'SV: '}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-semibold text-slate-900">{thread.studentName}</span>
+                                    <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                                      {thread.studentCode}
                                     </span>
-                                    {thread.lastMessage.content}
-                                  </p>
-                                )}
+                                    {thread.unreadCount > 0 && (
+                                      <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                                        {thread.unreadCount} tin mới
+                                      </span>
+                                    )}
+                                  </div>
+                                  {thread.lastMessage && (
+                                    <p className="mt-1 truncate text-xs text-slate-500">
+                                      <span className="font-semibold text-slate-700">
+                                        {thread.lastMessage.senderRole === 'PROCTOR' ? `GV ${thread.lastMessage.senderName}: ` : 'SV: '}
+                                      </span>
+                                      {thread.lastMessage.hasAttachment ? '[Ảnh đính kèm] ' : ''}
+                                      {thread.lastMessage.content}
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                              {thread.lastMessage && (
-                                <span className="shrink-0 text-xs text-slate-400">
-                                  {formatDateTime(thread.lastMessage.createdAt)}
+                              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                                {thread.lastMessage && (
+                                  <span className="text-[11px] text-slate-400">
+                                    {formatDateTime(thread.lastMessage.createdAt)}
+                                  </span>
+                                )}
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700">
+                                  <MessageCircle size={13} /> Mở chat
                                 </span>
-                              )}
+                              </div>
                             </button>
                           </li>
                         )

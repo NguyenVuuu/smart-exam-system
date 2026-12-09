@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { Camera, ImagePlus, MessageCircle, Send, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -17,6 +26,42 @@ const QUICK_REPORTS = [
   'Câu hỏi / hình ảnh bị lỗi hiển thị.',
   'Camera hoặc chia sẻ màn hình gặp sự cố.',
 ]
+
+const BUTTON_SIZE = 52
+const EDGE_MARGIN = 16
+const CHAT_WIDTH = 370
+const CHAT_HEIGHT = 470
+const STORAGE_POS_KEY = 'soes_student_chat_btn_pos'
+
+interface Point {
+  x: number
+  y: number
+}
+
+function clampPosition(x: number, y: number): Point {
+  const maxX = Math.max(EDGE_MARGIN, window.innerWidth - BUTTON_SIZE - EDGE_MARGIN)
+  const maxY = Math.max(EDGE_MARGIN, window.innerHeight - BUTTON_SIZE - EDGE_MARGIN)
+  return {
+    x: Math.min(Math.max(EDGE_MARGIN, x), maxX),
+    y: Math.min(Math.max(EDGE_MARGIN, y), maxY),
+  }
+}
+
+function getInitialPosition(): Point {
+  if (typeof window === 'undefined') return { x: 24, y: 24 }
+  try {
+    const saved = localStorage.getItem(STORAGE_POS_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as Partial<Point>
+      if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+        return clampPosition(parsed.x, parsed.y)
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return clampPosition(window.innerWidth - BUTTON_SIZE - 20, window.innerHeight - BUTTON_SIZE - 20)
+}
 
 async function captureFrameFromScreenShare(): Promise<File | null> {
   const stream = getActiveExamScreenShareStream()
@@ -58,6 +103,8 @@ export default function StudentProctorChatWidget({
   inExamRoom?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState<Point>(getInitialPosition)
+  const [dragging, setDragging] = useState(false)
   const [messages, setMessages] = useState<ProctorChatMessage[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -68,6 +115,14 @@ export default function StudentProctorChatWidget({
   const listEndRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const openRef = useRef(open)
+  const dragRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+    moved: boolean
+  } | null>(null)
 
   const selectedPreview = useMemo(
     () => (selectedFile ? URL.createObjectURL(selectedFile) : null),
@@ -83,6 +138,14 @@ export default function StudentProctorChatWidget({
       if (selectedPreview) URL.revokeObjectURL(selectedPreview)
     }
   }, [selectedPreview])
+
+  useEffect(() => {
+    const handleResize = () => {
+      setPosition((current) => clampPosition(current.x, current.y))
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   const loadMessages = useCallback(async () => {
     if (!scheduleId) return
@@ -138,6 +201,63 @@ export default function StudentProctorChatWidget({
     }
   }, [scheduleId])
 
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: position.x,
+      originY: position.y,
+      moved: false,
+    }
+  }
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (!drag.moved && Math.hypot(dx, dy) > 6) {
+      drag.moved = true
+      setDragging(true)
+    }
+    if (drag.moved) {
+      setPosition(clampPosition(drag.originX + dx, drag.originY + dy))
+    }
+  }
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    const wasMoved = drag.moved
+    dragRef.current = null
+    setDragging(false)
+
+    if (wasMoved) {
+      const finalPos = clampPosition(
+        drag.originX + (event.clientX - drag.startX),
+        drag.originY + (event.clientY - drag.startY),
+      )
+      setPosition(finalPos)
+      try {
+        localStorage.setItem(STORAGE_POS_KEY, JSON.stringify(finalPos))
+      } catch {
+        // Ignore storage errors
+      }
+      return
+    }
+
+    setOpen((prev) => {
+      const next = !prev
+      if (next) void loadMessages()
+      return next
+    })
+  }
+
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -192,19 +312,38 @@ export default function StudentProctorChatWidget({
 
   if (!scheduleId) return null
 
+  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const viewportH = typeof window !== 'undefined' ? window.innerHeight : 720
+  const panelWidth = Math.min(CHAT_WIDTH, viewportW - EDGE_MARGIN * 2)
+  const panelHeight = Math.min(CHAT_HEIGHT, viewportH - BUTTON_SIZE - EDGE_MARGIN * 3)
+  const panelLeft = Math.min(
+    Math.max(EDGE_MARGIN, position.x + BUTTON_SIZE - panelWidth),
+    viewportW - panelWidth - EDGE_MARGIN,
+  )
+  const openAbove = position.y > panelHeight + EDGE_MARGIN * 2
+  const panelTop = openAbove
+    ? Math.max(EDGE_MARGIN, position.y - panelHeight - 12)
+    : Math.min(viewportH - panelHeight - EDGE_MARGIN, position.y + BUTTON_SIZE + 12)
+
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <>
       {open && (
         <section
           aria-label="Hỗ trợ giám thị"
-          className="flex h-[470px] w-[min(92vw,370px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
+          style={{
+            left: `${panelLeft}px`,
+            top: `${panelTop}px`,
+            width: `${panelWidth}px`,
+            height: `${panelHeight}px`,
+          }}
+          className="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 bg-blue-600 px-4 py-3 text-white">
+          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-white">
             <div className="min-w-0">
-              <p className="text-sm font-bold leading-tight">Nhắn giám thị ca thi</p>
+              <p className="text-sm font-bold leading-tight">Hỗ trợ từ giám thị</p>
               <p className="mt-0.5 truncate text-[11px] text-blue-100">
-                Tin nhắn gửi riêng tới các giám thị phụ trách ca này
+                Tin nhắn gửi riêng tới các giám thị ca thi
               </p>
             </div>
             <button
@@ -337,26 +476,32 @@ export default function StudentProctorChatWidget({
         </section>
       )}
 
-      {/* Floating toggle button */}
+      {/* Draggable icon-only floating button */}
       <button
         type="button"
-        onClick={() => {
-          setOpen((prev) => {
-            const next = !prev
-            if (next) void loadMessages()
-            return next
-          })
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        title="Nhắn giám thị (kéo để di chuyển)"
+        aria-label="Nhắn giám thị"
+        style={{
+          left: `${position.x}px`,
+          top: `${position.y}px`,
+          width: `${BUTTON_SIZE}px`,
+          height: `${BUTTON_SIZE}px`,
+          touchAction: 'none',
         }}
-        className="relative inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-600/30 hover:bg-blue-700 transition-colors cursor-pointer"
+        className={`fixed z-50 flex items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/35 ring-2 ring-white transition-transform hover:bg-blue-700 ${
+          dragging ? 'scale-105 cursor-grabbing' : 'cursor-grab active:scale-95'
+        }`}
       >
-        <MessageCircle size={17} />
-        <span>Nhắn giám thị</span>
+        <MessageCircle size={22} />
         {unreadCount > 0 && (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white shadow-xs">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
-    </div>
+    </>
   )
 }

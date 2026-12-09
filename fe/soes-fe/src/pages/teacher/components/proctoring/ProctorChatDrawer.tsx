@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { ClockPlus, ImagePlus, MessageCircle, Send, X } from 'lucide-react'
+import { ClockPlus, ImagePlus, MessageCircle, Send, ShieldCheck, Users, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   getProctorStudentMessages,
@@ -13,7 +13,7 @@ import ProctorChatAttachmentImage from '../../../../components/common/ProctorCha
 const PROCTOR_QUICK_REPLIES = [
   'Đã nhận báo cáo, giám thị đang kiểm tra cho bạn.',
   'Đã gia hạn thêm thời gian làm bài cho bạn.',
-  'Bạn hãy tải lại trang và vào lại ca thi nhé.',
+  'Bạn hãy tải lại trang (F5) và vào lại ca thi nhé.',
 ]
 
 export interface ProctorChatTarget {
@@ -22,6 +22,13 @@ export interface ProctorChatTarget {
   studentName: string
   attemptId?: string | null
   canExtendTime?: boolean
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'SV'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
 }
 
 export default function ProctorChatDrawer({
@@ -150,7 +157,7 @@ export default function ProctorChatDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex justify-end bg-slate-900/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[100] flex justify-end bg-slate-950/35 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -158,83 +165,93 @@ export default function ProctorChatDrawer({
     >
       <aside
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl border-l border-slate-200"
+        className="flex h-full w-full max-w-[440px] flex-col overflow-hidden bg-white shadow-2xl sm:rounded-l-2xl border-l border-slate-200/80"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <MessageCircle size={18} />
-            </span>
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-bold text-slate-900">{target.studentName}</h3>
-              <p className="text-xs font-medium text-blue-600">MSSV: {target.studentCode}</p>
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-4 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-bold text-white ring-1 ring-white/30">
+                {getInitials(target.studentName)}
+              </div>
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold leading-tight text-white">
+                  {target.studentName}
+                </h3>
+                <p className="mt-0.5 text-xs text-blue-100">
+                  MSSV: <span className="font-semibold text-white">{target.studentCode}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {target.canExtendTime && onExtendTime && (
+                <button
+                  type="button"
+                  onClick={onExtendTime}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 hover:bg-white/25 transition-colors cursor-pointer"
+                >
+                  <ClockPlus size={14} /> Gia hạn
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng khung chat"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {target.canExtendTime && onExtendTime && (
-              <button
-                type="button"
-                onClick={onExtendTime}
-                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
-              >
-                <ClockPlus size={14} /> Gia hạn
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Đóng khung chat"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
-            >
-              <X size={18} />
-            </button>
+          <div className="mt-3 flex items-center gap-1.5 rounded-xl bg-white/12 px-3 py-1.5 text-[11px] text-blue-50">
+            <Users size={13} className="shrink-0 text-blue-100" />
+            <span>Đồng bộ cho toàn bộ giám thị cùng ca thi để tránh xử lý trùng.</span>
           </div>
         </div>
 
-        {/* Info strip */}
-        <div className="border-b border-slate-100 bg-blue-50/50 px-4 py-2 text-[11px] text-slate-600">
-          Các giám thị cùng ca thi đều thấy chung hội thoại này để phối hợp hỗ trợ và tránh xử lý trùng lặp.
-        </div>
-
-        {/* Quick replies */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-white px-3 py-2">
-          {PROCTOR_QUICK_REPLIES.map((reply) => (
-            <button
-              key={reply}
-              type="button"
-              disabled={sending}
-              onClick={() => void handleSend(undefined, reply)}
-              className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 cursor-pointer"
-            >
-              {reply}
-            </button>
-          ))}
-        </div>
-
         {/* Message list */}
-        <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 px-4 py-3.5">
+        <div className="flex-1 space-y-3.5 overflow-y-auto bg-slate-50 px-4 py-4">
           {loading && messages.length === 0 ? (
-            <p className="py-12 text-center text-xs text-slate-400">Đang tải lịch sử trao đổi...</p>
+            <div className="space-y-3 py-6">
+              <div className="h-12 w-3/4 animate-pulse rounded-2xl bg-slate-200/70" />
+              <div className="ml-auto h-10 w-2/3 animate-pulse rounded-2xl bg-blue-100/70" />
+              <div className="h-14 w-3/5 animate-pulse rounded-2xl bg-slate-200/70" />
+            </div>
           ) : messages.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-center text-xs text-slate-500">
-              Chưa có tin nhắn nào với sinh viên này. Bạn có thể chủ động nhắn hỗ trợ bên dưới.
+            <div className="my-8 flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 mb-3">
+                <MessageCircle size={22} />
+              </span>
+              <p className="text-sm font-semibold text-slate-800">Chưa có tin nhắn nào</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Bạn có thể chọn phản hồi nhanh bên dưới hoặc nhắn tin chủ động hỗ trợ sinh viên này.
+              </p>
             </div>
           ) : (
             messages.map((msg) => {
               const isProctor = msg.senderRole === 'PROCTOR'
               return (
                 <div key={msg.id} className={`flex flex-col ${isProctor ? 'items-end' : 'items-start'}`}>
-                  <span className="mb-0.5 px-1 text-[10px] font-medium text-slate-400">
-                    {isProctor ? `Giám thị · ${msg.senderName}` : msg.studentName} ·{' '}
-                    {new Date(msg.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
+                  <div className="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-slate-400">
+                    {isProctor && <ShieldCheck size={12} className="text-blue-500" />}
+                    <span className="font-medium text-slate-500">
+                      {isProctor ? msg.senderName : msg.studentName}
+                    </span>
+                    <span>·</span>
+                    <span>
+                      {new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-2xs ${
+                    className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
                       isProctor
-                        ? 'rounded-tr-sm bg-blue-600 text-white'
-                        : 'rounded-tl-sm border border-slate-200 bg-white text-slate-800'
+                        ? 'rounded-tr-md bg-blue-600 text-white shadow-xs shadow-blue-600/15'
+                        : 'rounded-tl-md border border-slate-200/90 bg-white text-slate-800 shadow-2xs'
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words">{msg.content}</p>
@@ -247,26 +264,50 @@ export default function ProctorChatDrawer({
           <div ref={listEndRef} />
         </div>
 
-        {/* Preview */}
+        {/* Quick replies */}
+        <div className="border-t border-slate-100 bg-white px-4 pt-2.5 pb-1.5">
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Phản hồi nhanh
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {PROCTOR_QUICK_REPLIES.map((reply) => (
+              <button
+                key={reply}
+                type="button"
+                disabled={sending}
+                onClick={() => void handleSend(undefined, reply)}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {reply}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Selected image preview */}
         {selectedPreview && (
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-blue-50/60 px-3.5 py-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <img src={selectedPreview} alt="Ảnh sắp gửi" className="h-10 w-14 rounded-md object-cover border border-blue-200" />
-              <span className="truncate text-[11px] font-medium text-slate-700">{selectedFile?.name}</span>
+          <div className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src={selectedPreview}
+                alt="Ảnh sắp gửi"
+                className="h-10 w-14 rounded-lg object-cover border border-blue-200"
+              />
+              <span className="truncate text-xs font-medium text-slate-700">{selectedFile?.name}</span>
             </div>
             <button
               type="button"
               onClick={() => setSelectedFile(null)}
-              className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
+              className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
               aria-label="Xóa ảnh đính kèm"
             >
-              <X size={14} />
+              <X size={15} />
             </button>
           </div>
         )}
 
         {/* Composer */}
-        <form onSubmit={(e) => void handleSend(e)} className="flex items-center gap-2 border-t border-slate-200 bg-white p-3">
+        <form onSubmit={(e) => void handleSend(e)} className="bg-white px-4 py-3">
           <input
             ref={fileInputRef}
             type="file"
@@ -274,31 +315,33 @@ export default function ProctorChatDrawer({
             className="hidden"
             onChange={handleFileChange}
           />
-          <button
-            type="button"
-            disabled={sending}
-            onClick={() => fileInputRef.current?.click()}
-            title="Đính kèm ảnh hướng dẫn"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 cursor-pointer"
-          >
-            <ImagePlus size={17} />
-          </button>
-          <input
-            type="text"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Nhập phản hồi cho sinh viên..."
-            maxLength={1000}
-            className="h-10 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
-          />
-          <button
-            type="submit"
-            disabled={sending || (!content.trim() && !selectedFile)}
-            aria-label="Gửi phản hồi"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300 cursor-pointer"
-          >
-            <Send size={15} />
-          </button>
+          <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 transition-all focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+            <button
+              type="button"
+              disabled={sending}
+              onClick={() => fileInputRef.current?.click()}
+              title="Đính kèm ảnh hướng dẫn"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <ImagePlus size={18} />
+            </button>
+            <input
+              type="text"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Nhập phản hồi cho sinh viên..."
+              maxLength={1000}
+              className="h-9 flex-1 bg-transparent px-1.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              disabled={sending || (!content.trim() && !selectedFile)}
+              aria-label="Gửi phản hồi"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 transition-colors cursor-pointer"
+            >
+              <Send size={15} />
+            </button>
+          </div>
         </form>
       </aside>
     </div>
