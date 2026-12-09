@@ -1429,6 +1429,8 @@ enum ExamScheduleStatus {
 }
 
 enum ViolationType {
+  IP_CHANGED
+  SHARED_IP
   TAB_SWITCH
   FULLSCREEN_EXIT
   NO_FACE

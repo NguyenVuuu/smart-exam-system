@@ -397,6 +397,14 @@ export function listProctoringSessions(scheduleId: string, courseOfferingIds: st
   })
 }
 
+export function listAttemptIpWarningCounts(attemptIds: string[]) {
+  return prisma.violation.groupBy({
+    by: ['attemptId'], where: { attemptId: { in: attemptIds },
+      violationType: { in: ['IP_CHANGED', 'SHARED_IP'] }, reviewStatus: { not: 'DISMISSED' } },
+    _count: { _all: true },
+  })
+}
+
 export function findGradeAppealByAttempt(attemptId: string) {
   return prisma.gradeAppeal.findFirst({
     where: { attemptId },

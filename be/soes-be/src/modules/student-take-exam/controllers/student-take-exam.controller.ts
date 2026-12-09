@@ -156,7 +156,7 @@ export async function sendHeartbeat(req: Request, res: Response, next: NextFunct
     const { webcamStatus, screenShareStatus } = sendHeartbeatBodySchema.parse(req.body ?? {})
     const studentId = req.user!.profileId
 
-    const result = await takeExamService.sendHeartbeat(scheduleId, attemptId, studentId, { webcamStatus, screenShareStatus })
+    const result = await takeExamService.sendHeartbeat(scheduleId, attemptId, studentId, { webcamStatus, screenShareStatus }, clientRequestContext(req).ipAddress)
 
     res.status(200).json({
       success: true,

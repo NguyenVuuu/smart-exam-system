@@ -1,5 +1,8 @@
 import type { Request, Response } from 'express'
 import { sendSuccess as send } from '../../../utils/httpResponse'
+import { clientRequestContext } from '../../../middlewares/auditRequestContext'
+import { AppError } from '../../../errors/AppError'
+
 import {
   getAdminSystemSettings,
   getPublicSystemSettings,
@@ -16,6 +19,13 @@ import {
   updateExamDefaultsSchema,
   updateGeneralSettingsSchema,
 } from '../validators/admin-system-settings.validator'
+
+export const getClientIp = async (request: Request, response: Response) => {
+  const ipAddress = clientRequestContext(request).ipAddress
+  if (!ipAddress) throw new AppError(503, 'Không xác định được địa chỉ IP hiện tại')
+  response.setHeader('Cache-Control', 'no-store')
+  send(response, { ipAddress })
+}
 
 export const getPublicSettings = async (_request: Request, response: Response) => {
   const general = await getPublicSystemSettings()

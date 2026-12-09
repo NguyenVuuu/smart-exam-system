@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { paginationFields } from '../../../utils/pagination'
 
 const violationTypeSchema = z.enum([
+  'IP_CHANGED',
+  'SHARED_IP',
   'TAB_SWITCH',
   'FULLSCREEN_EXIT',
   'COPY_PASTE',

@@ -25,6 +25,9 @@ import {
 import * as live from '../../proctoring-live/proctoring-live.service'
 import { emitAttemptEvent, emitProctoringEvent, emitTeacherEvent, leaveAttemptRoom } from '../../proctoring/proctoring-realtime.events'
 import { normalizeScreenHeartbeat, normalizeWebcamHeartbeat } from './heartbeat.policy'
+import { requireExamNetwork } from './exam-ip.policy'
+import { monitorAttemptIp } from './attempt-ip.service'
+import { normalizeIpAddress } from '../../../utils/ip-address'
 
 export { recordViolation, endViolation } from './violation-report.service'
 export { runCode } from './run-code.service'
@@ -225,6 +228,9 @@ export async function startExam(
   // ── 6. Time window & Active attempt resumption ─────────────────────────────
   const now = new Date();
 
+  ipAddress = normalizeIpAddress(ipAddress) ?? 'unknown'
+  requireExamNetwork(schedule, ipAddress)
+
   if (now < schedule.startTime) {
     throw new ConflictError("Exam has not started yet");
   }
@@ -242,6 +248,7 @@ export async function startExam(
   const activeAttempt = await repo.findActiveAttempt(scheduleId, studentId);
   if (activeAttempt && activeAttempt.deadlineAt > now) {
     await repo.consumeResumeFaceGrant(faceVerificationId, scheduleId, studentId, activeAttempt.id, actorUserId)
+    await monitorAttemptIp(activeAttempt.id, scheduleId, ipAddress, now)
     return {
       attemptId: activeAttempt.id,
       startedAt: activeAttempt.startedAt,
@@ -326,6 +333,7 @@ export async function startExam(
     throw err;
   }
 
+  await monitorAttemptIp(attempt.id, scheduleId, ipAddress, now)
   return {
     attemptId: attempt.id,
     startedAt: attempt.startedAt,
@@ -748,6 +756,7 @@ export async function sendHeartbeat(
   attemptId: string,
   studentId: string,
   input: { webcamStatus?: WebcamStatus; screenShareStatus?: ScreenShareStatus; visionStatus?: 'READY' | 'RECOVERING' | 'UNAVAILABLE' } = {},
+  ipAddress?: string | null,
 ): Promise<SendHeartbeatResult> {
   const now = new Date()
 
@@ -779,6 +788,12 @@ export async function sendHeartbeat(
   const screenShareStatus = normalizeScreenHeartbeat(attemptData.examSchedule.enableScreenMonitoring, input.screenShareStatus)
 
   await repo.upsertExamSessionHeartbeat(attemptId, now, { webcamStatus, screenShareStatus })
+  const normalizedIp = normalizeIpAddress(ipAddress)
+  const returningOnline = !attemptData.examSession ||
+    now.getTime() - attemptData.examSession.lastHeartbeat.getTime() > examConfig.heartbeatTimeoutMs
+  if (normalizedIp && (normalizedIp !== attemptData.examSession?.ipAddress || returningOnline)) {
+    await monitorAttemptIp(attemptId, scheduleId, normalizedIp, now)
+  }
   emitProctoringEvent(scheduleId, 'student:heartbeat', {
     attemptId,
     scheduleId,

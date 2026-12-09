@@ -105,6 +105,8 @@ export async function listProctoringSessions(teacherId: string, examId: string, 
   const now = new Date()
   const courseOfferingIds = schedule.scheduleCourses.map((course) => course.courseOfferingId)
   const rows = await repo.listProctoringSessions(scheduleId, courseOfferingIds)
+  const ipWarningCounts = new Map((await repo.listAttemptIpWarningCounts(rows.map(row => row.id)))
+    .map(row => [row.attemptId, row._count._all]))
 
   return {
     items: rows.map((row) => {
@@ -135,6 +137,7 @@ export async function listProctoringSessions(teacherId: string, examId: string, 
         answeredCount: row._count.studentAnswers,
         totalQuestionCount: row._count.attemptQuestions,
         violationCount: row._count.violations,
+        ipWarningCount: ipWarningCounts.get(row.id) ?? 0,
         lastViolation: lastViolation
           ? {
               type: lastViolation.violationType,
