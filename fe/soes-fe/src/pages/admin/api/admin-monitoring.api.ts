@@ -9,6 +9,8 @@ export interface AdminProctoringRowDto {
   courseCode: string
   startTime: string
   endTime: string
+  effectiveEndTime?: string
+  activeExtendedCount?: number
   participantCount: number
   joined: number
   online: number

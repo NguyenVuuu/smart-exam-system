@@ -31,8 +31,15 @@ export default function AdminProctoringPage() {
         <div className="space-y-1">
           <p className="text-sm font-semibold text-slate-950">{item.scheduleName}</p>
           <p className="text-xs text-slate-400">{item.subjectName} · {item.courseCode || 'Chưa gán lớp'}</p>
-          {item.recentViolations.some(violation => ['IP_CHANGED', 'SHARED_IP'].includes(violation.type)) &&
-            <span className="inline-block rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">Có cảnh báo IP</span>}
+          <div className="flex flex-wrap gap-1.5">
+            {Boolean(item.activeExtendedCount && item.activeExtendedCount > 0) && new Date(item.endTime).getTime() <= Date.now() && (
+              <span className="inline-block rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">
+                Đang gia hạn ({item.activeExtendedCount})
+              </span>
+            )}
+            {item.recentViolations.some(violation => ['IP_CHANGED', 'SHARED_IP'].includes(violation.type)) &&
+              <span className="inline-block rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">Có cảnh báo IP</span>}
+          </div>
         </div>
       ),
     },

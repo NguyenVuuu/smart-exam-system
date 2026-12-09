@@ -127,6 +127,7 @@ export async function listProctoringSessions(teacherId: string, examId: string, 
         studentName: row.student.user.fullName,
         attemptStatus: row.status,
         endedBy: row.endedBy,
+        deadlineAt: row.deadlineAt,
         isOnline,
         ipAddress: row.examSession?.ipAddress ?? null,
         webcamStatus: currentWebcamStatus(webcamStatus, isOnline),
@@ -156,7 +157,14 @@ export async function listLiveProctoringSessions(teacherId: string, scheduleId: 
   const schedule = await repo.findViolationScheduleAccessBySchedule(teacherId, scheduleId)
   if (!schedule) throw new NotFoundError('Exam schedule not found')
 
+  const now = new Date()
   const result = await listProctoringSessions(teacherId, schedule.examId, scheduleId)
+  const activeDeadlines = result.items
+    .filter((item) => item.attemptStatus === 'IN_PROGRESS' && item.deadlineAt.getTime() > now.getTime())
+    .map((item) => item.deadlineAt)
+  const effectiveEndTimeMs = Math.max(schedule.endTime.getTime(), ...activeDeadlines.map((deadline) => deadline.getTime()))
+  const activeExtendedCount = activeDeadlines.filter((deadline) => deadline.getTime() > schedule.endTime.getTime()).length
+
   return {
     schedule: {
       id: schedule.id,
@@ -164,6 +172,9 @@ export async function listLiveProctoringSessions(teacherId: string, scheduleId: 
       title: schedule.title,
       startTime: schedule.startTime,
       endTime: schedule.endTime,
+      effectiveEndTime: new Date(effectiveEndTimeMs),
+      activeExtendedCount,
+      hasActiveExtendedAttempts: activeExtendedCount > 0,
     },
     items: result.items,
   }

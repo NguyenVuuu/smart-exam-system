@@ -1,6 +1,6 @@
 import type { AttemptStatus, ExamScheduleStatus } from '@prisma/client'
 import prisma from '../../lib/prisma'
-import { computeScheduleStatus } from '../exam-schedules/mappers/exam-schedule.mapper'
+import { computeScheduleStatus, resolveEffectiveScheduleEndTime } from '../exam-schedules/mappers/exam-schedule.mapper'
 import { getLocalViolationEvidenceUrl, getViolationEvidenceUrl } from '../../services/evidence-storage.service'
 import { logger } from '../../lib/logger'
 
@@ -21,7 +21,10 @@ export async function getAdminProctoringOverview() {
     where: {
       status: { in: ['SCHEDULED', 'OPEN'] },
       startTime: { lte: now },
-      endTime: { gt: now },
+      OR: [
+        { endTime: { gt: now } },
+        { attempts: { some: { status: 'IN_PROGRESS', deadlineAt: { gt: now } } } },
+      ],
     },
     orderBy: { startTime: 'asc' },
     include: {
@@ -48,7 +51,12 @@ export async function getAdminProctoringOverview() {
   })
 
   return Promise.all(schedules.map(async (schedule) => {
-    const computedStatus = computeScheduleStatus(schedule.status, schedule.startTime, schedule.endTime)
+    const activeDeadlines = schedule.attempts
+      .filter(({ status, deadlineAt }) => status === 'IN_PROGRESS' && deadlineAt.getTime() > now.getTime())
+      .map(({ deadlineAt }) => deadlineAt)
+    const effectiveEndTime = resolveEffectiveScheduleEndTime(schedule.endTime, activeDeadlines, now)
+    const activeExtendedCount = activeDeadlines.filter((deadline) => deadline.getTime() > schedule.endTime.getTime()).length
+    const computedStatus = computeScheduleStatus(schedule.status, schedule.startTime, effectiveEndTime, now)
     const submitted = schedule.attempts.filter(({ status }) => SUBMITTED_STATUSES.includes(status)).length
     const inProgress = schedule.attempts.filter(({ status }) => status === 'IN_PROGRESS').length
     const online = schedule.attempts.filter(({ examSession }) => examSession?.isOnline).length
@@ -96,6 +104,8 @@ export async function getAdminProctoringOverview() {
       courseCode: formatCourseCodes(schedule.scheduleCourses),
       startTime: schedule.startTime,
       endTime: schedule.endTime,
+      effectiveEndTime,
+      activeExtendedCount,
       participantCount,
       joined: schedule.attempts.length,
       online,
