@@ -128,7 +128,19 @@ export async function findUserById(userId: string): Promise<User | null> {
 }
 
 export async function findUserByEmail(email: string): Promise<User | null> {
-  return prisma.user.findFirst({ where: { email } })
+  return prisma.user.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } } })
+}
+
+export async function findUserByIdentifier(identifier: string): Promise<User | null> {
+  const trimmed = identifier.trim()
+  return prisma.user.findFirst({
+    where: {
+      OR: [
+        { username: { equals: trimmed, mode: 'insensitive' } },
+        { email: { equals: trimmed, mode: 'insensitive' } },
+      ],
+    },
+  })
 }
 
 export async function updateUserContact(
