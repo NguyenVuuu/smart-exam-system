@@ -1,8 +1,17 @@
 import { NextFunction, Request, Response } from 'express'
 import { clearRefreshTokenCookie, setRefreshTokenCookie } from '../../../utils/cookie'
 import { authenticate } from '../middlewares/authenticate'
-import { changePasswordSchema, loginSchema, selectRoleSchema, updateMeSchema } from '../validators/auth.validator'
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  resetPasswordSchema,
+  selectRoleSchema,
+  updateMeSchema,
+  verifyResetCodeSchema,
+} from '../validators/auth.validator'
 import * as authService from '../services/auth.service'
+import * as passwordResetService from '../services/password-reset.service'
 import { UnauthorizedError } from '../../../errors/AppError'
 import type { AccountRole } from '../../../utils/jwt'
 
@@ -129,6 +138,47 @@ export async function changePassword(req: Request, res: Response, next: NextFunc
     const { id, profileId, role } = req.user!
     await authService.changePassword(id, profileId, role as AccountRole, changePasswordSchema.parse(req.body))
     res.status(200).json({ success: true, message: 'Password changed' })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const dto = forgotPasswordSchema.parse(req.body)
+    const data = await passwordResetService.requestPasswordReset(dto.identifier)
+    res.status(200).json({
+      success: true,
+      message: 'Mã xác thực đã được gửi tới email của bạn',
+      data,
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function verifyResetCode(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const dto = verifyResetCodeSchema.parse(req.body)
+    const data = await passwordResetService.verifyPasswordResetCode(dto.identifier, dto.code)
+    res.status(200).json({
+      success: true,
+      message: 'Mã xác thực hợp lệ',
+      data,
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const dto = resetPasswordSchema.parse(req.body)
+    await passwordResetService.confirmPasswordReset(dto.identifier, dto.code, dto.newPassword)
+    res.status(200).json({
+      success: true,
+      message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới',
+    })
   } catch (err) {
     next(err)
   }

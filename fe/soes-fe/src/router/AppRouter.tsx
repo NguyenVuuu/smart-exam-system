@@ -23,6 +23,7 @@ const AdminReviewGroupsPage = lazy(() => import('../pages/admin/AdminReviewGroup
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'))
 const AdminSharedQuestionBankPage = lazy(() => import('../pages/admin/AdminSharedQuestionBankPage'))
 const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage'))
+const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'))
 const RoleSelectPage = lazy(() => import('../pages/auth/RoleSelectPage'))
 const StudentCourseDetailPage = lazy(() => import('../pages/student/StudentCourseDetailPage'))
 const StudentDashboard = lazy(() => import('../pages/student/StudentDashboard'))
@@ -67,6 +68,14 @@ export default function AppRouter() {
           element={
             <GuestRoute>
               <LoginPage />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <GuestRoute>
+              <ForgotPasswordPage />
             </GuestRoute>
           }
         />

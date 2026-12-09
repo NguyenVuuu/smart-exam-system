@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { router } from 'expo-router'
 import { X } from 'lucide-react-native'
 import {
   View,
@@ -69,7 +70,8 @@ export default function LoginScreen() {
             <TextInput
               ref={usernameRef}
               onFocus={() => focusInput(usernameRef.current)}
-              className="border border-slate-200 rounded-xl px-4 py-3.5 text-slate-800 bg-slate-50 text-base"
+              className="border border-slate-200 rounded-xl h-12 px-4 text-slate-800 bg-slate-50"
+              style={{ fontSize: 15, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' }}
               placeholder="Nhập mã tài khoản (vd: US000005)"
               placeholderTextColor="#94a3b8"
               value={username}
@@ -84,14 +86,25 @@ export default function LoginScreen() {
 
           {/* Password */}
           <View>
-            <Text className="text-sm font-medium text-slate-700 mb-1.5">
-              Mật khẩu
-            </Text>
+            <View className="flex-row items-center justify-between mb-1.5">
+              <Text className="text-sm font-medium text-slate-700">
+                Mật khẩu
+              </Text>
+              <TouchableOpacity
+                onPress={() => router.push('/(auth)/forgot-password')}
+                activeOpacity={0.7}
+              >
+                <Text className="text-xs font-semibold text-blue-600">
+                  Quên mật khẩu?
+                </Text>
+              </TouchableOpacity>
+            </View>
             <View className="flex-row items-center border border-slate-200 rounded-xl bg-slate-50">
               <TextInput
                 ref={passwordRef}
                 onFocus={() => focusInput(passwordRef.current)}
-                className="flex-1 px-4 py-3.5 text-slate-800 text-base"
+                className="flex-1 h-12 px-4 text-slate-800"
+                style={{ fontSize: 15, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' }}
                 placeholder="Nhập mật khẩu"
                 placeholderTextColor="#94a3b8"
                 value={password}
