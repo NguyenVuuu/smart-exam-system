@@ -15,6 +15,16 @@ const inputClassName =
 const selectButtonClassName = 'bg-gray-50'
 const whiteSelectButtonClassName = 'bg-white'
 
+function addMinutesToTime(time: string, minutes: number): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
+  if (!match || !Number.isFinite(minutes) || minutes <= 0) return ''
+  const startTotal = Number(match[1]) * 60 + Number(match[2])
+  const endTotal = Math.min(startTotal + Math.round(minutes), 23 * 60 + 59)
+  const hh = String(Math.floor(endTotal / 60)).padStart(2, '0')
+  const mm = String(endTotal % 60).padStart(2, '0')
+  return `${hh}:${mm}`
+}
+
 export interface ExamSessionDraft {
   courseOfferingId: string
   examDate: string
@@ -62,6 +72,17 @@ export function ExamSessionForm({
     onChange({ ...draft, [key]: value })
   }
 
+  const handleStartTimeChange = (value: string) => {
+    onFieldChange?.('startTime')
+    const autoEndTime = addMinutesToTime(value, draft.durationMinutes)
+    if (autoEndTime) {
+      onFieldChange?.('endTime')
+      onChange({ ...draft, startTime: value, endTime: autoEndTime })
+      return
+    }
+    onChange({ ...draft, startTime: value })
+  }
+
   return (
     <div className="space-y-4">
       <SectionTitle icon={<Users size={15} className="text-blue-600" />} title="Lớp và thời gian thi" />
@@ -95,7 +116,7 @@ export function ExamSessionForm({
           <input
             type="time"
             value={draft.startTime}
-            onChange={(event) => update('startTime', event.target.value)}
+            onChange={(event) => handleStartTimeChange(event.target.value)}
             className={inputClassName}
           />
         </Field>
