@@ -32,7 +32,6 @@ model User {
   capturedViolationEvidences ViolationEvidence[] @relation("EvidenceCapturer")
   approvedFaceVerifications FaceVerificationSession[] @relation("FaceVerificationApprover")
   aiConversations            AiConversation[]
-  proctorMessages            ExamProctorMessage[] @relation("ProctorChatSender")
 }
 
 model AiConversation {
@@ -72,7 +71,6 @@ model Student {
   faceProfile         StudentFaceProfile?
   faceVerifications   FaceVerificationSession[]
   faceReviewCaptures  FaceReviewCapture[]
-  proctorMessages     ExamProctorMessage[]
   user                User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -712,7 +710,6 @@ model ExamSchedule {
   attempts               ExamAttempt[]
   faceVerifications      FaceVerificationSession[]
   faceReviewCaptures     FaceReviewCapture[]
-  proctorMessages        ExamProctorMessage[]
 
   @@index([examId])
   @@index([makeupOfScheduleId])
@@ -846,7 +843,6 @@ model ExamAttempt {
   violations             Violation[]
   gradeAppeals           GradeAppeal[]
   scoreAdjustments       ScoreAdjustment[]
-  proctorMessages        ExamProctorMessage[]
 
   @@unique([examScheduleId, studentId, attemptNo])
   @@index([gradingPending, submittedAt, id])
@@ -1547,35 +1543,4 @@ enum FaceVerificationStatus {
   EXPIRED
   CONSUMED
   MANUAL_APPROVED
-}
-
-enum ProctorChatSenderRole {
-  STUDENT
-  PROCTOR
-}
-
-model ExamProctorMessage {
-  id                   String                @id @default(uuid())
-  examScheduleId       String
-  studentId            String
-  attemptId            String?
-  senderUserId         String
-  senderRole           ProctorChatSenderRole
-  content              String                @db.VarChar(2000)
-  attachmentObjectName String?
-  attachmentMimeType   String?
-  storageProvider      String?
-  readByProctorAt      DateTime?
-  readByStudentAt      DateTime?
-  createdAt            DateTime              @default(now())
-
-  examSchedule ExamSchedule @relation(fields: [examScheduleId], references: [id], onDelete: Cascade)
-  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  attempt      ExamAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
-  sender       User         @relation("ProctorChatSender", fields: [senderUserId], references: [id], onDelete: Cascade)
-
-  @@index([examScheduleId, studentId, createdAt])
-  @@index([examScheduleId, readByProctorAt])
-  @@index([studentId, examScheduleId, readByStudentAt])
-  @@index([attemptId])
 }

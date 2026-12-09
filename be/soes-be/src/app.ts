@@ -38,7 +38,6 @@ import { requestPerformance } from './middlewares/requestPerformance'
 import { allRoleNotificationsRoutes, notificationsRoutes } from './modules/notifications'
 import storageRoutes from './modules/object-storage/storage.routes'
 import webrtcRoutes from './modules/webrtc/webrtc.routes'
-import proctorChatRoutes from './modules/proctor-chat/proctor-chat.routes'
 
 const app = express()
 app.set('trust proxy', proxyConfig.trustProxy)
@@ -72,7 +71,6 @@ app.use(
 // ── Routes ────────────────────────────────────────────────
 app.use('/api/storage', storageRoutes)
 app.use('/api/webrtc', webrtcRoutes)
-app.use('/api/proctor-chat', proctorChatRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/teacher/notifications', notificationsRoutes)
 app.use('/api/notifications', allRoleNotificationsRoutes)
