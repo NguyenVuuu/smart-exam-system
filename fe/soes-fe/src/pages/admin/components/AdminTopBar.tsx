@@ -95,7 +95,11 @@ export default function AdminTopBar() {
           {openNotifications && (
             <TeacherNotificationsMenu heading="Thông báo quản trị" notifications={notifications} unreadCount={unreadCount}
               loading={loading} error={error} onRetry={() => void load()} onMarkAllRead={() => void markAllRead()}
-              onSelect={selectNotification} />
+              onSelect={selectNotification} accent="emerald"
+              onViewAll={() => {
+                setOpenNotifications(false)
+                navigate('/admin/notifications')
+              }} />
           )}
         </div>
 
