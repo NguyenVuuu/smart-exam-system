@@ -70,8 +70,8 @@ export default function LoginScreen() {
             <TextInput
               ref={usernameRef}
               onFocus={() => focusInput(usernameRef.current)}
-              className="border border-slate-200 rounded-xl h-12 px-4 text-slate-800 bg-slate-50 text-base"
-              style={{ includeFontPadding: false, textAlignVertical: 'center' }}
+              className="border border-slate-200 rounded-xl h-12 px-4 text-slate-800 bg-slate-50"
+              style={{ fontSize: 15, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' }}
               placeholder="Nhập mã tài khoản (vd: US000005)"
               placeholderTextColor="#94a3b8"
               value={username}
@@ -103,8 +103,8 @@ export default function LoginScreen() {
               <TextInput
                 ref={passwordRef}
                 onFocus={() => focusInput(passwordRef.current)}
-                className="flex-1 h-12 px-4 text-slate-800 text-base"
-                style={{ includeFontPadding: false, textAlignVertical: 'center' }}
+                className="flex-1 h-12 px-4 text-slate-800"
+                style={{ fontSize: 15, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' }}
                 placeholder="Nhập mật khẩu"
                 placeholderTextColor="#94a3b8"
                 value={password}
