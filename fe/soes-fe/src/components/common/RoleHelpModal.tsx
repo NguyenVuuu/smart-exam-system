@@ -268,38 +268,89 @@ export default function RoleHelpModal({ role, open, onClose }: RoleHelpModalProp
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {config.items.map((item) => (
-              <div
-                key={item.title}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 transition-colors hover:border-slate-300 hover:bg-white"
-              >
-                <div className="flex items-start gap-3">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconStyle}`}>
-                    {item.icon}
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.description}</p>
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {/* Desktop Table View */}
+            <table className="hidden w-full border-collapse text-left text-sm sm:table">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="w-[30%] px-4 py-3">Chức năng</th>
+                  <th className="px-4 py-3">Hướng dẫn sử dụng</th>
+                  <th className="w-[120px] px-4 py-3 text-right">Đi nhanh</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {config.items.map((item) => (
+                  <tr key={item.title} className="transition-colors hover:bg-slate-50/70">
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex items-start gap-2.5">
+                        <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconStyle}`}>
+                          {item.icon}
+                        </span>
+                        <span className="font-semibold text-slate-900">{item.title}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 align-top text-xs leading-relaxed text-slate-600">
+                      {item.description}
+                    </td>
+                    <td className="px-4 py-3.5 text-right align-top">
+                      {item.path ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose()
+                            navigate(item.path!)
+                          }}
+                          className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                            isEmerald
+                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                          }`}
+                        >
+                          <span>Mở</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Mobile Table Rows */}
+            <div className="divide-y divide-slate-100 sm:hidden">
+              {config.items.map((item) => (
+                <div key={item.title} className="space-y-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconStyle}`}>
+                        {item.icon}
+                      </span>
+                      <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
+                    </div>
+                    {item.path && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose()
+                          navigate(item.path!)
+                        }}
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                          isEmerald
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-blue-50 text-blue-700'
+                        }`}
+                      >
+                        <span>Mở</span>
+                        <ArrowRight size={12} />
+                      </button>
+                    )}
                   </div>
+                  <p className="text-xs leading-relaxed text-slate-600">{item.description}</p>
                 </div>
-                {item.path && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose()
-                      navigate(item.path!)
-                    }}
-                    className={`inline-flex w-fit cursor-pointer items-center gap-1 text-xs font-semibold ${
-                      isEmerald ? 'text-emerald-700 hover:text-emerald-800' : 'text-blue-600 hover:text-blue-700'
-                    }`}
-                  >
-                    <span>Đi tới chức năng</span>
-                    <ArrowRight size={13} />
-                  </button>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
           <div className={`rounded-xl border p-4 ${tipBoxStyle}`}>
