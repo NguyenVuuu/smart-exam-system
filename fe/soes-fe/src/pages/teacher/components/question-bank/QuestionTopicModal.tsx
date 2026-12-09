@@ -1,6 +1,7 @@
 import { Plus, Sparkles, Tags, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../../../../api/errors'
+import AppSelect from '../../../../components/common/AppSelect'
 import { assignQuestionTopics, createLearningTopic, getLearningTopics, type LearningTopic } from '../../api/teacher-questions.api'
 import type { Question } from '../../types/teacher-question-bank.types'
 import { suggestQuestionTopic, type TopicSuggestion } from '../../api/teacher-ai-exam.api'
@@ -37,8 +38,14 @@ function QuestionTopicModalContent({ question, onClose, onSaved, onDraftSaved }:
     return () => { active = false }
   }, [question.subjectId])
 
-  const toggle = (id: string) => setSelectedIds((current) =>
-    current.includes(id) ? current.filter((value) => value !== id) : [...current, id])
+  const selectTopic = (id: string) => {
+    if (!id) return
+    setSelectedIds((current) => (current.includes(id) ? current : [...current, id]))
+  }
+
+  const removeTopic = (id: string) => {
+    setSelectedIds((current) => current.filter((value) => value !== id))
+  }
 
   const addTopic = async () => {
     if (code.trim().length < 2 || name.trim().length < 3 || saving) return
@@ -129,14 +136,61 @@ function QuestionTopicModalContent({ question, onClose, onSaved, onDraftSaved }:
             </button>}
           </div>}
           {loading && <p className="mt-3 text-sm text-slate-500">Đang tải chủ đề...</p>}
-          {!loading && topics.length === 0 && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Môn học chưa có chủ đề. Hãy thêm chủ đề ở bên dưới.</p>}
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {topics.map((topic) => <label key={topic.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:border-blue-300">
-              <input type="checkbox" checked={selectedIds.includes(topic.id)} onChange={() => toggle(topic.id)}
-                className="mt-1 accent-blue-600" />
-              <span className="min-w-0 text-sm"><strong className="block text-slate-900">{topic.name}</strong><span className="text-xs text-slate-500">{topic.code}</span></span>
-            </label>)}
-          </div>
+          {!loading && topics.length === 0 && (
+            <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+              Môn học chưa có chủ đề. Hãy thêm chủ đề ở bên dưới.
+            </p>
+          )}
+          {!loading && topics.length > 0 && (
+            <div className="mt-3 space-y-3">
+              <AppSelect
+                value=""
+                onChange={selectTopic}
+                ariaLabel="Chọn chủ đề câu hỏi"
+                placeholder={
+                  topics.every((topic) => selectedIds.includes(topic.id))
+                    ? 'Đã chọn tất cả chủ đề'
+                    : 'Chọn chủ đề cho câu hỏi...'
+                }
+                disabled={topics.every((topic) => selectedIds.includes(topic.id))}
+                className="w-full"
+                buttonClassName="h-10 rounded-xl border-slate-300 bg-white px-3.5 text-sm text-slate-700"
+                options={topics
+                  .filter((topic) => !selectedIds.includes(topic.id))
+                  .map((topic) => ({
+                    value: topic.id,
+                    label: `${topic.name} (${topic.code})`,
+                  }))}
+              />
+
+              {selectedIds.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {topics
+                    .filter((topic) => selectedIds.includes(topic.id))
+                    .map((topic) => (
+                      <span
+                        key={topic.id}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"
+                      >
+                        <Tags size={13} className="shrink-0" />
+                        <span>{topic.name}</span>
+                        <span className="text-[11px] font-medium text-blue-500">({topic.code})</span>
+                        <button
+                          type="button"
+                          onClick={() => removeTopic(topic.id)}
+                          aria-label={`Bỏ chủ đề ${topic.name}`}
+                          className="ml-0.5 cursor-pointer rounded-full p-0.5 text-blue-500 transition-colors hover:bg-blue-100 hover:text-blue-800"
+                        >
+                          <X size={13} />
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">Chưa chọn chủ đề nào. Chọn từ danh sách phía trên hoặc dùng AI gợi ý.</p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="border-t border-slate-100 pt-4">
