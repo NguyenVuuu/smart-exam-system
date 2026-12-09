@@ -8,6 +8,7 @@ import TimelinePagination from './TimelinePagination.tsx'
 
 interface TimelineProps {
   courseOfferingId: string
+  filterType?: 'POST' | 'EXAM'
 }
 
 function TimelineSkeleton() {
@@ -29,9 +30,11 @@ function TimelineSkeleton() {
   )
 }
 
-export default function Timeline({ courseOfferingId }: TimelineProps) {
+export default function Timeline({ courseOfferingId, filterType }: TimelineProps) {
   const navigate = useNavigate()
   const { items, pagination, isLoading, error, page, setPage } = useTimeline(courseOfferingId)
+
+  const filteredItems = filterType ? items.filter((item) => item.type === filterType) : items
 
   function handleItemClick(item: TimelineItem) {
     if (item.type === 'POST') {
@@ -51,11 +54,17 @@ export default function Timeline({ courseOfferingId }: TimelineProps) {
     )
   }
 
-  if (items.length === 0) {
+  if (filteredItems.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 gap-3 text-gray-400">
-        <MessageSquare size={36} className="text-gray-200" />
-        <p className="text-sm">Chưa có bài đăng hoặc bài thi nào.</p>
+      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-slate-400">
+        <MessageSquare size={36} className="text-slate-200" />
+        <p className="text-sm font-medium text-slate-500">
+          {filterType === 'POST'
+            ? 'Chưa có bài đăng nào trong lớp học phần.'
+            : filterType === 'EXAM'
+              ? 'Chưa có bài thi nào trong lớp học phần.'
+              : 'Chưa có bài đăng hoặc bài thi nào.'}
+        </p>
       </div>
     )
   }
@@ -63,7 +72,7 @@ export default function Timeline({ courseOfferingId }: TimelineProps) {
   return (
     <div>
       <div className="flex flex-col gap-3">
-        {items.map((item) => {
+        {filteredItems.map((item) => {
           if (item.type === 'POST') {
             return (
               <PostTimelineItem

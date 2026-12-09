@@ -26,7 +26,20 @@ export const teacherCourseDetailInclude = {
 export const proctorAssignmentSelect = {
   id: true,
   courseOffering: { select: { id: true, code: true, subject: { select: { name: true } } } },
-  examSchedule: { select: { id: true, title: true, startTime: true, endTime: true, status: true, createdById: true } },
+  examSchedule: {
+    select: {
+      id: true,
+      title: true,
+      startTime: true,
+      endTime: true,
+      status: true,
+      createdById: true,
+      attempts: {
+        where: { status: 'IN_PROGRESS' as const },
+        select: { deadlineAt: true },
+      },
+    },
+  },
   proctors: { select: { teacherId: true } },
 }
 
@@ -68,9 +81,24 @@ export function findTeacherCourseDetail(teacherId: string, courseOfferingId: str
 
 function proctorAssignmentStatusWhere(status: ProctorAssignmentsQuery['status'], now: Date): Prisma.ExamScheduleWhereInput {
   const published: Prisma.ExamScheduleWhereInput = { status: { notIn: ['DRAFT', 'CANCELLED'] } }
+  const activeExtendedAttempt: Prisma.ExamScheduleWhereInput = {
+    attempts: { some: { status: 'IN_PROGRESS', deadlineAt: { gt: now } } },
+  }
   if (status === 'SCHEDULED') return { ...published, startTime: { gt: now } }
-  if (status === 'OPEN') return { ...published, startTime: { lte: now }, endTime: { gt: now } }
-  if (status === 'CLOSED') return { ...published, endTime: { lte: now } }
+  if (status === 'OPEN') {
+    return {
+      ...published,
+      startTime: { lte: now },
+      OR: [{ endTime: { gt: now } }, activeExtendedAttempt],
+    }
+  }
+  if (status === 'CLOSED') {
+    return {
+      ...published,
+      endTime: { lte: now },
+      attempts: { none: { status: 'IN_PROGRESS', deadlineAt: { gt: now } } },
+    }
+  }
   return published
 }
 
@@ -83,7 +111,12 @@ function proctorAssignmentScheduleWhere(
       proctorAssignmentStatusWhere(query.status, now),
       {
         ...(query.to && { startTime: { lt: query.to } }),
-        ...(query.from && { endTime: { gt: query.from } }),
+        ...(query.from && {
+          OR: [
+            { endTime: { gt: query.from } },
+            { attempts: { some: { status: 'IN_PROGRESS', deadlineAt: { gt: query.from } } } },
+          ],
+        }),
       },
     ],
   }

@@ -4,13 +4,29 @@ import type { scheduleInclude } from '../repositories/exam-schedule.repository'
 
 type ScheduleRow = Prisma.ExamScheduleGetPayload<{ include: typeof scheduleInclude }>
 
+export function resolveEffectiveScheduleEndTime(
+  endTime: Date,
+  activeAttemptDeadlines: readonly Date[],
+  now = new Date(),
+): Date {
+  let effectiveMs = new Date(endTime).getTime()
+  const nowMs = now.getTime()
+  for (const deadline of activeAttemptDeadlines) {
+    const deadlineMs = new Date(deadline).getTime()
+    if (deadlineMs > nowMs && deadlineMs > effectiveMs) {
+      effectiveMs = deadlineMs
+    }
+  }
+  return new Date(effectiveMs)
+}
+
 export function computeScheduleStatus(
   status: ExamScheduleStatus,
   startTime: Date,
   endTime: Date,
+  now = new Date(),
 ): ExamScheduleStatus {
   if (status === 'CANCELLED' || status === 'DRAFT') return status
-  const now = new Date()
   const start = new Date(startTime)
   const end = new Date(endTime)
   if (now < start) return 'SCHEDULED'

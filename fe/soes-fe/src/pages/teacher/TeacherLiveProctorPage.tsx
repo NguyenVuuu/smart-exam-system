@@ -79,6 +79,7 @@ export default function TeacherLiveProctorPage() {
   const [scheduleTitle, setScheduleTitle] = useState('Ca thi')
   const [examId, setExamId] = useState('')
   const [scheduleEnded, setScheduleEnded] = useState(() => params.get('scheduleStatus') === 'CLOSED')
+  const [extendedNotice, setExtendedNotice] = useState<{ count: number; effectiveEndTime: string } | null>(null)
   const [liveSearchQuery, setLiveSearchQuery] = useState('')
   const [violationSearchQuery, setViolationSearchQuery] = useState('')
   const [debouncedViolationSearch] = useDebounce(violationSearchQuery.trim(), 300)
@@ -147,10 +148,24 @@ export default function TeacherLiveProctorPage() {
       }),
     ]).then(([sessionData, violationItems]) => {
       if (!active) return
-      const hasEnded = new Date(sessionData.schedule.endTime).getTime() <= Date.now()
+      const nowMs = Date.now()
+      const scheduleEndMs = new Date(sessionData.schedule.endTime).getTime()
+      const effectiveEndIso = sessionData.schedule.effectiveEndTime ?? sessionData.schedule.endTime
+      const effectiveEndMs = new Date(effectiveEndIso).getTime()
+      const activeInProgressSessions = sessionData.items.filter(
+        (item) => item.attemptStatus === 'IN_PROGRESS' && (!item.deadlineAt || new Date(item.deadlineAt).getTime() > nowMs),
+      )
+      const hasEnded = effectiveEndMs <= nowMs && activeInProgressSessions.length === 0
+      const activeExtendedCount = sessionData.schedule.activeExtendedCount
+        ?? activeInProgressSessions.filter((item) => item.deadlineAt && new Date(item.deadlineAt).getTime() > scheduleEndMs).length
       setExamId(sessionData.schedule.examId)
       setScheduleTitle(sessionData.schedule.title)
       setScheduleEnded(hasEnded)
+      setExtendedNotice(
+        !hasEnded && scheduleEndMs <= nowMs && activeExtendedCount > 0
+          ? { count: activeExtendedCount, effectiveEndTime: effectiveEndIso }
+          : null,
+      )
       if (hasEnded) setActiveTab('violations')
       setSessions(sessionData.items)
       setViolations(violationItems.items)
@@ -328,6 +343,14 @@ export default function TeacherLiveProctorPage() {
                 screenActiveCount={screenActiveCount}
                 totalViolationCount={totalViolationCount}
               />
+
+              {extendedNotice && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+                  <span>
+                    Ca thi đã quá giờ đóng chuẩn — đang tiếp tục giám sát trực tiếp <strong>{extendedNotice.count}</strong> thí sinh được gia hạn thời gian đến <strong>{formatDateTime(extendedNotice.effectiveEndTime)}</strong>.
+                  </span>
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-2 border-b border-gray-200">
                 {!scheduleEnded && (

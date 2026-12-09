@@ -12,6 +12,7 @@ export default function TeacherNotificationsMenu({
   onSelect,
   onViewAll,
   heading = 'Thông báo giảng dạy',
+  accent = 'blue',
 }: {
   notifications: TeacherNotification[]
   unreadCount: number
@@ -22,7 +23,9 @@ export default function TeacherNotificationsMenu({
   onSelect: (notification: TeacherNotification) => void
   onViewAll?: () => void
   heading?: string
+  accent?: 'blue' | 'emerald'
 }) {
+  const isEmerald = accent === 'emerald'
   return (
     <div className="absolute right-0 top-11 z-30 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
       <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
@@ -79,7 +82,11 @@ export default function TeacherNotificationsMenu({
         <button
           type="button"
           onClick={onViewAll}
-          className="flex w-full items-center justify-center gap-2 border-t border-gray-100 px-4 py-3 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
+          className={`flex w-full cursor-pointer items-center justify-center gap-2 border-t border-gray-100 px-4 py-3 text-xs font-semibold transition-colors ${
+            isEmerald
+              ? 'text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800'
+              : 'text-blue-600 hover:bg-blue-50 hover:text-blue-700'
+          }`}
         >
           Xem tất cả thông báo <ArrowRight size={14} />
         </button>

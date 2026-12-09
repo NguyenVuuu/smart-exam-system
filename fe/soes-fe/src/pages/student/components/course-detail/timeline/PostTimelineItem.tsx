@@ -25,28 +25,28 @@ export default function PostTimelineItem({ item, onClick }: PostTimelineItemProp
   return (
     <div
       onClick={() => onClick(item.id)}
-      className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex gap-4 cursor-pointer hover:shadow-md hover:border-blue-100 transition-all"
+      className="flex cursor-pointer gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all hover:border-blue-200 hover:shadow-md sm:p-5"
     >
-      <div className="flex items-center justify-center w-10 h-10 bg-indigo-50 rounded-xl shrink-0">
-        <FileText size={18} className="text-indigo-500" />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <FileText size={18} />
       </div>
 
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <span className="text-xs font-medium text-indigo-500 uppercase tracking-wide">
+            <span className="inline-block rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
               Bài đăng
             </span>
-            <h3 className="text-sm font-semibold text-gray-900 leading-snug mt-0.5 line-clamp-2">
+            <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-slate-900">
               {item.title}
             </h3>
           </div>
           {item.edited && (
-            <span className="text-xs text-gray-400 shrink-0 mt-0.5">Đã chỉnh sửa</span>
+            <span className="mt-0.5 shrink-0 text-xs text-slate-400">Đã chỉnh sửa</span>
           )}
         </div>
 
-        <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           <span>{item.authorName}</span>
           <span className="text-gray-300">·</span>
           <span>{formatRelativeTime(item.publishedAt)}</span>

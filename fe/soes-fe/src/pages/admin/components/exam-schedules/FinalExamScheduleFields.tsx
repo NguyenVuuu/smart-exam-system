@@ -2,6 +2,7 @@ import { AdminField, AdminInput } from '../AdminFormFields'
 import type { ApiFieldErrors } from '../../../../api/errors'
 import AdminSelect from '../AdminSelect'
 import ScheduleRulesPanel from './ScheduleRulesPanel'
+import ExamNetworkInput, { OnlineIpNotice } from '../../../../components/common/ExamNetworkInput'
 
 interface SelectOption {
   value: string
@@ -145,9 +146,10 @@ export default function FinalExamScheduleFields({
 
       {examMode === 'SCHOOL_IP' && (
         <AdminField label="Dải IP được phép" error={fieldErrors.ipRange}>
-          <AdminInput value={ipRange} onChange={(event) => onIpRangeChange(event.target.value)} placeholder="VD: 10.10.0.0/16" />
+          <ExamNetworkInput value={ipRange} onChange={onIpRangeChange} tone="emerald" />
         </AdminField>
       )}
+      {examMode === 'ONLINE' && <div className="lg:col-span-2"><OnlineIpNotice /></div>}
       <AdminField label="Mật khẩu vào thi (tùy chọn)" error={fieldErrors.password}>
         <AdminInput value={password} onChange={(event) => onPasswordChange(event.target.value)} placeholder="VD: JAVA0815" />
       </AdminField>

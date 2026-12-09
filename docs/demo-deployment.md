@@ -137,6 +137,8 @@ Never run `docker compose down -v`, volume prune or system prune --volumes on th
 
 ## References and validation status
 
+For the exam IP warnings update, migration order and real-network acceptance checks, see [Exam IP monitoring](exam-ip-monitoring.md).
+
 - Docker startup/health ordering: https://docs.docker.com/compose/how-tos/startup-order/
 - Caddy automatic HTTPS/reverse proxy: https://caddyserver.com/docs/automatic-https
 - Vercel proxy timeout: https://vercel.com/docs/limits#proxied-request-timeout

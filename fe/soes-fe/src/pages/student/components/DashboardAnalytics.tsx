@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import AppSelect from "../../../components/common/AppSelect";
 import type { ScoreEntry, SelectOption } from "../types/dashboard.types";
 
 interface DashboardAnalyticsProps {
@@ -304,44 +305,38 @@ export default function DashboardAnalytics({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {semesterOptions.length > 0 && (
-            <label className="flex items-center gap-1.5 text-xs text-slate-500">
-              Học kỳ
-              <select
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <span className="shrink-0 font-medium">Học kỳ</span>
+              <AppSelect
                 value={selectedSemester}
-                onChange={(e) => {
+                onChange={(value) => {
                   clearActive();
-                  onSemesterChange(e.target.value);
+                  onSemesterChange(value);
                 }}
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
-              >
-                {semesterOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                ariaLabel="Chọn học kỳ"
+                className="w-48"
+                buttonClassName="h-9 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+                options={semesterOptions.map((o) => ({ value: o.value, label: o.label }))}
+              />
+            </div>
           )}
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-500">
-            Loại bài thi
-            <select
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="shrink-0 font-medium">Loại bài thi</span>
+            <AppSelect
               value={selectedScoreType}
-              onChange={(e) => {
+              onChange={(value) => {
                 clearActive();
-                onScoreTypeChange(e.target.value);
+                onScoreTypeChange(value);
               }}
-              className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
-            >
-              {scoreTypeOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              ariaLabel="Chọn loại bài thi"
+              className="w-40"
+              buttonClassName="h-9 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+              options={scoreTypeOptions.map((o) => ({ value: o.value, label: o.label }))}
+            />
+          </div>
         </div>
       </div>
 

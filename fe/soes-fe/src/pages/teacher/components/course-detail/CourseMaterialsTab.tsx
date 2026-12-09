@@ -155,7 +155,7 @@ export default function CourseMaterialsTab({
               className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 cursor-pointer disabled:cursor-not-allowed sm:w-auto sm:py-3"
             >
               <CheckCircle2 size={18} />
-              {isUploading ? 'Đang tải...' : 'Lưu tài liệu'}
+              {isUploading ? 'Đang tải...' : 'Đăng tài liệu'}
             </button>
           </div>
           <FileSelectionList

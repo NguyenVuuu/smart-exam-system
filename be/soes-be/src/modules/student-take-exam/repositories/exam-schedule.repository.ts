@@ -12,6 +12,8 @@ export async function findScheduleById(scheduleId: string) {
       durationMinutes: true,
       maxAttempts: true,
       passwordHash: true,
+      locationMode: true,
+      allowedIpRanges: true,
       enableWebcam: true,
       enableScreenMonitoring: true,
       distributionMode: true,

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAuthStore } from '../../store/authStore'
 import StudentLayout from './components/StudentLayout'
+import { StudentPageHeader } from './components/StudentPageHeader'
 import { changeStudentPassword, updateStudentContact } from './api/student-settings.api'
 
 export default function StudentSettingsPage() {
@@ -66,15 +67,11 @@ export default function StudentSettingsPage() {
 
   return (
     <StudentLayout mainClassName="space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Settings size={22} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-950">Cài đặt</h1>
-              <p className="mt-0.5 text-sm text-slate-500">Quản lý thông tin cá nhân và bảo mật tài khoản.</p>
-            </div>
-          </div>
+          <StudentPageHeader
+            icon={<Settings size={22} />}
+            title="Cài đặt"
+            description="Quản lý thông tin cá nhân và bảo mật tài khoản."
+          />
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
             <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">

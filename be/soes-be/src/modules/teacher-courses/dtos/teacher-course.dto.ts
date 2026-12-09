@@ -38,6 +38,8 @@ export interface ProctorAssignmentDto {
   title: string;
   startTime: Date;
   endTime: Date;
+  effectiveEndTime: Date;
+  activeExtendedCount: number;
   status: string;
   source: 'ASSIGNED' | 'CREATED';
   courseOffering: { id: string; code: string; subjectName: string };

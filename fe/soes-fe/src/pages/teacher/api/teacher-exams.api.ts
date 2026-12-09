@@ -213,7 +213,19 @@ export const getTeacherProctoringSessions = (examId: string, scheduleId: string)
     .then(({ data }) => data.data.items)
 
 export const getTeacherLiveProctoringSessions = (scheduleId: string) =>
-  apiClient.get<ApiResponse<{ schedule: { id: string; examId: string; title: string; startTime: string; endTime: string }; items: ProctoringSessionRecord[] }>>(
+  apiClient.get<ApiResponse<{
+    schedule: {
+      id: string
+      examId: string
+      title: string
+      startTime: string
+      endTime: string
+      effectiveEndTime?: string
+      activeExtendedCount?: number
+      hasActiveExtendedAttempts?: boolean
+    }
+    items: ProctoringSessionRecord[]
+  }>>(
     `/teacher/proctoring/schedules/${scheduleId}/sessions`,
   ).then(({ data }) => data.data)
 

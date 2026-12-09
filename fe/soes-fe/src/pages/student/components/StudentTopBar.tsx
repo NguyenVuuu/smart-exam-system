@@ -1,6 +1,7 @@
 import {
   Bell,
   ChevronDown,
+  HelpCircle,
   KeyRound,
   Loader2,
   LogOut,
@@ -12,6 +13,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getSocket } from '../../../api/socket'
+import RoleHelpModal from '../../../components/common/RoleHelpModal'
 import { useLogout } from '../../../auth/hooks/useLogout'
 import { useSwitchRole } from '../../../auth/hooks/useSwitchRole'
 import { useAuthStore } from '../../../store/authStore'
@@ -41,6 +43,7 @@ export default function StudentTopBar() {
   const hasMultipleRoles = (user?.availableRoles?.length ?? 0) >= 2
   const [openUserMenu, setOpenUserMenu] = useState(false)
   const [openNotifications, setOpenNotifications] = useState(false)
+  const [openHelp, setOpenHelp] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(
     () => persistentStudentIsCollapsed || window.matchMedia('(max-width: 767px)').matches,
   )
@@ -165,7 +168,17 @@ export default function StudentTopBar() {
         </button>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setOpenHelp(true)}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 text-slate-500 transition-colors hover:bg-gray-200 hover:text-slate-800"
+          title="Trợ giúp & Hướng dẫn"
+          aria-label="Trợ giúp & Hướng dẫn"
+        >
+          <HelpCircle size={18} />
+        </button>
+
         <div ref={notificationsRef} className="relative">
           <button
             type="button"
@@ -320,6 +333,8 @@ export default function StudentTopBar() {
           )}
         </div>
       </div>
+
+      <RoleHelpModal role="STUDENT" open={openHelp} onClose={() => setOpenHelp(false)} />
     </header>
   )
 }

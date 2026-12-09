@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { allowedIpRangesSchema } from '../../../utils/ip-address'
 import { paginationFields } from '../../../utils/pagination'
 import { EXAM_SCHEDULE_DEFAULTS } from '../constants/exam-schedule.defaults'
 
@@ -22,7 +23,7 @@ export const scheduleBodySchema = z.object({
   blockCopyPaste: z.boolean().default(EXAM_SCHEDULE_DEFAULTS.blockCopyPaste),
   blockRightClick: z.boolean().default(EXAM_SCHEDULE_DEFAULTS.blockRightClick),
   locationMode: z.enum(['ONLINE', 'CAMPUS']).default('ONLINE'),
-  allowedIpRanges: z.array(z.string().trim().min(1)).max(50).default([]),
+  allowedIpRanges: allowedIpRangesSchema,
   distributionMode: z.enum(['FIXED_ORDER', 'SHUFFLE_QUESTIONS', 'SHUFFLE_OPTIONS', 'SHUFFLE_QUESTIONS_AND_OPTIONS', 'RANDOM_SUBSET']).default('FIXED_ORDER'),
   randomQuestionCount: z.coerce.number().int().min(1).optional().nullable(),
   resultReleaseMode: z.enum(['IMMEDIATE', 'MANUAL', 'NEVER']).default('MANUAL'),
