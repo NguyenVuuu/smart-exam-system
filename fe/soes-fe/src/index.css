@@ -36,20 +36,7 @@
   }
 
   html {
-    font-size: 13.5px;
     scroll-behavior: smooth;
-  }
-
-  @media (min-width: 640px) {
-    html {
-      font-size: 14.25px;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    html {
-      font-size: 15px;
-    }
   }
 
   * {
@@ -91,5 +78,22 @@
   textarea:focus-visible {
     outline: 2px solid rgba(37, 99, 235, 0.35);
     outline-offset: 2px;
+  }
+}
+
+/* Keep root font scale immune to lazy vendor CSS (e.g. Amplify Liveness styles) */
+html:root {
+  font-size: 13.5px !important;
+}
+
+@media (min-width: 640px) {
+  html:root {
+    font-size: 14.25px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  html:root {
+    font-size: 15px !important;
   }
 }

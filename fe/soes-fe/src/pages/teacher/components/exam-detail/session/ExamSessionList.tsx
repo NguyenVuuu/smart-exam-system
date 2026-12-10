@@ -107,8 +107,12 @@ export function ExamSessionList({
                 {effectiveStatus === 'OPEN' && (
                   <button
                     type="button"
-                    onClick={() => navigate('/teacher/proctoring')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 shadow-2xs transition-colors hover:bg-emerald-50"
+                    onClick={() =>
+                      navigate(
+                        `/teacher/proctoring?scheduleId=${encodeURIComponent(session.id)}&courseOfferingId=${encodeURIComponent(session.courseOfferingId)}&tab=live&scheduleStatus=OPEN&from=proctoring`,
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 shadow-2xs transition-colors hover:bg-emerald-50 cursor-pointer"
                   >
                     <MonitorCheck size={14} className="text-emerald-600" /> Giám sát
                   </button>

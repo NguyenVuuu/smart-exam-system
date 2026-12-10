@@ -62,8 +62,14 @@ export const approvalQuerySchema = z.object({
 
 export const rejectionSchema = z.object({ reason: z.string().trim().min(5).max(1000) })
 export const removalSchema = rejectionSchema
+export const duplicateQuestionSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  subjectId: id.optional(),
+  language: z.enum(['JAVA', 'C', 'CPP', 'PYTHON']).optional().nullable(),
+})
 
 export type QuestionsQuery = z.infer<typeof questionsQuerySchema>
 export type QuestionAuditQuery = z.infer<typeof questionAuditQuerySchema>
 export type QuestionBody = z.infer<typeof questionBodySchema>
 export type ApprovalQuery = z.infer<typeof approvalQuerySchema>
+export type DuplicateQuestionBody = z.infer<typeof duplicateQuestionSchema>

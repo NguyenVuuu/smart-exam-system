@@ -88,10 +88,26 @@ export default function TeacherQuestionBankPage() {
   const handleSaveQuestion = async (savedQuestionData: Partial<Question>) => {
     try {
       await questionApi.save(savedQuestionData, editingQuestion?.id)
-      toast.success(editingQuestion ? 'Đã cập nhật câu hỏi.' : 'Đã thêm câu hỏi vào ngân hàng cá nhân.')
+      toast.success(
+        editingQuestion
+          ? 'Đã cập nhật câu hỏi.'
+          : 'Đã thêm câu hỏi vào ngân hàng cá nhân.',
+      )
       setEditingQuestion(null)
     } catch {
       toast.error('Không thể lưu câu hỏi. Vui lòng thử lại.')
+    }
+  }
+
+  const handleDuplicateQuestion = async (q: Question) => {
+    try {
+      const copied = await questionApi.duplicate(q.id)
+      setActiveTab('PERSONAL')
+      toast.success('Đã sao chép câu hỏi vào ngân hàng cá nhân.')
+      setEditingQuestion(copied)
+      setIsEditorOpen(true)
+    } catch {
+      toast.error('Không thể sao chép câu hỏi. Vui lòng thử lại.')
     }
   }
 
@@ -227,6 +243,7 @@ export default function TeacherQuestionBankPage() {
               canApproveSharedQuestions={canApproveSharedQuestions}
               isLoading={questionApi.loading}
               onView={setViewingQuestion}
+              onDuplicate={(q) => void handleDuplicateQuestion(q)}
               onEdit={(q) => {
                 setEditingQuestion(q)
                 setIsEditorOpen(true)

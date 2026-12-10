@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, ArchiveRestore, CloudUpload, Pencil, Tags } from 'lucide-react-native'
+import { Archive, ArchiveRestore, CloudUpload, Copy, Pencil, Tags } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { RichContent } from '../../ui/RichContent'
 import { SectionCard } from '../../ui/SectionCard'
@@ -11,6 +11,7 @@ const types = { SINGLE_CHOICE: 'Một đáp án', MULTIPLE_CHOICE: 'Nhiều đá
 
 interface Props {
   question: TeacherQuestion
+  onDuplicate?: () => void
   onEdit?: () => void
   onShare?: () => void
   onArchive?: () => void
@@ -18,7 +19,7 @@ interface Props {
   onTopics?: () => void
 }
 
-export function QuestionCard({ question, onEdit, onShare, onArchive, onRestore, onTopics }: Props) {
+export function QuestionCard({ question, onDuplicate, onEdit, onShare, onArchive, onRestore, onTopics }: Props) {
   const [expanded, setExpanded] = useState(false)
   return <SectionCard>
     <Pressable accessibilityRole="button" accessibilityLabel={`Xem câu hỏi ${question.title}`} onPress={() => setExpanded((value) => !value)}>
@@ -37,7 +38,8 @@ export function QuestionCard({ question, onEdit, onShare, onArchive, onRestore, 
       {question.explanation ? <View style={styles.explanation}><Text style={styles.meta}>Giải thích</Text><RichContent content={question.explanation} /></View> : null}
       {question.sharedBank?.rejectionReason ? <Text style={styles.reject}>Góp ý: {question.sharedBank.rejectionReason}</Text> : null}
     </View>}
-    {(onEdit || onShare || onArchive || onRestore || onTopics) && <View style={styles.actions}>
+    {(onDuplicate || onEdit || onShare || onArchive || onRestore || onTopics) && <View style={styles.actions}>
+      {onDuplicate && <Pressable accessibilityRole="button" accessibilityLabel="Sao chép câu hỏi" onPress={onDuplicate} style={styles.iconButton}><Copy size={19} color="#4f46e5" /></Pressable>}
       {onTopics && <Pressable accessibilityRole="button" accessibilityLabel="Gắn chủ đề câu hỏi" onPress={onTopics} style={styles.iconButton}><Tags size={19} color="#7c3aed" /></Pressable>}
       {onShare && <Pressable accessibilityRole="button" accessibilityLabel="Gửi duyệt ngân hàng chung" onPress={onShare} style={styles.iconButton}><CloudUpload size={19} color="#059669" /></Pressable>}
       {onEdit && <Pressable accessibilityRole="button" accessibilityLabel="Chỉnh sửa câu hỏi" onPress={onEdit} style={styles.iconButton}><Pencil size={19} color="#2563eb" /></Pressable>}
