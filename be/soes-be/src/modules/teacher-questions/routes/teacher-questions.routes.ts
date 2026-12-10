@@ -1,4 +1,4 @@
-﻿import { Router } from 'express'
+import { Router } from 'express'
 import { asyncHandler } from '../../../middlewares/asyncHandler'
 import { authenticate } from '../../auth/middlewares/authenticate'
 import { requireTeacher } from '../../auth/middlewares/authorize'
@@ -14,6 +14,7 @@ router.get('/questions', asyncHandler(controller.listQuestions))
 router.get('/question-subjects', asyncHandler(controller.listSubjects))
 router.post('/questions', asyncHandler(controller.createQuestion))
 router.put('/questions/:id', asyncHandler(controller.updateQuestion))
+router.post('/questions/:id/duplicate', asyncHandler(controller.duplicateQuestion))
 router.post('/questions/:id/share', asyncHandler(controller.shareQuestion))
 router.post('/questions/:id/archive', asyncHandler(controller.archiveQuestion))
 router.post('/questions/:id/restore', asyncHandler(controller.restoreQuestion))

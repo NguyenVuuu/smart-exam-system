@@ -56,7 +56,7 @@ export interface TeacherExamDetailDto extends TeacherExamDto {
     explanation: string | null
     type: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'PROGRAMMING'
     difficulty: 'EASY' | 'MEDIUM' | 'HARD'
-    language: 'JAVA' | 'C' | 'CPP' | null
+    language: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
     points: number
     orderIndex: number
     options: Array<{ id: string; content: string; isCorrect: boolean }>

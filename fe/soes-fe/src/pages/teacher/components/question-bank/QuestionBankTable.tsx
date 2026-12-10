@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, CloudUpload, Edit, Eye, Tags, XCircle } from 'lucide-react'
+import { Archive, ArchiveRestore, CloudUpload, Copy, Edit, Eye, Tags, XCircle } from 'lucide-react'
 import AppBadge from '../../../../components/common/AppBadge'
 import DataTable, { type ColumnDef } from '../../../../components/common/DataTable'
 import type { Question, QuestionType } from '../../types/teacher-question-bank.types'
@@ -45,6 +45,7 @@ export default function QuestionBankTable({
   canApproveSharedQuestions,
   isLoading = false,
   onView,
+  onDuplicate,
   onEdit,
   onEditTopics,
   onArchive,
@@ -57,6 +58,7 @@ export default function QuestionBankTable({
   canApproveSharedQuestions: boolean
   isLoading?: boolean
   onView: (q: Question) => void
+  onDuplicate?: (q: Question) => void
   onEdit: (q: Question) => void
   onEditTopics: (q: Question) => void
   onArchive: (q: Question) => void
@@ -142,6 +144,19 @@ export default function QuestionBankTable({
             >
               <Eye size={16} />
             </button>
+
+            {onDuplicate && !isArchived && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onDuplicate(q)
+                }}
+                className="p-1.5 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                title="Sao chép câu hỏi (đổi môn học hoặc ngôn ngữ)"
+              >
+                <Copy size={16} />
+              </button>
+            )}
 
             {activeTab === 'SHARED' && canApproveSharedQuestions && (
               <button

@@ -79,6 +79,17 @@ export async function updateQuestion(id: string, payload: QuestionPayload) {
   return response.data.data
 }
 
+export async function duplicateQuestion(
+  id: string,
+  payload?: { title?: string; subjectId?: string; language?: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null },
+) {
+  const response = await apiClient.post<ApiResponse<TeacherQuestionDto>>(
+    `/teacher/questions/${id}/duplicate`,
+    payload ?? {},
+  )
+  return response.data.data
+}
+
 const postAction = (path: string, data?: unknown) => apiClient.post(path, data)
 
 export const shareQuestion = (id: string) => postAction(`/teacher/questions/${id}/share`)

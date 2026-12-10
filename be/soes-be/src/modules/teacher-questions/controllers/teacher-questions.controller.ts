@@ -1,9 +1,9 @@
-﻿import type { Request, Response } from 'express'
+import type { Request, Response } from 'express'
 import { z } from 'zod'
 import { sendSuccess as send } from '../../../utils/httpResponse'
 import * as service from '../services/teacher-questions.service'
 import * as auditService from '../services/question-audit.service'
-import { approvalQuerySchema, questionAuditQuerySchema, questionBodySchema, questionsQuerySchema, rejectionSchema, removalSchema } from '../validators/teacher-questions.validator'
+import { approvalQuerySchema, duplicateQuestionSchema, questionAuditQuerySchema, questionBodySchema, questionsQuerySchema, rejectionSchema, removalSchema } from '../validators/teacher-questions.validator'
 
 const idParam = z.object({ id: z.string().min(1) })
 const uploadedFiles = (req: Request) => (req.files as Express.Multer.File[] | undefined) ?? []
@@ -29,6 +29,7 @@ export const listQuestionAudit = async (req: Request, res: Response) => send(
 export const listSubjects = async (req: Request, res: Response) => send(res, await service.listSubjects(req.user!.profileId))
 export const createQuestion = async (req: Request, res: Response) => send(res, await service.create(req.user!.profileId, questionBodySchema.parse(req.body)), 201)
 export const updateQuestion = async (req: Request, res: Response) => send(res, await service.update(req.user!.profileId, idParam.parse(req.params).id, questionBodySchema.parse(req.body)))
+export const duplicateQuestion = async (req: Request, res: Response) => send(res, await service.duplicate(req.user!.profileId, idParam.parse(req.params).id, duplicateQuestionSchema.parse(req.body ?? {})), 201)
 export const shareQuestion = async (req: Request, res: Response) => send(res, await service.share(req.user!.profileId, idParam.parse(req.params).id))
 export const archiveQuestion = async (req: Request, res: Response) => send(res, await service.archive(req.user!.profileId, idParam.parse(req.params).id, true))
 export const restoreQuestion = async (req: Request, res: Response) => send(res, await service.archive(req.user!.profileId, idParam.parse(req.params).id, false))

@@ -218,7 +218,7 @@ export async function runCode(
   if (question.type !== "PROGRAMMING") {
     throw new ValidationError("Question is not a programming question")
   }
-  if (!['JAVA', 'C', 'CPP'].includes(question.language)) {
+  if (!['JAVA', 'C', 'CPP', 'PYTHON'].includes(question.language)) {
     throw new ValidationError("Unsupported programming language")
   }
 

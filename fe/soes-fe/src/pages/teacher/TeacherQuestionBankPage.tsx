@@ -38,6 +38,7 @@ export default function TeacherQuestionBankPage() {
   // Modals state
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null)
+  const [isDuplicating, setIsDuplicating] = useState(false)
   const [taggingQuestion, setTaggingQuestion] = useState<Question | null>(null)
   const [viewingQuestion, setViewingQuestion] = useState<Question | null>(null)
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false)
@@ -87,12 +88,30 @@ export default function TeacherQuestionBankPage() {
 
   const handleSaveQuestion = async (savedQuestionData: Partial<Question>) => {
     try {
-      await questionApi.save(savedQuestionData, editingQuestion?.id)
-      toast.success(editingQuestion ? 'Đã cập nhật câu hỏi.' : 'Đã thêm câu hỏi vào ngân hàng cá nhân.')
+      const targetId = isDuplicating ? undefined : editingQuestion?.id
+      await questionApi.save(savedQuestionData, targetId)
+      toast.success(
+        isDuplicating
+          ? 'Đã sao chép câu hỏi vào ngân hàng cá nhân.'
+          : editingQuestion
+            ? 'Đã cập nhật câu hỏi.'
+            : 'Đã thêm câu hỏi vào ngân hàng cá nhân.',
+      )
+      if (isDuplicating) setActiveTab('PERSONAL')
       setEditingQuestion(null)
+      setIsDuplicating(false)
     } catch {
       toast.error('Không thể lưu câu hỏi. Vui lòng thử lại.')
     }
+  }
+
+  const handleDuplicateQuestion = (q: Question) => {
+    setEditingQuestion({
+      ...q,
+      title: `${q.title} (Bản sao)`,
+    })
+    setIsDuplicating(true)
+    setIsEditorOpen(true)
   }
 
   const handleShareToSharedBank = async (qId: string) => {
@@ -163,6 +182,7 @@ export default function TeacherQuestionBankPage() {
                 <button
                   onClick={() => {
                     setEditingQuestion(null)
+                    setIsDuplicating(false)
                     setIsEditorOpen(true)
                   }}
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-500/20 transition-colors flex items-center gap-1.5"
@@ -227,8 +247,10 @@ export default function TeacherQuestionBankPage() {
               canApproveSharedQuestions={canApproveSharedQuestions}
               isLoading={questionApi.loading}
               onView={setViewingQuestion}
+              onDuplicate={handleDuplicateQuestion}
               onEdit={(q) => {
                 setEditingQuestion(q)
+                setIsDuplicating(false)
                 setIsEditorOpen(true)
               }}
               onEditTopics={setTaggingQuestion}
@@ -252,9 +274,11 @@ export default function TeacherQuestionBankPage() {
         onClose={() => {
           setIsEditorOpen(false)
           setEditingQuestion(null)
+          setIsDuplicating(false)
         }}
         onSave={handleSaveQuestion}
         initialQuestion={editingQuestion}
+        isDuplicate={isDuplicating}
         subjects={subjects}
       />
 

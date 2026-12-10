@@ -26,6 +26,17 @@ public class Main {
     }
 }
 `,
+  PYTHON: `import sys
+
+
+def main():
+    # Viết code tại đây
+    pass
+
+
+if __name__ == "__main__":
+    main()
+`,
 }
 
 export function getProgrammingSource(

@@ -139,7 +139,7 @@ def _ensure_objective_defaults(question: dict[str, Any]) -> dict[str, Any]:
 def _is_valid_programming(q: dict[str, Any]) -> bool:
     if q.get("type") != "PROGRAMMING" or q.get("options"):
         return False
-    if q.get("language") not in ("JAVA", "C", "CPP"):
+    if q.get("language") not in ("JAVA", "C", "CPP", "PYTHON"):
         return False
     test_cases = q.get("testCases")
     if not isinstance(test_cases, list) or not test_cases:

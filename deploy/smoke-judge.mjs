@@ -22,6 +22,7 @@ const programs = [
   [/^C \(GCC/, '#include <stdio.h>\nint main(){int a,b;if(scanf("%d%d",&a,&b)!=2)return 1;printf("%d\\n",a+b);return 0;}'],
   [/^C\+\+ \(GCC/, '#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b<<"\\n";}'],
   [/^Java /, 'import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner s=new Scanner(System.in); System.out.println(s.nextInt()+s.nextInt()); } }'],
+  [/^Python \(3\./, 'import sys\ndata = sys.stdin.read().split()\nprint(int(data[0]) + int(data[1]))\n'],
 ]
 for (const [pattern, source_code] of programs) {
   const language = languages.find(item => pattern.test(item.name))

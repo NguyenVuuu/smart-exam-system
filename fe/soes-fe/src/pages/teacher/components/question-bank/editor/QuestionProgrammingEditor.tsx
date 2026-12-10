@@ -18,8 +18,8 @@ export function QuestionProgrammingEditor({
   expandedTcIds,
   onToggleExpandTc,
 }: {
-  programmingLanguage: 'JAVA' | 'C' | 'CPP'
-  onLanguageChange: (lang: 'JAVA' | 'C' | 'CPP') => void
+  programmingLanguage: 'JAVA' | 'C' | 'CPP' | 'PYTHON'
+  onLanguageChange: (lang: 'JAVA' | 'C' | 'CPP' | 'PYTHON') => void
   timeLimitMs: number
   onTimeLimitChange: (ms: number) => void
   memoryLimitMb: number
@@ -82,6 +82,7 @@ export function QuestionProgrammingEditor({
                 { value: 'JAVA', label: PROGRAMMING_LANGUAGE_LABELS.JAVA },
                 { value: 'CPP', label: PROGRAMMING_LANGUAGE_LABELS.CPP },
                 { value: 'C', label: PROGRAMMING_LANGUAGE_LABELS.C },
+                { value: 'PYTHON', label: PROGRAMMING_LANGUAGE_LABELS.PYTHON },
               ]}
               buttonClassName="bg-white text-xs py-2 rounded-lg border border-purple-200"
             />

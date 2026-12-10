@@ -50,7 +50,7 @@ export interface ChoicePracticeItem extends PracticeBaseItem {
 
 export interface ProgrammingPracticeItem extends PracticeBaseItem {
   kind: 'PROGRAMMING'
-  language: 'C' | 'CPP' | 'JAVA'
+  language: 'C' | 'CPP' | 'JAVA' | 'PYTHON'
   starterCode: string
   sampleInput: string
   sampleOutput: string

@@ -87,4 +87,63 @@ export const PROGRAMMING_LIBRARY: Record<TakeExamLanguage, readonly LibraryGroup
       ],
     },
   ],
+  PYTHON: [
+    {
+      scope: '',
+      functions: [
+        { name: 'print', signature: 'print(*values, sep=" ", end="\\n")', snippet: 'print(${1:value})' },
+        { name: 'input', signature: 'input(prompt="") -> str', snippet: 'input()' },
+        { name: 'len', signature: 'len(obj) -> int', snippet: 'len(${1:items})' },
+        { name: 'range', signature: 'range(start, stop[, step])', snippet: 'range(${1:n})' },
+        { name: 'sum', signature: 'sum(iterable) -> number', snippet: 'sum(${1:items})' },
+        { name: 'min', signature: 'min(iterable)', snippet: 'min(${1:items})' },
+        { name: 'max', signature: 'max(iterable)', snippet: 'max(${1:items})' },
+        { name: 'sorted', signature: 'sorted(iterable, key=None, reverse=False)', snippet: 'sorted(${1:items})' },
+        { name: 'abs', signature: 'abs(x)', snippet: 'abs(${1:x})' },
+      ],
+    },
+    {
+      scope: 'math',
+      functions: [
+        { name: 'sqrt', signature: 'math.sqrt(x) -> float', snippet: 'sqrt(${1:x})', importPath: 'math' },
+        { name: 'isqrt', signature: 'math.isqrt(n) -> int', snippet: 'isqrt(${1:n})', importPath: 'math' },
+        { name: 'gcd', signature: 'math.gcd(a, b) -> int', snippet: 'gcd(${1:a}, ${2:b})', importPath: 'math' },
+        { name: 'floor', signature: 'math.floor(x) -> int', snippet: 'floor(${1:x})', importPath: 'math' },
+        { name: 'ceil', signature: 'math.ceil(x) -> int', snippet: 'ceil(${1:x})', importPath: 'math' },
+        { name: 'comb', signature: 'math.comb(n, k) -> int', snippet: 'comb(${1:n}, ${2:k})', importPath: 'math' },
+        { name: 'inf', signature: 'math.inf -> float', snippet: 'inf', importPath: 'math' },
+      ],
+    },
+    {
+      scope: 'sys',
+      functions: [
+        { name: 'stdin.read', signature: 'sys.stdin.read() -> str', snippet: 'stdin.read()', importPath: 'sys' },
+        { name: 'stdin.readline', signature: 'sys.stdin.readline() -> str', snippet: 'stdin.readline()', importPath: 'sys' },
+        { name: 'setrecursionlimit', signature: 'sys.setrecursionlimit(limit)', snippet: 'setrecursionlimit(${1:100000})', importPath: 'sys' },
+      ],
+    },
+    {
+      scope: 'collections',
+      functions: [
+        { name: 'Counter', signature: 'collections.Counter(iterable)', snippet: 'Counter(${1:items})', importPath: 'collections' },
+        { name: 'deque', signature: 'collections.deque(iterable)', snippet: 'deque(${1:items})', importPath: 'collections' },
+        { name: 'defaultdict', signature: 'collections.defaultdict(default_factory)', snippet: 'defaultdict(${1:int})', importPath: 'collections' },
+      ],
+    },
+    {
+      scope: 'heapq',
+      functions: [
+        { name: 'heappush', signature: 'heapq.heappush(heap, item)', snippet: 'heappush(${1:heap}, ${2:item})', importPath: 'heapq' },
+        { name: 'heappop', signature: 'heapq.heappop(heap)', snippet: 'heappop(${1:heap})', importPath: 'heapq' },
+        { name: 'heapify', signature: 'heapq.heapify(x)', snippet: 'heapify(${1:heap})', importPath: 'heapq' },
+      ],
+    },
+    {
+      scope: 'bisect',
+      functions: [
+        { name: 'bisect_left', signature: 'bisect.bisect_left(a, x)', snippet: 'bisect_left(${1:arr}, ${2:x})', importPath: 'bisect' },
+        { name: 'bisect_right', signature: 'bisect.bisect_right(a, x)', snippet: 'bisect_right(${1:arr}, ${2:x})', importPath: 'bisect' },
+      ],
+    },
+  ],
 }
