@@ -42,7 +42,11 @@ export function getLibraryCandidates(language: TakeExamLanguage, beforeWord: str
   if (qualifiedGroup) return [...qualifiedGroup.functions]
   if (/[.:]$/.test(beforeWord)) return []
 
-  const unqualified = language === 'JAVA' ? [] : groups.flatMap(({ functions }) => functions)
+  const unqualified = language === 'JAVA'
+    ? []
+    : language === 'PYTHON'
+      ? groups.filter(({ scope }) => !scope).flatMap(({ functions }) => functions)
+      : groups.flatMap(({ functions }) => functions)
   const scopes = groups.filter(({ scope }) => scope).map(({ scope }) => ({
     name: scope,
     signature: language === 'CPP'
