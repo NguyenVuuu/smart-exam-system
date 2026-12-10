@@ -23,6 +23,7 @@ const FILE_EXTENSIONS: Record<TakeExamLanguage, string> = {
   C: 'c',
   CPP: 'cpp',
   JAVA: 'java',
+  PYTHON: 'py',
 }
 
 const EDITOR_HEIGHT = 'clamp(420px, 58vh, 620px)'

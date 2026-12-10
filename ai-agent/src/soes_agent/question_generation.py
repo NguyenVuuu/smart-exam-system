@@ -88,7 +88,7 @@ def _is_structurally_valid(q: dict, extraction: bool) -> bool:
     if q_type == "PROGRAMMING":
         if q.get("options"):
             return False
-        if q.get("language") not in ("JAVA", "C", "CPP"):
+        if q.get("language") not in ("JAVA", "C", "CPP", "PYTHON"):
             return False
         test_cases = q.get("testCases")
         if not isinstance(test_cases, list) or not test_cases:

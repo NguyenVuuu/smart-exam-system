@@ -42,6 +42,11 @@ export function useTeacherQuestions(mode: 'BANK' | 'AUDIT' = 'BANK') {
     save: (data: Partial<Question>, id?: string) => mutate(() => id
       ? api.updateQuestion(id, toQuestionPayload(data))
       : api.createQuestion(toQuestionPayload(data))),
+    duplicate: async (id: string) => {
+      const created = await api.duplicateQuestion(id)
+      await load()
+      return toQuestion(created)
+    },
     share: (id: string) => mutate(() => api.shareQuestion(id)),
     archive: (id: string) => mutate(() => api.archiveQuestion(id)),
     restore: (id: string) => mutate(() => api.restoreQuestion(id)),

@@ -9,6 +9,7 @@ export const MONACO_LANGUAGE_IDS: Record<TakeExamLanguage, string> = {
   C: 'c',
   CPP: 'cpp',
   JAVA: 'java',
+  PYTHON: 'python',
 }
 
 interface CompletionCandidate extends LibraryFunction {
@@ -19,7 +20,9 @@ function requiredImportEdit(monacoApi: Monaco, model: monaco.editor.ITextModel, 
   candidate: { header?: string; importPath?: string }) {
   const required = language === 'JAVA'
     ? candidate.importPath && `import ${candidate.importPath};`
-    : candidate.header && `#include ${candidate.header}`
+    : language === 'PYTHON'
+      ? candidate.importPath && `import ${candidate.importPath}`
+      : candidate.header && `#include ${candidate.header}`
   if (!required) return undefined
   const current = model.getValue()
   if (current.includes(required) || (language === 'JAVA' && current.includes('import java.util.*;')
@@ -39,10 +42,18 @@ export function getLibraryCandidates(language: TakeExamLanguage, beforeWord: str
   if (qualifiedGroup) return [...qualifiedGroup.functions]
   if (/[.:]$/.test(beforeWord)) return []
 
-  const unqualified = language === 'JAVA' ? [] : groups.flatMap(({ functions }) => functions)
+  const unqualified = language === 'JAVA'
+    ? []
+    : language === 'PYTHON'
+      ? groups.filter(({ scope }) => !scope).flatMap(({ functions }) => functions)
+      : groups.flatMap(({ functions }) => functions)
   const scopes = groups.filter(({ scope }) => scope).map(({ scope }) => ({
     name: scope,
-    signature: language === 'CPP' ? 'Không gian tên chuẩn C++' : 'Lớp thư viện chuẩn Java',
+    signature: language === 'CPP'
+      ? 'Không gian tên chuẩn C++'
+      : language === 'PYTHON'
+        ? 'Mô-đun thư viện chuẩn Python'
+        : 'Lớp thư viện chuẩn Java',
     snippet: scope,
     isScope: true,
   }))

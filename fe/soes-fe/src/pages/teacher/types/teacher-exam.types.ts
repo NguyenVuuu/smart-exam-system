@@ -178,7 +178,7 @@ export interface ExamSubmission {
     selectedOptionIds?: string[]
     sourceCode?: string
     score?: number | null
-    programmingLanguage?: 'JAVA' | 'C' | 'CPP'
+    programmingLanguage?: 'JAVA' | 'C' | 'CPP' | 'PYTHON'
   }>
 }
 

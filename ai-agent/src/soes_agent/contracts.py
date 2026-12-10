@@ -138,7 +138,7 @@ class PracticeDraft(BaseModel):
 
 
 class ProgrammingPracticeRequest(PracticeDraftRequest):
-    language: Literal["C", "CPP", "JAVA"]
+    language: Literal["C", "CPP", "JAVA", "PYTHON"]
     excludedStems: list[Annotated[str, Field(min_length=10, max_length=300)]] = Field(
         default_factory=list, max_length=20,
     )
@@ -151,7 +151,7 @@ class ProgrammingPracticeTest(BaseModel):
 
 class ProgrammingPracticeQuestion(BaseModel):
     stem: str = Field(min_length=80, max_length=2000)
-    language: Literal["C", "CPP", "JAVA"]
+    language: Literal["C", "CPP", "JAVA", "PYTHON"]
     starterCode: str = Field(max_length=2000)
     referenceSolution: str = Field(min_length=20, max_length=10000)
     testCases: list[ProgrammingPracticeTest] = Field(min_length=2, max_length=3)
@@ -178,7 +178,7 @@ class ProgrammingReviewRequest(ModelSelection):
     loopPolicy: Literal["ANY", "FOR_OR_WHILE", "WHILE", "FOR"] | None = None
     questionTitle: str = Field(min_length=1, max_length=1000)
     questionContent: str = Field(min_length=1, max_length=20000)
-    language: Literal["C", "CPP", "JAVA"]
+    language: Literal["C", "CPP", "JAVA", "PYTHON"]
     sourceCode: str = Field(min_length=1, max_length=20000)
     submissionStatus: str = Field(min_length=1, max_length=50)
     passedTestCases: int = Field(ge=0)

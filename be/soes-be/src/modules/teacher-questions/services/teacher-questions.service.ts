@@ -8,9 +8,11 @@ import { toPagination } from "../../../utils/pagination";
 import * as repo from "../repositories/teacher-questions.repository";
 import type {
   ApprovalQuery,
+  DuplicateQuestionBody,
   QuestionBody,
   QuestionsQuery,
 } from "../validators/teacher-questions.validator";
+import prisma from "../../../lib/prisma";
 import {
   toQuestionApprovalDto,
   toTeacherQuestionDto,
@@ -89,6 +91,87 @@ export async function update(
       "Question changed in another session; reload and try again",
     );
   return toTeacherQuestionDto(updated);
+}
+
+export async function duplicate(
+  teacherId: string,
+  id: string,
+  overrides: DuplicateQuestionBody = {},
+) {
+  const teacher = await requireTeacher(teacherId);
+  const sourceRow = await prisma.question.findFirst({
+    where: {
+      id,
+      OR: [
+        { ownerId: teacherId },
+        {
+          questionBankItem: {
+            is: { status: "APPROVED", removedAt: null },
+          },
+          subject: { departmentId: teacher.departmentId! },
+        },
+      ],
+    },
+    include: repo.questionInclude,
+  });
+  if (!sourceRow) throw new NotFoundError("Question not found");
+
+  const source = toTeacherQuestionDto(sourceRow);
+  const targetSubjectId = overrides.subjectId ?? source.subject.id;
+  const subjectAllowed = await repo.findSubjectInDepartment(
+    targetSubjectId,
+    teacher.departmentId!,
+  );
+  if (!subjectAllowed) {
+    throw new ForbiddenError("Subject is outside teacher department");
+  }
+
+  const nextTitle = (overrides.title?.trim() || `${source.title} (Bản sao)`).slice(0, 200);
+  const nextLanguage =
+    source.type === "PROGRAMMING"
+      ? (overrides.language ?? source.language ?? "JAVA")
+      : null;
+
+  const payload: QuestionBody = {
+    subjectId: targetSubjectId,
+    title: nextTitle,
+    content: source.content,
+    explanation: source.explanation ?? null,
+    type: source.type,
+    difficulty: source.difficulty,
+    language: nextLanguage,
+    solutionRequirements: source.solutionRequirements ?? null,
+    loopRequirement: (source.loopRequirement as QuestionBody["loopRequirement"]) ?? null,
+    timeLimitMs: source.programmingConfig?.timeLimitMs ?? 2000,
+    memoryLimitMb: source.programmingConfig?.memoryLimitMb ?? 256,
+    maxCodeSizeKb: source.programmingConfig?.maxCodeSizeKb ?? 256,
+    options: source.options.map((opt) => ({
+      content: opt.content,
+      isCorrect: opt.isCorrect,
+    })),
+    testCases: source.testCases.map((tc) => ({
+      input: tc.input,
+      expectedOutput: tc.expectedOutput,
+      isHidden: tc.isHidden,
+    })),
+  };
+
+  validateQuestion(payload);
+  const created = await repo.createQuestion(teacherId, payload);
+
+  if (targetSubjectId === source.subject.id && source.topics.length > 0) {
+    await prisma.questionTopic.createMany({
+      data: source.topics.map((topic) => ({
+        questionId: created.id,
+        topicId: topic.id,
+      })),
+      skipDuplicates: true,
+    });
+    const refreshed = await repo.findOwnedQuestion(created.id, teacherId);
+    if (refreshed) return toTeacherQuestionDto(refreshed);
+  }
+
+  return toTeacherQuestionDto(created);
 }
 
 export async function archive(

@@ -23,19 +23,26 @@ interface QuestionEditorModalProps {
   onClose: () => void
   onSave: (question: Partial<Question>) => void | Promise<void>
   initialQuestion?: Question | null
+  isDuplicate?: boolean
   examType?: ExamType
   subjects?: Array<{ id: string; name: string }>
 }
 
 export default function QuestionEditorModal(props: QuestionEditorModalProps) {
   if (!props.isOpen) return null
-  return <QuestionEditorContent key={props.initialQuestion?.id ?? 'new-question'} {...props} />
+  return (
+    <QuestionEditorContent
+      key={`${props.isDuplicate ? 'dup' : 'edit'}:${props.initialQuestion?.id ?? 'new-question'}`}
+      {...props}
+    />
+  )
 }
 
 function QuestionEditorContent({
   onClose,
   onSave,
   initialQuestion,
+  isDuplicate = false,
   examType,
   subjects = [],
 }: QuestionEditorModalProps) {
@@ -103,7 +110,7 @@ function QuestionEditorContent({
     }
   }
 
-  const [programmingLanguage, setProgrammingLanguage] = useState<'JAVA' | 'C' | 'CPP'>(
+  const [programmingLanguage, setProgrammingLanguage] = useState<'JAVA' | 'C' | 'CPP' | 'PYTHON'>(
     initialQuestion?.programmingLanguage || 'JAVA',
   )
   const [timeLimitMs, setTimeLimitMs] = useState(initialQuestion?.timeLimitMs || 2000)
@@ -215,10 +222,12 @@ function QuestionEditorContent({
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-gray-950">
-                {initialQuestion ? 'Chỉnh sửa câu hỏi' : 'Tạo câu hỏi mới'}
+                {isDuplicate ? 'Sao chép câu hỏi' : initialQuestion ? 'Chỉnh sửa câu hỏi' : 'Tạo câu hỏi mới'}
               </h2>
               <p className="mt-1 truncate text-[13px] leading-[19px] text-slate-500">
-                {examType
+                {isDuplicate
+                  ? 'Tạo bản sao mới — bạn có thể đổi sang môn học khác hoặc ngôn ngữ lập trình khác trước khi lưu'
+                  : examType
                   ? `Đang áp dụng cấu hình theo loại đề: ${examType}`
                   : initialQuestion
                   ? 'Chỉnh sửa nội dung và cấu hình câu hỏi trong ngân hàng'
@@ -339,7 +348,7 @@ function QuestionEditorContent({
             disabled={saving}
             className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {saving ? 'Đang lưu...' : initialQuestion ? 'Lưu Thay Đổi' : 'Thêm Câu Hỏi'}
+            {saving ? 'Đang lưu...' : isDuplicate ? 'Lưu Câu Hỏi' : initialQuestion ? 'Lưu Thay Đổi' : 'Thêm Câu Hỏi'}
           </button>
         </div>
       </div>

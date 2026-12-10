@@ -3,6 +3,7 @@ import { faceVerificationConfig } from '../../../config'
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors/AppError'
 import prisma from '../../../lib/prisma'
 import { writeAuditLog } from '../../audit-logs/audit-log.writer'
+import { notifyUsers } from '../../notifications/notifications.service'
 import { findEnrollment, findScheduleById, findActiveAttempt } from '../../student-take-exam/repositories/student-take-exam.repository'
 import * as repository from '../repositories/student-face.repository'
 import * as provider from './face-provider'
@@ -262,7 +263,7 @@ export async function approveManualEntry(teacherId: string, actorUserId: string,
   if (!schedule?.publishedAt || now < schedule.startTime || (now >= schedule.endTime && (!activeAttempt || activeAttempt.deadlineAt <= now))) {
     throw new ConflictError('Exam is not open')
   }
-  return prisma.$transaction(async (tx) => {
+  const grant = await prisma.$transaction(async (tx) => {
     const [profile] = await tx.$queryRaw<{ status: string }[]>`
       SELECT "status" FROM "StudentFaceProfile"
       WHERE "studentId" = ${studentId} FOR UPDATE
@@ -278,7 +279,7 @@ export async function approveManualEntry(teacherId: string, actorUserId: string,
       select: { id: true },
     })
     if (existing) throw new ConflictError('An active manual approval already exists')
-    const grant = await tx.faceVerificationSession.create({
+    const createdGrant = await tx.faceVerificationSession.create({
       data: {
         studentId, examScheduleId: scheduleId, purpose: 'EXAM_ENTRY', method: 'MANUAL_OVERRIDE',
         status: 'MANUAL_APPROVED', approvedById: actorUserId, manualReason: reason,
@@ -289,11 +290,34 @@ export async function approveManualEntry(teacherId: string, actorUserId: string,
       select: { id: true, grantExpiresAt: true },
     })
     await writeAuditLog(tx, {
-      userId: actorUserId, action: 'FACE_MANUAL_ENTRY_APPROVED', entityType: 'FaceVerificationSession', entityId: grant.id,
+      userId: actorUserId, action: 'FACE_MANUAL_ENTRY_APPROVED', entityType: 'FaceVerificationSession', entityId: createdGrant.id,
       metadata: { scheduleId, studentId, reason },
     })
-    return grant
+    return createdGrant
   })
+
+  const [student, scheduleMeta] = await Promise.all([
+    prisma.student.findUnique({
+      where: { id: studentId },
+      select: { userId: true },
+    }),
+    prisma.examSchedule.findUnique({
+      where: { id: scheduleId },
+      select: { exam: { select: { title: true } } },
+    }),
+  ])
+  if (student?.userId) {
+    const scheduleTitle = scheduleMeta?.exam?.title || 'ca thi'
+    const noteSuffix = reason.trim() ? ` (Ghi chú: ${reason.trim()})` : ''
+    await notifyUsers(
+      [student.userId],
+      'Xác minh khuôn mặt đã được duyệt',
+      `Giám thị đã xác nhận danh tính thủ công cho bạn ở "${scheduleTitle}"${noteSuffix}. Bạn có thể bấm vào làm bài ngay bây giờ.`,
+      { link: `/student/course-offerings/${enrollment.courseOfferingId}/exam-schedules/${scheduleId}` },
+    ).catch(() => undefined)
+  }
+
+  return grant
 }
 
 export async function getManualReviewImage(teacherId: string, actorUserId: string, scheduleId: string, studentId: string, kind: 'enrollment' | 'latest-failed') {
