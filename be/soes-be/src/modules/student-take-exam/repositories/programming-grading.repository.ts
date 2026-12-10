@@ -41,7 +41,7 @@ interface ProgrammingGradeInput {
   attemptId: string
   questionId: string
   sourceCode: string
-  language: 'JAVA' | 'C' | 'CPP'
+  language: 'JAVA' | 'C' | 'CPP' | 'PYTHON'
   status: ProgrammingSubmissionStatus
   score: number | null
   passedTestCases: number

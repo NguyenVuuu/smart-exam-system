@@ -94,7 +94,7 @@ export const practiceDraftSchema = z.object({ questions: z.array(z.object({
 
 export const programmingPracticeQuestionSchema = z.object({
   stem: z.string().min(80).max(2000),
-  language: z.enum(['C', 'CPP', 'JAVA']),
+  language: z.enum(['C', 'CPP', 'JAVA', 'PYTHON']),
   starterCode: z.string().max(2000),
   referenceSolution: z.string().min(20).max(10000),
   testCases: z.array(z.object({ input: z.string().max(1000), expectedOutput: z.string().min(1).max(1000) })).min(2).max(3),

@@ -35,7 +35,7 @@ export interface AuditableQuestion {
   content?: string | null
   explanation?: string | null
   type: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'PROGRAMMING'
-  language?: 'JAVA' | 'C' | 'CPP' | null
+  language?: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
   options: Array<{ content: string; isCorrect: boolean }>
   timeLimitMs?: number | null
   memoryLimitMb?: number | null

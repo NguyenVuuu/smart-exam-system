@@ -62,6 +62,9 @@ const types: Record<TakeExamLanguage, readonly ProgrammingTypeCandidate[]> = {
     ...keywords(['boolean', 'byte', 'char', 'short', 'int', 'long', 'float', 'double', 'var']),
     ...javaLibraryTypes,
   ],
+  PYTHON: [
+    ...keywords(['int', 'float', 'str', 'bool', 'list', 'dict', 'set', 'tuple', 'None']),
+  ],
 }
 
 export function getProgrammingTypeCandidates(language: TakeExamLanguage, beforeWord: string): readonly ProgrammingTypeCandidate[] {

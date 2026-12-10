@@ -23,7 +23,7 @@ export interface ExamReviewSnapshot {
     id: string; sourceQuestionId: string | null; sectionId: string | null; orderIndex: number
     points: number | string; title: string; content: string; explanation: string | null
     type: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'PROGRAMMING'
-    difficulty: 'EASY' | 'MEDIUM' | 'HARD'; language: 'JAVA' | 'C' | 'CPP' | null
+    difficulty: 'EASY' | 'MEDIUM' | 'HARD'; language: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
     options: Array<{ id: string; content: string; isCorrect: boolean }>
     programmingConfig: { timeLimitMs: number; memoryLimitKb: number; maxCodeSizeKb: number } | null
     programmingTests: Array<{ id: string; input: string; expectedOutput: string; isHidden: boolean }>

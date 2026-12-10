@@ -103,7 +103,7 @@ function QuestionEditorContent({
     }
   }
 
-  const [programmingLanguage, setProgrammingLanguage] = useState<'JAVA' | 'C' | 'CPP'>(
+  const [programmingLanguage, setProgrammingLanguage] = useState<'JAVA' | 'C' | 'CPP' | 'PYTHON'>(
     initialQuestion?.programmingLanguage || 'JAVA',
   )
   const [timeLimitMs, setTimeLimitMs] = useState(initialQuestion?.timeLimitMs || 2000)

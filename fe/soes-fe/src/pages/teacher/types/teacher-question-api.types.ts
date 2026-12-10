@@ -10,7 +10,7 @@ export interface TeacherQuestionDto {
   type: QuestionType
   difficulty: DifficultyLevel
   aiDifficultyReason: string | null
-  language: 'JAVA' | 'C' | 'CPP' | null
+  language: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
   subject: { id: string; code: string; name: string }
   topics: Array<{ id: string; code: string; name: string }>
   owner: { id: string; fullName: string }
@@ -38,7 +38,7 @@ export interface QuestionPayload {
   explanation?: string | null
   type: QuestionType
   difficulty: DifficultyLevel
-  language?: 'JAVA' | 'C' | 'CPP' | null
+  language?: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
   options: Array<{ content: string; isCorrect: boolean }>
   timeLimitMs?: number
   memoryLimitMb?: number
@@ -114,7 +114,7 @@ export interface GeneratedQuestionDto {
   type: QuestionType
   difficulty: DifficultyLevel
   difficultyReason: string
-  language: 'JAVA' | 'C' | 'CPP' | null
+  language: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
   options: Array<{ content: string; isCorrect: boolean }>
   timeLimitMs: number
   memoryLimitMb: number

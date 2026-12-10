@@ -74,6 +74,7 @@ export const LANGUAGE_MAP: Record<string, LanguageConfig> = {
   C: { id: 1, name: "C (GCC 9.2.0)", judge0Id: 50 },
   CPP: { id: 2, name: "C++ (GCC 9.2.0)", judge0Id: 54 },
   JAVA: { id: 3, name: "Java (OpenJDK 13.0.1)", judge0Id: 62 },
+  PYTHON: { id: 4, name: "Python (3.8.1)", judge0Id: 71 },
 };
 
 export class Judge0Error extends Error {

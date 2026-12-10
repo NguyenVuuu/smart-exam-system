@@ -43,7 +43,7 @@ export interface Question {
   content: string
   explanation?: string
   options?: QuestionOption[]
-  programmingLanguage?: 'JAVA' | 'C' | 'CPP'
+  programmingLanguage?: 'JAVA' | 'C' | 'CPP' | 'PYTHON'
   timeLimitMs?: number
   memoryLimitMb?: number
   maxCodeSizeKb?: number

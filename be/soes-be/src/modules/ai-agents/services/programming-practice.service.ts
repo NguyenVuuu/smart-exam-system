@@ -58,8 +58,9 @@ export function wantsProgrammingPractice(instruction?: string): boolean {
   return /viết\s+(?:mã|code|chương trình|hàm)|lập trình\s+(?:bài|chương trình|giải thuật)|bài\s+(?:tập\s+)?lập trình|chạy\s+judge/.test(text)
 }
 
-export function practiceLanguage(instruction: string | undefined, subjectName: string): 'C' | 'CPP' | 'JAVA' {
+export function practiceLanguage(instruction: string | undefined, subjectName: string): 'C' | 'CPP' | 'JAVA' | 'PYTHON' {
   const detect = (text: string) => {
+    if (/\bPython\b/i.test(text)) return 'PYTHON'
     if (/(?:\bC\+\+|\bCPP\b)/i.test(text)) return 'CPP'
     if (/\bJava\b/i.test(text)) return 'JAVA'
     if (/\bC\b/.test(text)) return 'C'
@@ -67,7 +68,7 @@ export function practiceLanguage(instruction: string | undefined, subjectName: s
   }
   const language = detect(instruction ?? '') ?? detect(subjectName)
   if (language) return language
-  throw new ValidationError('Bài viết mã chỉ hỗ trợ tài liệu môn C, C++ hoặc Java')
+  throw new ValidationError('Bài viết mã chỉ hỗ trợ tài liệu môn C, C++, Java hoặc Python')
 }
 
 async function runCase(sourceCode: string, language: ProgrammingQuestion['language'],

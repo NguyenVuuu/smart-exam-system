@@ -87,4 +87,36 @@ export const PROGRAMMING_LIBRARY: Record<TakeExamLanguage, readonly LibraryGroup
       ],
     },
   ],
+  PYTHON: [
+    {
+      scope: '',
+      functions: [
+        { name: 'print', signature: 'print(*values, sep=" ", end="\\n")', snippet: 'print(${1:value})' },
+        { name: 'input', signature: 'input(prompt="") -> str', snippet: 'input()' },
+        { name: 'len', signature: 'len(obj) -> int', snippet: 'len(${1:items})' },
+        { name: 'range', signature: 'range(start, stop[, step])', snippet: 'range(${1:n})' },
+        { name: 'sum', signature: 'sum(iterable) -> number', snippet: 'sum(${1:items})' },
+        { name: 'min', signature: 'min(iterable)', snippet: 'min(${1:items})' },
+        { name: 'max', signature: 'max(iterable)', snippet: 'max(${1:items})' },
+        { name: 'sorted', signature: 'sorted(iterable, key=None, reverse=False)', snippet: 'sorted(${1:items})' },
+        { name: 'abs', signature: 'abs(x)', snippet: 'abs(${1:x})' },
+      ],
+    },
+    {
+      scope: 'math',
+      functions: [
+        { name: 'sqrt', signature: 'math.sqrt(x) -> float', snippet: 'sqrt(${1:x})', importPath: 'math' },
+        { name: 'gcd', signature: 'math.gcd(a, b) -> int', snippet: 'gcd(${1:a}, ${2:b})', importPath: 'math' },
+        { name: 'floor', signature: 'math.floor(x) -> int', snippet: 'floor(${1:x})', importPath: 'math' },
+        { name: 'ceil', signature: 'math.ceil(x) -> int', snippet: 'ceil(${1:x})', importPath: 'math' },
+      ],
+    },
+    {
+      scope: 'sys',
+      functions: [
+        { name: 'stdin.read', signature: 'sys.stdin.read() -> str', snippet: 'stdin.read()', importPath: 'sys' },
+        { name: 'stdin.readline', signature: 'sys.stdin.readline() -> str', snippet: 'stdin.readline()', importPath: 'sys' },
+      ],
+    },
+  ],
 }

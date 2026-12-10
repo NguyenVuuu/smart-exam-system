@@ -34,7 +34,7 @@ export const questionBodySchema = z.object({
   explanation: z.string().trim().max(5000).optional().nullable(),
   type: z.enum(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'PROGRAMMING']),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
-  language: z.enum(['JAVA', 'C', 'CPP']).optional().nullable(),
+  language: z.enum(['JAVA', 'C', 'CPP', 'PYTHON']).optional().nullable(),
   options: z.array(optionSchema).max(20).default([]),
   timeLimitMs: z.coerce.number().int().min(100).max(60000).optional(),
   memoryLimitMb: z.coerce.number().int().min(16).max(2048).optional(),

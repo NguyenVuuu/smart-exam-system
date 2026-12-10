@@ -8,7 +8,7 @@ export interface TeacherQuestionDto {
   id: string; title: string; content: string; explanation: string | null
   type: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'PROGRAMMING'
   difficulty: 'EASY' | 'MEDIUM' | 'HARD'; aiDifficultyReason: string | null; source: string
-  language: 'JAVA' | 'C' | 'CPP' | null
+  language: 'JAVA' | 'C' | 'CPP' | 'PYTHON' | null
   subject: { id: string; code: string; name: string }
   topics: Array<{ id: string; code: string; name: string }>
   owner: { id: string; fullName: string }

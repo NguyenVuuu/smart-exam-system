@@ -1300,6 +1300,7 @@ enum ProgrammingLanguage {
   JAVA
   C
   CPP
+  PYTHON
 }
 
 enum ProgrammingSubmissionStatus {
