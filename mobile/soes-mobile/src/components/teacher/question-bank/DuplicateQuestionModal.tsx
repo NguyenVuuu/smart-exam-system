@@ -124,7 +124,7 @@ export function DuplicateQuestionModal({ question, onClose, onDone }: Props) {
               onPress={() => void handleSave()}
               style={[styles.button, styles.saveButton, saving && styles.disabled]}
             >
-              <Text style={styles.saveText}>{saving ? 'Đang sao chép...' : 'Lưu bản sao'}</Text>
+              <Text style={styles.saveText}>{saving ? 'Đang lưu...' : 'Lưu câu hỏi'}</Text>
             </Pressable>
           </View>
         </ScrollView>

@@ -348,7 +348,7 @@ function QuestionEditorContent({
             disabled={saving}
             className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {saving ? 'Đang lưu...' : isDuplicate ? 'Lưu bản sao' : initialQuestion ? 'Lưu Thay Đổi' : 'Thêm Câu Hỏi'}
+            {saving ? 'Đang lưu...' : isDuplicate ? 'Lưu Câu Hỏi' : initialQuestion ? 'Lưu Thay Đổi' : 'Thêm Câu Hỏi'}
           </button>
         </div>
       </div>
