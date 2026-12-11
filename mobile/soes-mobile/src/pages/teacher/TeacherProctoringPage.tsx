@@ -17,6 +17,16 @@ import { tokenStorage } from "../../auth/tokenStorage";
 import { listLiveProctoringViolations } from "../../api/teacher-proctoring.api";
 import { getTeacherSocket } from "../../api/teacher-proctoring.socket";
 import type { ProctoringViolation } from "../../types/teacher-proctoring.types";
+import { TeacherLiveMonitor } from "../../components/teacher/proctoring/TeacherLiveMonitor";
+import { FaceManualReviewPanel } from "../../components/teacher/proctoring/FaceManualReviewPanel";
+import { useTeacherLiveProctoring } from "../../hooks/useTeacherLiveProctoring";
+
+const proctoringTabs = [
+  { id: "live", label: "Trực tiếp" },
+  { id: "violations", label: "Vi phạm" },
+  { id: "face", label: "Xác minh" },
+] as const;
+type ProctoringTab = typeof proctoringTabs[number]["id"];
 
 const typeLabels: Record<string, string> = {
   RIGHT_CLICK: "Nhấp chuột phải",
@@ -82,8 +92,6 @@ function EvidenceImage({
 
   useEffect(() => {
     let active = true;
-    setLocalUri(null);
-    setFailed(false);
 
     void tokenStorage
       .getAccessToken()
@@ -132,11 +140,12 @@ function EvidenceImage({
 }
 
 export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
+  const live = useTeacherLiveProctoring(scheduleId);
+  const [activeTab, setActiveTab] = useState<ProctoringTab>("live");
   const [items, setItems] = useState<ProctoringViolation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [realtime, setRealtime] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -151,8 +160,11 @@ export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
   }
 
   useEffect(() => {
-    void load();
     let active = true;
+    void listLiveProctoringViolations(scheduleId)
+      .then((violations) => { if (active) setItems(violations); })
+      .catch(() => { if (active) setError(true); })
+      .finally(() => { if (active) setLoading(false); });
     let socket: Awaited<ReturnType<typeof getTeacherSocket>> | null = null;
     const onViolation = (payload: Partial<ProctoringViolation>) => {
       const next = normalizeViolation(payload);
@@ -186,24 +198,12 @@ export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
       .then((nextSocket) => {
         if (!active) return;
         socket = nextSocket;
-        const join = () =>
-          socket?.emit(
-            "proctoring:join_schedule",
-            { scheduleId },
-            (response: { ok: boolean }) => {
-              if (active) setRealtime(response.ok);
-            },
-          );
-        socket.on("connect", join);
         socket.on("violation:created", onViolation);
         socket.on("violation:ended", onEnded);
-        if (socket.connected) join();
       })
       .catch(() => undefined);
     return () => {
       active = false;
-      socket?.emit("proctoring:leave_schedule", { scheduleId });
-      socket?.off("connect");
       socket?.off("violation:created", onViolation);
       socket?.off("violation:ended", onEnded);
     };
@@ -225,6 +225,29 @@ export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
           <Text style={styles.title}>Giám sát ca thi</Text>
         </View>
       </View>
+      <View accessibilityRole="tablist" style={styles.tabs}>
+        {proctoringTabs.map((tab) => (
+          <Pressable
+            key={tab.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === tab.id }}
+            onPress={() => {
+              if (activeTab === tab.id) return;
+              live.stop();
+              setSelectedImage(null);
+              setActiveTab(tab.id);
+            }}
+            style={[styles.tab, activeTab === tab.id && styles.activeTab]}
+          >
+            <Text style={[styles.tabText, activeTab === tab.id && styles.activeTabText]}>
+              {tab.label}{tab.id === "violations" && items.length > 0 ? ` (${items.length})` : ""}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {activeTab === "face" && <FaceManualReviewPanel key={`face-${scheduleId}`} scheduleId={scheduleId} />}
+      {activeTab === "live" && <TeacherLiveMonitor key={scheduleId} live={live} />}
+      {activeTab === "violations" && <>
       <View style={styles.summary}>
         <Text style={styles.summaryNumber}>{items.length}</Text>
         <Text style={styles.summaryLabel}>vi phạm</Text>
@@ -279,6 +302,7 @@ export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
               ) : null}
               {imageUrl ? (
                 <EvidenceImage
+                  key={`${item.id}:${imageUrl}`}
                   id={item.id}
                   url={imageUrl}
                   onOpen={setSelectedImage}
@@ -292,6 +316,7 @@ export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
           );
         })
       )}
+      </>}
       <Modal
         visible={Boolean(selectedImage)}
         transparent
@@ -319,6 +344,11 @@ export function TeacherProctoringPage({ scheduleId }: { scheduleId: string }) {
 }
 
 const styles = StyleSheet.create({
+  tabs: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: "#e2e8f0", borderRadius: 12, marginBottom: 16 },
+  tab: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 10, borderRadius: 9 },
+  activeTab: { backgroundColor: "#fff" },
+  tabText: { color: "#64748b", fontSize: 13, fontWeight: "600", textAlign: "center" },
+  activeTabText: { color: "#2563eb", fontWeight: "800" },
   content: { padding: 16, paddingBottom: 36 },
   back: {
     flexDirection: "row",
