@@ -316,7 +316,7 @@ export async function update(
 ) {
   const { exam, course } = await context(teacherId, examId, data.courseOfferingId);
   const input = await toWriteInput(teacherId, examId, exam.title, course.code, data, true);
-  return toExamScheduleDto(
+  const dto = toExamScheduleDto(
     await runSerializable(async (tx) => {
       const current = await repo.findOwnedSchedule(
         tx,
@@ -347,6 +347,14 @@ export async function update(
       return scheduleRepo.updateSchedule(tx, scheduleId, input);
     }),
   );
+  const targets = await repo.listCourseStudentNotificationTargets(data.courseOfferingId);
+  await notifyUsers(
+    targets.map((target) => target.userId),
+    "Cập nhật ca thi",
+    `Giảng viên vừa cập nhật ca thi "${dto.title}" cho lớp ${course.code}.`,
+    { link: `/student/course-offerings/${data.courseOfferingId}/exam-schedules/${dto.id}` },
+  ).catch(() => undefined);
+  return dto;
 }
 
 export async function cancel(
@@ -355,7 +363,7 @@ export async function cancel(
   scheduleId: string,
   reason: string,
 ) {
-  return toExamScheduleDto(
+  const dto = toExamScheduleDto(
     await runSerializable(async (tx) => {
       const current = await repo.findOwnedSchedule(
         tx,
@@ -378,4 +386,17 @@ export async function cancel(
       return scheduleRepo.cancelSchedule(tx, scheduleId, reason);
     }),
   );
+  const reasonSuffix = reason.trim() ? ` Lý do: ${reason.trim()}.` : "";
+  await Promise.all(
+    dto.courses.map(async (course) => {
+      const targets = await repo.listCourseStudentNotificationTargets(course.id);
+      await notifyUsers(
+        targets.map((target) => target.userId),
+        "Hủy ca thi",
+        `Ca thi "${dto.title}" của lớp ${course.code} đã bị hủy.${reasonSuffix}`,
+        { link: `/student/course-offerings/${course.id}` },
+      ).catch(() => undefined);
+    }),
+  );
+  return dto;
 }

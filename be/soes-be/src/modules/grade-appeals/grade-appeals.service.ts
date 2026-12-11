@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { ConflictError, NotFoundError } from '../../errors/AppError'
 import { toPagination } from '../../utils/pagination'
 import { emitStudentEvent, emitTeacherEvent } from '../proctoring/proctoring-realtime.events'
+import { notifyUsers } from '../notifications/notifications.service'
 import type { CreateGradeAppealBody, TeacherGradeAppealQuery, UpdateGradeAppealBody } from './grade-appeals.validator'
 
 const completedStatuses = ['SUBMITTED', 'AUTO_SUBMITTED', 'GRADING', 'GRADED', 'PUBLISHED', 'INVALIDATED'] as const
@@ -92,13 +93,12 @@ export async function createStudentAppeal(
     receivedAt: new Date().toISOString(),
   }
 
-  await prisma.notification.create({
-    data: {
-      userId: teacher.userId,
-      title: 'Yêu cầu phúc khảo mới',
-      content: `${attempt.student.user.fullName} (${attempt.student.studentCode}) đã gửi phúc khảo cho ${attempt.examSchedule.exam.title}.`,
-    },
-  })
+  await notifyUsers(
+    [teacher.userId],
+    'Yêu cầu phúc khảo mới',
+    `${attempt.student.user.fullName} (${attempt.student.studentCode}) đã gửi phúc khảo cho ${attempt.examSchedule.exam.title}.`,
+    { link: '/teacher/grading-reports' },
+  ).catch(() => undefined)
   emitTeacherEvent(teacher.id, 'grade_appeal:created', notificationPayload)
   return dto
 }
@@ -209,6 +209,16 @@ export async function updateTeacherAppeal(teacherId: string, appealId: string, b
     include: includeAppeal(),
   })
   const dto = toDto(row)
+  const statusText = body.status === 'IN_REVIEW'
+    ? 'đang được giảng viên xem xét'
+    : 'đã bị từ chối'
+  const replySuffix = body.teacherReply?.trim() ? ` Phản hồi: ${body.teacherReply.trim()}` : ''
+  await notifyUsers(
+    [row.student.userId],
+    'Cập nhật yêu cầu phúc khảo',
+    `Yêu cầu phúc khảo bài "${row.attempt.examSchedule.exam.title}" ${statusText}.${replySuffix}`,
+    { link: `/student/course-offerings/${row.attempt.courseOfferingId}/exam-schedules/${row.attempt.examScheduleId}/result?attemptId=${row.attemptId}` },
+  ).catch(() => undefined)
   emitTeacherEvent(teacherId, 'grade_appeal:updated', dto)
   emitStudentEvent(row.studentId, 'grade_appeal:updated', dto)
   return dto
