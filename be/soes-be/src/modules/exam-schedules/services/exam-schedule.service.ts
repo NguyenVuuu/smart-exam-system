@@ -1,6 +1,8 @@
 import bcrypt from 'bcrypt'
 import { logger } from '../../../lib/logger'
+import prisma from '../../../lib/prisma'
 import { ConflictError, NotFoundError, ValidationError } from '../../../errors/AppError'
+import { notifyCourseStudents, notifyUsers } from '../../notifications/notifications.service'
 import { toPagination } from '../../../utils/pagination'
 import { runSerializable } from '../../../utils/transaction'
 import { computeScheduleStatus, toExamScheduleDto } from '../mappers/exam-schedule.mapper'
@@ -97,6 +99,58 @@ export async function listReadyExams() {
   return exams.flatMap(({ reviewRounds, ...exam }) => latestRoundApproved(reviewRounds) ? [exam] : [])
 }
 
+async function notifyScheduleStakeholders(
+  dto: ReturnType<typeof toExamScheduleDto>,
+  kind: 'CREATED' | 'UPDATED' | 'CANCELLED',
+  reason?: string,
+) {
+  const proctorIds = [...new Set(dto.courses.flatMap((course) => course.proctors.map((p) => p.id)))]
+  const proctorUsers = proctorIds.length > 0
+    ? await prisma.teacher.findMany({
+      where: { id: { in: proctorIds } },
+      select: { userId: true },
+    })
+    : []
+  const proctorUserIds = proctorUsers.map((t) => t.userId)
+
+  const studentTitle = kind === 'CREATED'
+    ? 'Lịch thi cuối kỳ mới'
+    : kind === 'UPDATED'
+      ? 'Cập nhật lịch thi cuối kỳ'
+      : 'Hủy lịch thi cuối kỳ'
+  const proctorTitle = kind === 'CREATED'
+    ? 'Phân công coi thi cuối kỳ'
+    : kind === 'UPDATED'
+      ? 'Cập nhật lịch coi thi cuối kỳ'
+      : 'Hủy phân công coi thi'
+  const reasonSuffix = reason?.trim() ? ` Lý do: ${reason.trim()}.` : ''
+
+  await Promise.all([
+    ...dto.courses.map((course) => notifyCourseStudents(
+      course.id,
+      studentTitle,
+      kind === 'CREATED'
+        ? `Lịch thi "${dto.title}" cho lớp ${course.code} đã được công bố.`
+        : kind === 'UPDATED'
+          ? `Lịch thi "${dto.title}" của lớp ${course.code} vừa được cập nhật.`
+          : `Lịch thi "${dto.title}" của lớp ${course.code} đã bị hủy.${reasonSuffix}`,
+      { link: kind === 'CANCELLED' ? `/student/course-offerings/${course.id}` : `/student/course-offerings/${course.id}/exam-schedules/${dto.id}` },
+    ).catch(() => undefined)),
+    proctorUserIds.length > 0
+      ? notifyUsers(
+        proctorUserIds,
+        proctorTitle,
+        kind === 'CREATED'
+          ? `Bạn được phân công coi thi ca "${dto.title}".`
+          : kind === 'UPDATED'
+            ? `Lịch coi thi ca "${dto.title}" vừa được cập nhật.`
+            : `Ca coi thi "${dto.title}" đã bị hủy.${reasonSuffix}`,
+        { link: '/teacher/invigilation' },
+      ).catch(() => undefined)
+      : Promise.resolve(),
+  ])
+}
+
 export async function create(createdById: string, data: ScheduleBody) {
   const startedAt = Date.now()
   const [input] = await Promise.all([prepareInput(data), requireVerifiedExamAnchor(data.examId)])
@@ -105,34 +159,50 @@ export async function create(createdById: string, data: ScheduleBody) {
     const durationMinutes = await validateContext(tx, input)
     return repo.createSchedule(tx, { ...input, durationMinutes }, createdById)
   })
+  const dto = toExamScheduleDto(row)
+  if (dto.status === 'SCHEDULED' || dto.status === 'OPEN') {
+    await notifyScheduleStakeholders(dto, 'CREATED')
+  }
   logger.info('Admin schedule creation completed', { verificationMs: verifiedAt - startedAt,
     transactionMs: Date.now() - verifiedAt, elapsedMs: Date.now() - startedAt })
-  return toExamScheduleDto(row)
+  return dto
 }
 
 export async function update(id: string, data: ScheduleBody) {
   const input = await prepareInput(data, true)
   await requireVerifiedExamAnchor(input.examId)
+  let previousStatus: string | null = null
   const row = await runSerializable(async (tx) => {
     const current = await repo.findScheduleInTransaction(tx, id)
     if (!current) throw new NotFoundError('Exam schedule not found')
     const status = computeScheduleStatus(current.status, current.startTime, current.endTime)
+    previousStatus = status
     if (!['DRAFT', 'SCHEDULED'].includes(status) || current._count.attempts > 0) {
       throw new ConflictError('Exam schedule is locked and cannot be updated')
     }
     const examDurationMinutes = await validateContext(tx, input, id)
     return repo.updateSchedule(tx, id, { ...input, durationMinutes: examDurationMinutes })
   })
-  return toExamScheduleDto(row)
+  const dto = toExamScheduleDto(row)
+  if (dto.status === 'SCHEDULED' || dto.status === 'OPEN') {
+    await notifyScheduleStakeholders(dto, previousStatus === 'DRAFT' ? 'CREATED' : 'UPDATED')
+  }
+  return dto
 }
 
 export async function cancel(id: string, reason: string) {
+  let previousStatus: string | null = null
   const row = await runSerializable(async (tx) => {
     const current = await repo.findScheduleInTransaction(tx, id)
     if (!current) throw new NotFoundError('Exam schedule not found')
     const status = computeScheduleStatus(current.status, current.startTime, current.endTime)
+    previousStatus = status
     if (!['DRAFT', 'SCHEDULED'].includes(status)) throw new ConflictError('Exam schedule cannot be cancelled')
     return repo.cancelSchedule(tx, id, reason)
   })
-  return toExamScheduleDto(row)
+  const dto = toExamScheduleDto(row)
+  if (previousStatus === 'SCHEDULED') {
+    await notifyScheduleStakeholders(dto, 'CANCELLED', reason)
+  }
+  return dto
 }

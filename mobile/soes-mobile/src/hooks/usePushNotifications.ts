@@ -4,7 +4,9 @@ import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
-import { registerPushToken, unregisterPushToken } from '../api/notifications.api'
+import { markNotificationReadById, registerPushToken, unregisterPushToken } from '../api/notifications.api'
+import { resolveStudentNotificationLink } from '../navigation/student-notification-links'
+import { resolveTeacherNotificationLink } from '../navigation/teacher-notification-links'
 import { useAuthStore } from '../store/authStore'
 
 Notifications.setNotificationHandler({
@@ -45,11 +47,20 @@ async function obtainExpoPushToken(): Promise<string | null> {
   return tokenData.data || null
 }
 
-function navigateToNotifications(role?: string | null) {
+function navigateFromPushNotification(
+  role: string | null | undefined,
+  link: string | null,
+  title: string | null,
+  body: string | null,
+) {
   if (role === 'TEACHER') {
-    router.push('/(app)/(teacher)/notifications')
-  } else if (role === 'STUDENT') {
-    router.push('/(app)/(student)/notifications')
+    const target = resolveTeacherNotificationLink(link, title ?? undefined)
+    router.push((target ?? '/(app)/(teacher)/notifications') as never)
+    return
+  }
+  if (role === 'STUDENT') {
+    const target = resolveStudentNotificationLink(link, title, body)
+    router.push((target ?? '/(app)/(student)/notifications') as never)
   }
 }
 
@@ -95,7 +106,18 @@ export function usePushNotifications() {
       const responseId = response.notification.request.identifier
       if (lastHandledResponseIdRef.current === responseId) return
       lastHandledResponseIdRef.current = responseId
-      navigateToNotifications(userRole)
+
+      const content = response.notification.request.content
+      const data = (content.data ?? {}) as Record<string, unknown>
+      const notificationId = typeof data.notificationId === 'string' ? data.notificationId : null
+      const link = typeof data.link === 'string' ? data.link : null
+      const title = typeof data.title === 'string' ? data.title : content.title ?? null
+      const body = content.body ?? null
+
+      if (notificationId) {
+        void markNotificationReadById(notificationId).catch(() => undefined)
+      }
+      navigateFromPushNotification(userRole, link, title, body)
     }
 
     void Notifications.getLastNotificationResponseAsync()
