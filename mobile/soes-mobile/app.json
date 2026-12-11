@@ -8,7 +8,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bitcode": false
     },
     "android": {
       "softwareKeyboardLayoutMode": "resize",
@@ -20,13 +21,25 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.btphat11321.soesmobile",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "android.permission.INTERNET",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WAKE_LOCK",
+        "android.permission.BLUETOOTH"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-notifications",
+      "@config-plugins/react-native-webrtc",
+      "./plugins/withLocalApiHttp",
       "expo-sharing",
       [
         "@blacktomang/expo-aws-liveness",
@@ -40,7 +53,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "d7afd2a6-a720-4b13-bfe4-c0b3aadf6633"
+        "projectId": "18f47735-578c-46e8-9c43-fd08f030949d"
       }
     }
   }

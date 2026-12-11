@@ -24,3 +24,17 @@ export interface ProctoringViolation {
   reviewStatus?: string
   note?: string
 }
+
+export interface ProctoringStudent {
+  attemptId: string
+  studentId: string
+  studentCode: string
+  studentName: string
+  attemptStatus: string
+  isOnline: boolean
+  webcamStatus: string
+  screenShareStatus: string
+  lastHeartbeatAt: string | null
+}
+
+export type LiveStreamType = 'WEBCAM' | 'SCREEN'
