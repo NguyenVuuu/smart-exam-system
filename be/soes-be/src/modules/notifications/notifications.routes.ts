@@ -9,6 +9,8 @@ function createRouter(teacherOnly: boolean) {
   router.use(authenticate)
   if (teacherOnly) router.use(requireTeacher())
   router.get('/', asyncHandler(controller.list))
+  router.post('/push-tokens', asyncHandler(controller.registerPushToken))
+  router.delete('/push-tokens', asyncHandler(controller.unregisterPushToken))
   router.patch('/read-all', asyncHandler(controller.markAllRead))
   router.patch('/:notificationId/read', asyncHandler(controller.markRead))
   return router

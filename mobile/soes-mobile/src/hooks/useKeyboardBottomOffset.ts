@@ -31,7 +31,8 @@ export function useKeyboardBottomOffset(options: Options = {}) {
   const animatedOffset = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
-    if (Platform.OS !== 'ios') return
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
 
     const handleShow = (e: KeyboardEvent) => {
       const rawHeight = e.endCoordinates.height
@@ -42,7 +43,7 @@ export function useKeyboardBottomOffset(options: Options = {}) {
 
       Animated.timing(animatedOffset, {
         toValue: targetOffset,
-        duration: e.duration && e.duration > 0 ? e.duration : 250,
+        duration: e.duration && e.duration > 0 ? e.duration : 220,
         useNativeDriver: false,
       }).start()
     }
@@ -52,13 +53,13 @@ export function useKeyboardBottomOffset(options: Options = {}) {
 
       Animated.timing(animatedOffset, {
         toValue: 0,
-        duration: e.duration && e.duration > 0 ? e.duration : 250,
+        duration: e.duration && e.duration > 0 ? e.duration : 220,
         useNativeDriver: false,
       }).start()
     }
 
-    const showSub = Keyboard.addListener('keyboardWillShow', handleShow)
-    const hideSub = Keyboard.addListener('keyboardWillHide', handleHide)
+    const showSub = Keyboard.addListener(showEvent, handleShow)
+    const hideSub = Keyboard.addListener(hideEvent, handleHide)
 
     return () => {
       showSub.remove()

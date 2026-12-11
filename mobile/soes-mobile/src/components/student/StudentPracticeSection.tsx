@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Linking, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { Check, X } from 'lucide-react-native'
 import { createPracticeSet, getLearningAgentError, getPracticeSet, listPracticeSets, submitPracticeSet,
   type PracticeSet, type PracticeSummary, type StudyMaterial, type StudentLearningInsights } from '../../api/student-learning.api'
 import { ChoicePicker } from '../ui/ChoicePicker'
@@ -138,9 +139,12 @@ export default function StudentPracticeSection({ materials, topics, initialTopic
             style={{ padding: 9, borderRadius: 8, borderWidth: 1,
               borderColor: correct ? '#86efac' : wrong ? '#fca5a5' : selected ? '#93c5fd' : '#e2e8f0',
               backgroundColor: correct ? '#dcfce7' : wrong ? '#fee2e2' : selected ? '#dbeafe' : '#f8fafc' }}>
-            <Text style={{ color: correct ? '#166534' : wrong ? '#991b1b' : '#0f172a', fontWeight: correct || wrong ? '700' : '400' }}>
-              {option}{correct ? ' ✓' : wrong ? ' ✕' : ''}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ flex: 1, color: correct ? '#166534' : wrong ? '#991b1b' : '#0f172a', fontWeight: correct || wrong ? '700' : '400' }}>
+                {option}
+              </Text>
+              {correct ? <Check size={15} color="#166534" /> : wrong ? <X size={15} color="#991b1b" /> : null}
+            </View>
           </TouchableOpacity>
         }) : <PracticeCodeInput key={`${current.id}:${item.id}`} setId={current.id} item={item}
           value={codes[item.id] ?? item.starterCode}

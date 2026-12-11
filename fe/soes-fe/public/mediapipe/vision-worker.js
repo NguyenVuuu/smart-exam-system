@@ -32,8 +32,9 @@ async function createFaceTask(delegate) {
   const canvas = new OffscreenCanvas(1, 1)
   return vision.FaceLandmarker.createFromOptions(fileset, {
     baseOptions, canvas, runningMode: 'VIDEO', numFaces: 3,
-    minFaceDetectionConfidence: 0.55, minFacePresenceConfidence: 0.55,
+    minFaceDetectionConfidence: 0.65, minFacePresenceConfidence: 0.65,
     minTrackingConfidence: 0.55, outputFacialTransformationMatrixes: true,
+    outputFaceBlendshapes: true,
   })
 }
 
@@ -151,7 +152,7 @@ self.onmessage = async ({ data }) => {
     busy = true
     try {
       if (mode === 'face') {
-        importScripts('./vision_bundle.js', './face-issue.js')
+        importScripts('./vision_bundle.js', './face-issue.js?v=20261211eye')
         vision = Vision
         fileset = await vision.FilesetResolver.forVisionTasks(new URL('./wasm', self.location.href).href)
         try { face = await createFaceTask('GPU') }

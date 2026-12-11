@@ -21,6 +21,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.btphat11321.soesmobile",
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.CAMERA",
@@ -36,6 +37,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-notifications",
       "@config-plugins/react-native-webrtc",
       "./plugins/withLocalApiHttp",
       "expo-sharing",
@@ -51,7 +53,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "18f47735-578c-46e8-9c43-fd08f030949d"
+        "projectId": "d7afd2a6-a720-4b13-bfe4-c0b3aadf6633"
       }
     }
   }

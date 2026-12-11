@@ -7,3 +7,15 @@ export async function getUnreadNotificationCount() {
   })
   return data.data.unreadCount
 }
+
+export async function registerPushToken(token: string) {
+  const { data } = await apiClient.post<ApiResponse<{ registered: boolean }>>('/notifications/push-tokens', { token })
+  return data.data.registered
+}
+
+export async function unregisterPushToken(token: string) {
+  const { data } = await apiClient.delete<ApiResponse<{ removed: boolean }>>('/notifications/push-tokens', {
+    data: { token },
+  })
+  return data.data.removed
+}

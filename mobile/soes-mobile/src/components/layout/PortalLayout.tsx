@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Animated, KeyboardAvoidingView, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NavigationGroup } from '../../navigation/navigation.types'
 import { useUIStore } from '../../store/uiStore'
@@ -35,7 +35,9 @@ export function PortalLayout({ children, groups, activeRoute, portalLabel, notif
 
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
     <PortalTopBar notificationsHref={notificationsHref} />
-    <View style={styles.content}>{children}</View>
+    <KeyboardAvoidingView style={styles.content} behavior="padding">
+      {children}
+    </KeyboardAvoidingView>
     <View pointerEvents={sidebarOpen ? 'auto' : 'none'}
       style={[styles.drawerLayer, { top: insets.top, bottom: insets.bottom }]}>
       <Animated.View style={[styles.backdrop, { opacity: dim }]}>

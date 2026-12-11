@@ -71,7 +71,7 @@ const DESCRIPTION: Record<WebcamIssueType, string> = {
   CAMERA_BLOCKED: 'Camera is blocked, muted, or not producing fresh frames.',
   NO_FACE: 'Face was not visible for at least 3 seconds. Teacher review is required.',
   MULTIPLE_FACES: 'Two distinct faces remained visible for at least 1 second. Teacher review is required.',
-  LOOKING_AWAY: 'Looking away persisted for at least 1.5 seconds. Teacher review is required.',
+  LOOKING_AWAY: 'Looking away (head turn, pitch, or eye gaze) persisted for at least 1.5 seconds. Teacher review is required.',
 }
 
 function issueFromWebcamStatus(status: ExamWebcamStatus): WebcamIssueType | null {
@@ -303,7 +303,7 @@ export function useWebcamViolationMonitor(input: {
     function startWorker() {
       if (cancelled) return
       try {
-        worker = new Worker('/mediapipe/vision-worker.js', { name: 'exam-face' })
+        worker = new Worker('/mediapipe/vision-worker.js?v=20261211eye', { name: 'exam-face' })
         worker.onerror = failWorker
         worker.onmessage = ({ data }: MessageEvent<VisionMessage>) => {
           if (cancelled) return
