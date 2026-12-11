@@ -8,7 +8,7 @@ export const violationTypeLabels: Record<ViolationRecord['type'], string> = {
   RIGHT_CLICK: 'Chuột phải',
   NO_FACE: 'Không thấy mặt',
   MULTIPLE_FACES: 'Nhiều khuôn mặt',
-  LOOKING_AWAY: 'Nhìn lệch khỏi màn hình',
+  LOOKING_AWAY: 'Nhìn lệch / liếc mắt khỏi màn hình',
   CAMERA_BLOCKED: 'Camera bị chặn',
   CAMERA_DISCONNECTED: 'Camera mất kết nối',
   CAMERA_PERMISSION_DENIED: 'Mất quyền camera',

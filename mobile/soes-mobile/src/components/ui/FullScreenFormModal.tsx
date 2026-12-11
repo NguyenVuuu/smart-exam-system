@@ -1,6 +1,6 @@
 import { createContext, useContext, useRef, type ElementRef, type ReactNode } from 'react'
 import { X } from 'lucide-react-native'
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { useKeyboardBottomOffset } from '../../hooks/useKeyboardBottomOffset'
 import { scrollToY as scrollToLayoutY } from '../../utils/keyboardScroll'
@@ -31,7 +31,7 @@ interface Props {
 
 function ModalInner({ title, onClose, children, footer, closeDisabled }: Omit<Props, 'visible'>) {
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null)
-  const { animatedOffset, isKeyboardOpen } = useKeyboardBottomOffset({ accountForBottomInset: true })
+  const { isKeyboardOpen } = useKeyboardBottomOffset({ accountForBottomInset: true })
 
   const scrollToY = (y: number, extraOffset = 16) => {
     scrollToLayoutY(scrollRef.current, y, extraOffset)
@@ -39,12 +39,7 @@ function ModalInner({ title, onClose, children, footer, closeDisabled }: Omit<Pr
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <Animated.View
-        style={[
-          styles.safe,
-          Platform.OS === 'ios' && { paddingBottom: animatedOffset },
-        ]}
-      >
+      <KeyboardAvoidingView style={styles.safe} behavior="padding">
         <View style={styles.header}>
           <Text style={styles.title}>{title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={onClose} disabled={closeDisabled} style={styles.close}>
@@ -63,7 +58,7 @@ function ModalInner({ title, onClose, children, footer, closeDisabled }: Omit<Pr
           </BackToTopScrollView>
         </ModalScrollContext.Provider>
         {footer && <View style={styles.footer}>{footer}</View>}
-      </Animated.View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }

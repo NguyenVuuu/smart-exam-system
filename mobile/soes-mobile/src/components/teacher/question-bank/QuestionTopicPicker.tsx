@@ -67,7 +67,7 @@ export function QuestionTopicPicker({ subjectId, title, content, initialTopics, 
   }
 
   return <Modal visible transparent animationType="slide" presentationStyle="overFullScreen" onRequestClose={onClose}>
-    <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.overlay} behavior="padding">
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
         <View style={styles.header}><View style={{ flex: 1 }}><Text style={styles.heading}>Gắn chủ đề câu hỏi</Text>
           <Text numberOfLines={2} style={styles.muted}>{title}</Text></View>

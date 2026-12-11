@@ -321,8 +321,9 @@ export default function ExamResultScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                     <Text style={{ fontSize: 15, fontWeight: '800', color: '#0f172a' }}>Phúc khảo điểm</Text>
                     {hasOpenAppeal && (
-                      <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: '#fef9c3' }}>
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#92400e' }}>⏳ Đang xử lý</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: '#fef9c3' }}>
+                        <Hourglass size={12} color="#92400e" />
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#92400e' }}>Đang xử lý</Text>
                       </View>
                     )}
                   </View>

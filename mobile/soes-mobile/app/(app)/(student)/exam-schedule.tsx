@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Search, Timer, X } from 'lucide-react-native'
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock3, Search, Timer, X } from 'lucide-react-native'
 import { BackToTopScrollView } from '../../../src/components/ui/BackToTop'
 import StudentLayout from '../../../src/components/student/StudentLayout'
 import { useRequireAuth } from '../../../src/hooks/useRequireAuth'
@@ -56,7 +56,10 @@ function ExamCard({ exam }: { exam: StudentExamSchedule }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Clock3 size={14} color="#64748b" /><Text style={{ fontSize: 12, color: '#475569' }}>{dateTime(exam.startTime)} → {dateTime(exam.endTime)}</Text></View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Timer size={14} color="#64748b" /><Text style={{ fontSize: 12, color: '#475569' }}>{exam.durationMinutes} phút · GV: {exam.teacherName}</Text></View>
     </View>
-    <Text style={{ color: '#2563eb', fontSize: 12, fontWeight: '700', textAlign: 'right', marginTop: 12 }}>Xem thông tin bài thi →</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 12 }}>
+      <Text style={{ color: '#2563eb', fontSize: 12, fontWeight: '700' }}>Xem thông tin bài thi</Text>
+      <ArrowRight size={13} color="#2563eb" />
+    </View>
   </TouchableOpacity>
 }
 

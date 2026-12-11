@@ -139,7 +139,7 @@ export default function StudentLearningScreen() {
   }
 
   return <StudentLayout activeRoute="learning">
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
     <BackToTopScrollView ref={scrollRef} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
