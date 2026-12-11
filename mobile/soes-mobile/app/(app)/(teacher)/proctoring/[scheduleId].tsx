@@ -3,5 +3,5 @@ import { TeacherProctoringPage } from '../../../../src/pages/teacher/TeacherProc
 
 export default function TeacherProctoringRoute() {
   const { scheduleId } = useLocalSearchParams<{ scheduleId: string }>()
-  return <TeacherProctoringPage scheduleId={scheduleId ?? ''} />
+  return <TeacherProctoringPage key={scheduleId} scheduleId={scheduleId ?? ''} />
 }
