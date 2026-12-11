@@ -4,6 +4,7 @@ import { toPagination } from '../../utils/pagination'
 import { emitUserEvent } from '../proctoring/proctoring-realtime.events'
 import { resolveBackofficePermissions } from '../auth/permissions/backoffice-permissions'
 import * as repository from './notifications.repository'
+import * as pushService from './push-notification.service'
 import type { NotificationsQuery } from './notifications.validator'
 
 export async function list(userId: string, query: NotificationsQuery) {
@@ -31,6 +32,12 @@ export async function notifyUsers(userIds: string[], title: string, content: str
   notifications.forEach(({ userId, ...notification }) => {
     emitUserEvent(userId, 'notification:created', notification)
   })
+  if (notifications.length > 0) {
+    void pushService.sendToUsers(
+      notifications.map((n) => n.userId),
+      { title, body: content, data: { link: options.link ?? null } },
+    )
+  }
   return { count: notifications.length }
 }
 

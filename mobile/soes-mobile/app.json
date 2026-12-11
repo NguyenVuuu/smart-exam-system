@@ -25,6 +25,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-notifications",
       "expo-sharing",
       [
         "@blacktomang/expo-aws-liveness",
