@@ -33,9 +33,19 @@ export async function notifyUsers(userIds: string[], title: string, content: str
     emitUserEvent(userId, 'notification:created', notification)
   })
   if (notifications.length > 0) {
-    void pushService.sendToUsers(
-      notifications.map((n) => n.userId),
-      { title, body: content, data: { link: options.link ?? null } },
+    void pushService.sendMessages(
+      notifications.map((n) => ({
+        userId: n.userId,
+        payload: {
+          title,
+          body: content,
+          data: {
+            notificationId: n.id,
+            link: options.link ?? null,
+            title,
+          },
+        },
+      })),
     )
   }
   return { count: notifications.length }

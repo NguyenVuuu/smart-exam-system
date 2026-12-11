@@ -19,3 +19,7 @@ export async function unregisterPushToken(token: string) {
   })
   return data.data.removed
 }
+
+export async function markNotificationReadById(notificationId: string) {
+  await apiClient.patch(`/notifications/${notificationId}/read`)
+}

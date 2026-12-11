@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarDays, ClipboardCheck, FileQuestion, Files, GraduationCap, House, Sparkles, UserRound, UsersRound } from 'lucide-react-native'
+import { Bell, BookOpen, CalendarDays, ClipboardCheck, FileQuestion, Files, GraduationCap, House, ShieldAlert, Sparkles, UserRound, UsersRound } from 'lucide-react-native'
 import type { NavigationGroup } from './navigation.types'
 
 export const teacherNavigation: NavigationGroup[] = [
@@ -6,6 +6,7 @@ export const teacherNavigation: NavigationGroup[] = [
   { title: 'Giảng dạy', items: [
     { key: 'courses', label: 'Lớp học phần', href: '/(app)/(teacher)/courses', icon: BookOpen },
     { key: 'invigilation', label: 'Lịch coi thi', href: '/(app)/(teacher)/invigilation', icon: CalendarDays },
+    { key: 'proctoring', label: 'Giám sát ca thi', href: '/(app)/(teacher)/proctoring', icon: ShieldAlert },
   ] },
   { title: 'Đề và câu hỏi', items: [
     { key: 'exams', label: 'Đề thi', href: '/(app)/(teacher)/exams', icon: Files },

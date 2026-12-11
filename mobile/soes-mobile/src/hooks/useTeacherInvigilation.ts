@@ -3,10 +3,10 @@ import { useCallback, useRef, useState } from 'react'
 import { listInvigilation } from '../api/teacher-invigilation.api'
 import type { InvigilationAssignment, InvigilationStatus } from '../types/teacher-invigilation.types'
 
-export function useTeacherInvigilation() {
+export function useTeacherInvigilation(initialStatus: InvigilationStatus | 'ALL' = 'ALL') {
   const [items, setItems] = useState<InvigilationAssignment[]>([])
   const [keyword, setKeyword] = useState('')
-  const [status, setStatus] = useState<InvigilationStatus | 'ALL'>('ALL')
+  const [status, setStatus] = useState<InvigilationStatus | 'ALL'>(initialStatus)
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(true)

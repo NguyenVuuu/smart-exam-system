@@ -88,22 +88,32 @@ async function getTokensForUsers(userIds: string[]): Promise<Array<{ userId: str
   return results
 }
 
-export async function sendToUsers(userIds: string[], payload: PushPayload): Promise<void> {
-  const entries = await getTokensForUsers(userIds)
+export async function sendMessages(
+  items: Array<{ userId: string; payload: PushPayload }>,
+): Promise<void> {
+  if (!items.length) return
+  const payloadByUser = new Map<string, PushPayload>()
+  for (const item of items) {
+    if (item.userId) payloadByUser.set(item.userId, item.payload)
+  }
+  const entries = await getTokensForUsers([...payloadByUser.keys()])
   if (!entries.length) return
 
   // Expo Push API accepts up to 100 messages per request
   for (let i = 0; i < entries.length; i += 100) {
     const chunk = entries.slice(i, i + 100)
-    const messages = chunk.map(({ token }) => ({
-      to: token,
-      sound: 'default',
-      priority: 'high',
-      channelId: 'default',
-      title: payload.title,
-      body: payload.body,
-      data: payload.data ?? {},
-    }))
+    const messages = chunk.map(({ userId, token }) => {
+      const payload = payloadByUser.get(userId)!
+      return {
+        to: token,
+        sound: 'default',
+        priority: 'high',
+        channelId: 'default',
+        title: payload.title,
+        body: payload.body,
+        data: payload.data ?? {},
+      }
+    })
 
     try {
       const response = await fetch(EXPO_PUSH_ENDPOINT, {
@@ -135,4 +145,8 @@ export async function sendToUsers(userIds: string[], payload: PushPayload): Prom
       logger.warn('Failed to dispatch Expo push notification', { error: String(error) })
     }
   }
+}
+
+export async function sendToUsers(userIds: string[], payload: PushPayload): Promise<void> {
+  await sendMessages(userIds.map((userId) => ({ userId, payload })))
 }
