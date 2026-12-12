@@ -16,11 +16,14 @@ const canReachRedis = () => redis.ping()
 
 async function canReachJudge0(): Promise<boolean> {
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 1500)
+  const timeout = setTimeout(() => controller.abort(), 3000)
 
   try {
     const baseUrl = judge0Config.baseUrl.replace(/\/+$/, '')
-    return (await fetch(`${baseUrl}/about`, { signal: controller.signal })).ok
+    const headers: Record<string, string> = judge0Config.apiKey
+      ? { 'X-RapidAPI-Key': judge0Config.apiKey }
+      : {}
+    return (await fetch(`${baseUrl}/about`, { headers, signal: controller.signal })).ok
   } catch {
     return false
   } finally {
