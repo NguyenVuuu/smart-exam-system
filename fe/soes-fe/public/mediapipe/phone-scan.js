@@ -1,7 +1,7 @@
 const PhoneScan = (() => {
-  const MIN_CONFIDENCE = 0.78
-  const EDGE_CANDIDATE_CONFIDENCE = 0.72
-  const STRONG_CONFIDENCE = 0.82
+  const MIN_CONFIDENCE = 0.74
+  const EDGE_CANDIDATE_CONFIDENCE = 0.55
+  const STRONG_CONFIDENCE = 0.78
   const MAX_DEVICES = 5
   let scanIndex = 0
 
@@ -75,7 +75,7 @@ const PhoneScan = (() => {
     }
 
     const remaining = candidates({ detections: collected }, EDGE_CANDIDATE_CONFIDENCE)
-      .filter((item) => !checked.has(item)).slice(0, 1)
+      .filter((item) => !checked.has(item)).slice(0, 2)
     for (const candidate of remaining) {
       const score = await confirmedScore(detector, frame, candidate, nextTimestamp)
       if (score >= MIN_CONFIDENCE) return withOtherStrong(candidate, collected, score)

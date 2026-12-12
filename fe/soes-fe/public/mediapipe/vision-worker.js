@@ -159,7 +159,7 @@ self.onmessage = async ({ data }) => {
         catch { faceDelegate = 'CPU'; face = await createFaceTask('CPU') }
       }
       if (mode === 'phone') {
-        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261202v29', './phone-frames.js?v=20261202v29', './phone-scan.js?v=20261202v29')
+        importScripts('../yolo/ort.min.js', './phone-yolo.js?v=20261212v33', './phone-frames.js?v=20261212v33', './phone-scan.js?v=20261212v33')
         phone = await PhoneYolo.create()
         phoneDelegate = phone.delegate
       }
