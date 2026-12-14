@@ -1,7 +1,7 @@
 import { ValidationError } from '../../../errors/AppError'
 import { generatedQuestionSchema, type GeneratedQuestion } from '../schemas/generated-question.schema'
 import { validateGenerationRequirements, type GenerationRequirements } from '../schemas/generation-requirements'
-import { normalizeObjectiveFields, deduplicateQuestions } from './generated-question.normalizer'
+import { normalizeObjectiveFields } from './generated-question.normalizer'
 import { validateGeneratedQuestions } from './generated-question.validation'
 
 interface QuestionIssue { index: number; path: string; code: string; message: string }
@@ -38,8 +38,6 @@ export function reviewGeneratedResponse(text: string | undefined, request: Gener
         ...validateGenerationRequirements([question], { ...request, questionCount: 1 }),
         ...validateGeneratedQuestions([question], request.extraction),
       ]
-      const accepted = result.slots.filter((item): item is GeneratedQuestion => item !== null)
-      if (deduplicateQuestions([...accepted, question]).length !== accepted.length + 1) errors.push('Câu hỏi bị trùng nội dung.')
       issues.push(...errors.map(message => ({ index, path: `questions.${index}`, code: 'custom', message })))
     }
     result.slots.push(parsed.success && !issues.length ? parsed.data : null)
