@@ -27,10 +27,28 @@ _EMBEDDED_IO_EXAMPLE_RE = re.compile(
 )
 
 
+def normalize_stem_headings(stem: str) -> str:
+    """Fix minor LLM typos in Markdown section headings."""
+    stem = re.sub(
+        r"^(#{1,4}\s*)Định\s+dạng\s+đầu\s*(?:vào\s*)?(?:\(\s*Input\s*\)|Input)\s*:?\s*$",
+        r"\1Định dạng đầu vào (Input)",
+        stem,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    stem = re.sub(
+        r"^(#{1,4}\s*)Định\s+dạng\s+đầu\s*(?:ra\s*)?(?:\(\s*Output\s*\)|Output)\s*:?\s*$",
+        r"\1Định dạng đầu ra (Output)",
+        stem,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    return stem
+
+
 def strip_embedded_io_example(stem: str) -> str:
     """Remove trailing Input/Output example blocks already displayed separately from testCases[0]."""
     cleaned = _EMBEDDED_IO_EXAMPLE_RE.sub("", stem).rstrip()
-    return cleaned if len(cleaned) >= 40 else stem.strip()
+    result = cleaned if len(cleaned) >= 40 else stem.strip()
+    return normalize_stem_headings(result)
 
 
 def normalize_io_text(text: str, *, strip_all: bool = False) -> str:
@@ -225,8 +243,9 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
              "starterCode chỉ là khung, không chứa lời giải. "
              "explanation BẮT BUỘC nêu ý tưởng giải, các bước xử lý cụ thể (khai báo biến, cách đọc stdin, duyệt vòng lặp/mảng, điều kiện rẽ nhánh, cách in stdout) và độ phức tạp; TUYỆT ĐỐI KHÔNG chỉ nhắc lại đề bài. "
              "Tạo 2-3 test case có input nằm trong ràng buộc, khác nhau, gồm trường hợp biên; ưu tiên dữ liệu gọn, rõ ràng để tính toán chuẩn xác. "
+             "BẮT BUỘC mọi `input` và `expectedOutput` trong `testCases` CHỈ dùng ký tự ASCII không dấu (tuyệt đối KHÔNG dùng tiếng Việt có dấu trong test case để tránh sai lệch chỉ số byte UTF-8 trong C/C++). "
              "BẮT BUỘC tự kiểm chứng từng expectedOutput bằng cách chạy tay từng bước theo đúng thuật toán của referenceSolution trên từng input trước khi trả về "
-             "(kiểm tra thật kỹ phép đếm, tổng, trung bình, làm tròn số thập phân, định dạng stdout và chữ hoa/thường); "
+             "(kiểm tra thật kỹ chỉ số 0-based, phép đếm, tổng, trung bình, làm tròn số thập phân, định dạng stdout và chữ hoa/thường); "
              "không thêm khoảng trắng thừa và không viết ký tự '\\n' literal ở cuối input/expectedOutput. "
              "supportQuote phải là ID EVIDENCE của đoạn kiến thức hỗ trợ. "
              "Đảm bảo các bài toán không trùng lặp ý tưởng."),

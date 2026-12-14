@@ -52,7 +52,9 @@ async def verify_instruction_fulfillment(model, instruction: str | None, items: 
              "các ràng buộc quan trọng. technicallySound=true chỉ khi thuật toán, đáp án, mã mẫu và test "
              "nhất quán, đề bài xác định rõ đầu vào/đầu ra và không có dữ kiện mâu thuẫn. Với câu trắc nghiệm, "
              "đáp án phải đúng và duy nhất theo nguồn. Với bài lập trình, tự giải độc lập bài toán và kiểm tra "
-             "referenceSolution cùng toàn bộ expectedOutput; không tin lời giải hay test do mô hình sinh. "
+             "referenceSolution cùng toàn bộ expectedOutput (tính kỹ chỉ số 0-based, phép đếm, tổng, làm tròn); "
+             "nếu test case dùng ký tự có dấu tiếng Việt trong C/C++ hoặc expectedOutput lệch dù chỉ 1 ký tự/số, BẮT BUỘC đánh dấu technicallySound=false. "
+             "Không tin lời giải hay test do mô hình sinh. "
              "Nếu không thể xác minh, đánh dấu false. Không nới lỏng tiêu chí để đủ số lượng."),
             ("human", f"Yêu cầu người dùng: {(instruction or '').strip() or 'Tạo nội dung chính xác theo tài liệu.'}\n"
              f"Bằng chứng tài liệu:\n{evidence[:12000]}\n\nCác mục cần kiểm định:\n{prompt_items}"),
