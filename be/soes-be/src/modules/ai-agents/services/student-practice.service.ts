@@ -10,7 +10,7 @@ import { choosePracticeDifficulty } from './practice-difficulty'
 import { studentInsights } from '../../learning-analytics/services/learning-analytics.service'
 import { selectWeakPracticeTopic } from './practice-focus'
 import { writeAuditLog } from '../../audit-logs/audit-log.writer'
-import { gradeProgrammingPracticeSet, practiceLanguage, runProgrammingPracticeSample, stripEmbeddedIoExample, wantsProgrammingPractice } from './programming-practice.service'
+import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPracticeSet, practiceLanguage, runProgrammingPracticeSample, stripEmbeddedIoExample, wantsProgrammingPractice } from './programming-practice.service'
 import { assertPracticeGenerationLease, withPracticeGenerationLease } from './practice-generation.lease'
 
 type PracticeQuestion = z.infer<typeof practiceDraftSchema>['questions'][number]
@@ -73,10 +73,16 @@ async function createPractice(studentId: string, userId: string, input: z.infer<
   let questions: Array<PracticeQuestion | ProgrammingQuestion>
   if (programming) {
     const language = practiceLanguage(input.instruction, material.subjectName)
-    const draft = await requestProgrammingPracticeDraftAgent({
-      ...request, count: input.count, language, excludedStems: [],
-    })
-    questions = draft.questions.slice(0, input.count)
+    questions = await collectVerifiedProgrammingQuestions(
+      input.count,
+      async (missing, excludedStems) => {
+        const draft = await requestProgrammingPracticeDraftAgent({
+          ...request, count: missing, language, excludedStems,
+        })
+        return draft.questions
+      },
+      (batch) => calibrateProgrammingDraft(batch, language),
+    )
   } else {
     questions = (await requestPracticeDraftAgent(request)).questions
   }

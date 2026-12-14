@@ -89,14 +89,15 @@ async function runCase(sourceCode: string, language: ProgrammingQuestion['langua
     if (result.status.id === 13) throw new AppError(503, 'Judge tạm thời không khả dụng')
     const actualOutput = (result.stdout ?? '').trim().replace(/\r\n/g, '\n')
     const expectedOutput = (test.expectedOutput ?? '').trim().replace(/\r\n/g, '\n')
-    const passed = (result.status.id === 3 || result.status.id === 4) && actualOutput === expectedOutput
+    const executedOk = result.status.id === 3 || result.status.id === 4
+    const passed = executedOk && actualOutput === expectedOutput
     const outcome = passed ? 'PASSED' : result.status.id === 6 ? 'COMPILE_ERROR'
       : result.status.id >= 7 && result.status.id <= 12 ? 'RUNTIME_ERROR'
       : result.status.id === 5 ? 'TIME_LIMIT_EXCEEDED' : 'OUTPUT_MISMATCH'
-    return { passed, outcome, judgeStatusId: result.status.id, judgeStatus: result.status.description, isUnavailable: false }
+    return { passed, executedOk, actualOutput, outcome, judgeStatusId: result.status.id, judgeStatus: result.status.description, isUnavailable: false }
   } catch (error) {
     logger.warn('Judge0 submission error during practice verification', { error: error instanceof Error ? error.message : String(error) })
-    return { passed: false, outcome: 'ERROR', judgeStatusId: null, judgeStatus: 'Judge unavailable', isUnavailable: true }
+    return { passed: false, executedOk: false, actualOutput: '', outcome: 'ERROR', judgeStatusId: null, judgeStatus: 'Judge unavailable', isUnavailable: true }
   }
 }
 
@@ -146,6 +147,61 @@ export async function verifyProgrammingDraft(questions: ProgrammingQuestion[], l
     verified.push(...batch.filter((_question, index) => passed[index]))
   }
   return verified
+}
+
+/**
+ * Runs each generated question's referenceSolution against all of its testCases on Judge0
+ * and replaces LLM-guessed expectedOutput with the actual stdout produced by referenceSolution.
+ * Drops questions whose referenceSolution fails to compile/run or produces empty output.
+ */
+export async function calibrateProgrammingDraft(questions: ProgrammingQuestion[], language: ProgrammingQuestion['language']) {
+  const calibrated: ProgrammingQuestion[] = []
+  let judgeUnavailable = false
+
+  const calibrateOne = async (question: ProgrammingQuestion, questionIndex: number): Promise<ProgrammingQuestion | null> => {
+    if (question.language !== language || !question.testCases.length ||
+      new Set(question.testCases.map(test => test.input)).size !== question.testCases.length) {
+      logger.warn('AI programming practice failed structural verification', { questionIndex })
+      return null
+    }
+    const updatedCases: ProgrammingQuestion['testCases'] = []
+    let correctedCount = 0
+    for (let testCaseIndex = 0; testCaseIndex < question.testCases.length; testCaseIndex += 1) {
+      const test = question.testCases[testCaseIndex]
+      const result = await runCase(question.referenceSolution, language, test)
+      if (result.isUnavailable) {
+        judgeUnavailable = true
+        return question
+      }
+      if (!result.executedOk || !result.actualOutput) {
+        logger.warn('AI programming practice referenceSolution failed Judge calibration', {
+          questionIndex, testCaseIndex, outcome: result.outcome, judgeStatusId: result.judgeStatusId,
+        })
+        return null
+      }
+      const originalExpected = test.expectedOutput.trim().replace(/\r\n/g, '\n')
+      if (result.actualOutput !== originalExpected) correctedCount += 1
+      updatedCases.push({ ...test, expectedOutput: result.actualOutput })
+    }
+    if (correctedCount > 0) {
+      logger.info('Calibrated AI programming practice expectedOutput from Judge0 referenceSolution', {
+        questionIndex, correctedCount, totalTestCases: updatedCases.length,
+      })
+    }
+    return { ...question, testCases: updatedCases }
+  }
+
+  for (let start = 0; start < questions.length; start += REFERENCE_CHECK_BATCH_SIZE) {
+    const batch = questions.slice(start, start + REFERENCE_CHECK_BATCH_SIZE)
+    const results = await Promise.all(batch.map((question, index) => calibrateOne(question, start + index)))
+    for (const item of results) {
+      if (item) calibrated.push(item)
+    }
+  }
+  if (judgeUnavailable) {
+    logger.warn('Judge0 unavailable during practice output calibration; keeping structurally valid drafts')
+  }
+  return calibrated
 }
 
 function isUnmodifiedStarter(sourceCode: string, question: ProgrammingQuestion): boolean {

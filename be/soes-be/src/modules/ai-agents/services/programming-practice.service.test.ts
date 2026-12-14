@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ValidationError } from '../../../errors/AppError'
 import { judge0Service } from '../../../lib/judge0'
-import { collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, stripEmbeddedIoExample, verifyProgrammingDraft } from './programming-practice.service'
+import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, stripEmbeddedIoExample, verifyProgrammingDraft } from './programming-practice.service'
 
 type Candidate = Awaited<ReturnType<Parameters<typeof collectVerifiedProgrammingQuestions>[1]>>[number]
 
@@ -209,4 +209,41 @@ test('stripEmbeddedIoExample removes trailing Input/Output example blocks withou
   )
   const clean = 'Cho một số nguyên dương n. Đầu vào gồm một số n; đầu ra là tổng các số từ 1 đến n.'
   assert.equal(stripEmbeddedIoExample(clean), clean)
+})
+
+test('calibrateProgrammingDraft replaces LLM-guessed expectedOutput with real Judge0 stdout and drops broken reference solutions', async context => {
+  const wrongOutputQuestion: Candidate = {
+    ...candidate('Đếm số từ trong dòng văn bản'),
+    language: 'CPP',
+    testCases: [
+      { input: 'Lap trinh C++ co ban', expectedOutput: '3' },
+      { input: '  Xin   chao  ', expectedOutput: '99' },
+    ],
+  }
+  const brokenQuestion: Candidate = {
+    ...candidate('Bài có referenceSolution biên dịch lỗi'),
+    language: 'CPP',
+    referenceSolution: 'int main() { syntax error }',
+  }
+
+  context.mock.method(judge0Service, 'submitAndPoll', async (submission: { source_code: string; stdin?: string }) => {
+    if (submission.source_code.includes('syntax error')) {
+      return {
+        stdout: null, stderr: null, compile_output: 'error', message: null,
+        status: { id: 6, description: 'Compilation Error' }, time: null, memory: null,
+      }
+    }
+    const wordCount = String((submission.stdin ?? '').trim().split(/\s+/).filter(Boolean).length)
+    return {
+      stdout: `${wordCount}\n`, stderr: null, compile_output: null, message: null,
+      status: { id: 4, description: 'Wrong Answer' }, time: '0.01', memory: 1024,
+    }
+  })
+
+  const calibrated = await calibrateProgrammingDraft([wrongOutputQuestion, brokenQuestion], 'CPP')
+  assert.equal(calibrated.length, 1)
+  assert.deepEqual(calibrated[0].testCases, [
+    { input: 'Lap trinh C++ co ban', expectedOutput: '5' },
+    { input: '  Xin   chao  ', expectedOutput: '2' },
+  ])
 })
