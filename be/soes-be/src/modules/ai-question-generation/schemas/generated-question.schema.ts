@@ -31,6 +31,7 @@ export const generatedQuestionSchema = z
     memoryLimitMb: z.number().int().min(16).max(2048),
     maxCodeSizeKb: z.number().int().min(1).max(1024),
     testCases: z.array(testCaseSchema).max(100),
+    referenceSolution: z.string().max(10000).nullable().optional(),
   })
   .superRefine((question, ctx) => {
     if (question.type === "PROGRAMMING") {
@@ -179,6 +180,12 @@ export const generatedQuestionsJsonSchema = {
                 isHidden: { type: "boolean" },
               },
             },
+          },
+          referenceSolution: {
+            type: "string",
+            nullable: true,
+            description:
+              "Chỉ dùng cho PROGRAMMING: chương trình lời giải chuẩn hoàn chỉnh đọc stdin và ghi stdout để tự kiểm chứng testCases; đặt null cho câu trắc nghiệm.",
           },
         },
       },

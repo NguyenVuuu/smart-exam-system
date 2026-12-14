@@ -43,7 +43,8 @@ export const programmingRules = [
   '  ```',
   '- Dùng dấu ngoặc kép thường ", tuyệt đối không escape thành \\".',
   '- Cấu hình tài nguyên phù hợp thuật toán: timeLimitMs 100-60000, memoryLimitMb 16-2048, maxCodeSizeKb 1-1024.',
-  '- Có ít nhất 1 test công khai khớp ví dụ; khi sinh mới có 2-4 test ẩn kiểm tra nhánh thường sai, biên hợp lệ và hiệu năng khi phù hợp. Tất cả input nằm trong ràng buộc, không trùng nhau.',
+  '- Có ít nhất 1 test công khai khớp ví dụ; khi sinh mới có 2-4 test ẩn kiểm tra nhánh thường sai, biên hợp lệ và hiệu năng khi phù hợp. Tất cả input nằm trong ràng buộc, không trùng nhau, và BẮT BUỘC chỉ dùng ký tự ASCII không dấu (không dùng tiếng Việt có dấu trong input/expectedOutput để tránh lệch byte UTF-8 trong C/C++).',
+  '- BẮT BUỘC điền referenceSolution là chương trình hoàn chỉnh đọc stdin và ghi stdout (đủ #include / import chuẩn) cho mỗi câu PROGRAMMING để hệ thống tự kiểm chứng testCases; đặt null cho câu trắc nghiệm.',
   '- Tự kiểm chứng expectedOutput bằng thuật toán; khớp chính xác định dạng stdout, chữ hoa/thường, xuống dòng \\n. Không thêm khoảng trắng thừa; không xuất lượng dữ liệu khổng lồ.',
   '- explanation nêu ý tưởng giải, các bước xử lý và độ phức tạp thời gian/bộ nhớ. Đối chiếu lời giải với ví dụ và từng test trước khi trả.',
 ].join('\n')

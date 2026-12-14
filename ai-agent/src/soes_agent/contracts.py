@@ -150,12 +150,12 @@ class ProgrammingPracticeTest(BaseModel):
 
 
 class ProgrammingPracticeQuestion(BaseModel):
-    stem: str = Field(min_length=80, max_length=2000)
+    stem: str = Field(min_length=80, max_length=2500)
     language: Literal["C", "CPP", "JAVA", "PYTHON"]
     starterCode: str = Field(max_length=2000)
     referenceSolution: str = Field(min_length=20, max_length=10000)
-    testCases: list[ProgrammingPracticeTest] = Field(min_length=2, max_length=3)
     explanation: str = Field(min_length=70, max_length=1000)
+    testCases: list[ProgrammingPracticeTest] = Field(min_length=2, max_length=3)
     supportQuote: str = Field(min_length=10, max_length=300)
     sourceLocation: str | None = Field(default=None, max_length=100)
     sourceUrls: list[str] = Field(default_factory=list, max_length=5)

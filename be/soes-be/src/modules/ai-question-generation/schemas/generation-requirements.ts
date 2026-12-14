@@ -21,7 +21,7 @@ export function buildGenerationResponseSchema(requirements: GenerationRequiremen
   const { extraction, questionCount, difficulty, targetQuestionType } = requirements
   const objectiveOnly = targetQuestionType === 'MULTIPLE_CHOICE'
   const omitted = new Set([
-    ...(objectiveOnly ? ['content', 'language', 'timeLimitMs', 'memoryLimitMb', 'maxCodeSizeKb', 'testCases'] : []),
+    ...(objectiveOnly ? ['content', 'language', 'timeLimitMs', 'memoryLimitMb', 'maxCodeSizeKb', 'testCases', 'referenceSolution'] : []),
     ...(targetQuestionType === 'PROGRAMMING' ? ['sourceLocation'] : []),
   ])
   const titleDescription = lang === 'en'

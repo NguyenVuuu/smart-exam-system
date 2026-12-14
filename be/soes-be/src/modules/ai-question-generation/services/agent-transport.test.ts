@@ -86,12 +86,12 @@ test('agent failure is returned without silently calling direct Gemini', async (
   assert.equal(fetchMock.mock.callCount(), 1)
 })
 
-test('malformed agent draft gets one correction attempt', async () => {
+test('malformed agent draft gets up to three attempts total', async () => {
   process.env.AI_AGENT_ENABLED = 'true'
   process.env.AI_AGENT_SHARED_SECRET = 'test-secret'
   const fetchMock = mock.method(globalThis, 'fetch', async () =>
     new Response(JSON.stringify({ unexpected: true }), { status: 200 }))
   await assert.rejects(generateWithQuestionAgent(request), error =>
     error instanceof AppError && error.statusCode === 422)
-  assert.equal(fetchMock.mock.callCount(), 2)
+  assert.equal(fetchMock.mock.callCount(), 3)
 })

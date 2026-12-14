@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ValidationError } from '../../../errors/AppError'
 import { judge0Service } from '../../../lib/judge0'
-import { collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, verifyProgrammingDraft } from './programming-practice.service'
+import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, normalizePracticeIoText, stripEmbeddedIoExample, verifyProgrammingDraft } from './programming-practice.service'
 
 type Candidate = Awaited<ReturnType<Parameters<typeof collectVerifiedProgrammingQuestions>[1]>>[number]
 
@@ -191,4 +191,65 @@ test('skips Judge for unmodified starter code and short-circuits on compile erro
     { passedTestCases: 0, totalTestCases: 3, score: 0 },
   ])
   assert.equal(calls, 3)
+})
+
+test('stripEmbeddedIoExample removes trailing Input/Output example blocks without touching normal descriptions', () => {
+  const withIo = [
+    'Cho một danh sách gồm n điểm số của sinh viên được lưu trữ trong một mảng. In ra điểm trung bình và điểm lớn nhất.',
+    'Input:',
+    '5',
+    '7.5 8.0 6.5 9.0 8.5',
+    'Output:',
+    'Trung binh: 7.90',
+    'Lon nhat: 9.00',
+  ].join('\n')
+  assert.equal(
+    stripEmbeddedIoExample(withIo),
+    'Cho một danh sách gồm n điểm số của sinh viên được lưu trữ trong một mảng. In ra điểm trung bình và điểm lớn nhất.',
+  )
+  const clean = 'Cho một số nguyên dương n. Đầu vào gồm một số n; đầu ra là tổng các số từ 1 đến n.'
+  assert.equal(stripEmbeddedIoExample(clean), clean)
+})
+
+test('calibrateProgrammingDraft replaces LLM-guessed expectedOutput with real Judge0 stdout and drops broken reference solutions', async context => {
+  const wrongOutputQuestion: Candidate = {
+    ...candidate('Đếm số từ trong dòng văn bản'),
+    language: 'CPP',
+    testCases: [
+      { input: 'Lap trinh C++ co ban', expectedOutput: '3' },
+      { input: '  Xin   chao  ', expectedOutput: '99' },
+    ],
+  }
+  const brokenQuestion: Candidate = {
+    ...candidate('Bài có referenceSolution biên dịch lỗi'),
+    language: 'CPP',
+    referenceSolution: 'int main() { syntax error }',
+  }
+
+  context.mock.method(judge0Service, 'submitAndPoll', async (submission: { source_code: string; stdin?: string }) => {
+    if (submission.source_code.includes('syntax error')) {
+      return {
+        stdout: null, stderr: null, compile_output: 'error', message: null,
+        status: { id: 6, description: 'Compilation Error' }, time: null, memory: null,
+      }
+    }
+    const wordCount = String((submission.stdin ?? '').trim().split(/\s+/).filter(Boolean).length)
+    return {
+      stdout: `${wordCount}\n`, stderr: null, compile_output: null, message: null,
+      status: { id: 4, description: 'Wrong Answer' }, time: '0.01', memory: 1024,
+    }
+  })
+
+  const calibrated = await calibrateProgrammingDraft([wrongOutputQuestion, brokenQuestion], 'CPP')
+  assert.equal(calibrated.length, 1)
+  assert.deepEqual(calibrated[0].testCases, [
+    { input: 'Lap trinh C++ co ban', expectedOutput: '5' },
+    { input: '  Xin   chao', expectedOutput: '2' },
+  ])
+})
+
+test('normalizePracticeIoText decodes escaped newlines/tabs and trims trailing newlines', () => {
+  assert.equal(normalizePracticeIoText('7.83\\n'), '7.83')
+  assert.equal(normalizePracticeIoText('3\\n8.5 7.0 8.0\\n'), '3\n8.5 7.0 8.0')
+  assert.equal(normalizePracticeIoText('1\\t2\\r\\n3\\r\\n'), '1\t2\n3')
 })

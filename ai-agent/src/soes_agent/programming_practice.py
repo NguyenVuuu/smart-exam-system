@@ -18,48 +18,114 @@ from .web_retrieval import retrieve_programming_web
 
 logger = logging.getLogger(__name__)
 
+_EMBEDDED_IO_EXAMPLE_RE = re.compile(
+    r"(?:\r?\n)+\s*(?:#{1,4}\s*)?(?:\*{0,2}(?:ví\s*dụ(?:\s*(?:mẫu|minh\s*họa))?|sample\s*i/o|example)\s*:?\*{0,2}\s*(?:\r?\n)+\s*)?"
+    r"(?:#{1,4}\s*)?\*{0,2}(?:sample\s+input|ví\s*dụ\s*đầu\s*vào|input|đầu\s*vào\s*mẫu)\s*:\*{0,2}"
+    r"[\s\S]*?"
+    r"(?:#{1,4}\s*)?\*{0,2}(?:sample\s+output|ví\s*dụ\s*đầu\s*ra|output|đầu\s*ra\s*mẫu)\s*:\*{0,2}[\s\S]*$",
+    re.IGNORECASE,
+)
+
+
+def normalize_stem_headings(stem: str) -> str:
+    """Fix minor LLM typos or stray non-Vietnamese tokens in Markdown section headings."""
+    stem = re.sub(
+        r"^(#{1,4}\s*)Định\s+dạng[^\r\n]*?(?:\(\s*Input\s*\)|\bInput\b)\s*:?\s*$",
+        r"\1Định dạng đầu vào (Input)",
+        stem,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    stem = re.sub(
+        r"^(#{1,4}\s*)Định\s+dạng[^\r\n]*?(?:\(\s*Output\s*\)|\bOutput\b)\s*:?\s*$",
+        r"\1Định dạng đầu ra (Output)",
+        stem,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    return stem
+
+
+def strip_embedded_io_example(stem: str) -> str:
+    """Remove trailing Input/Output example blocks already displayed separately from testCases[0]."""
+    cleaned = _EMBEDDED_IO_EXAMPLE_RE.sub("", stem).rstrip()
+    result = cleaned if len(cleaned) >= 40 else stem.strip()
+    return normalize_stem_headings(result)
+
+
+def normalize_io_text(text: str, *, strip_all: bool = False) -> str:
+    """Decode literal escaped newlines/tabs from LLM JSON output and remove trailing newlines."""
+    decoded = (
+        text.replace("\\r\\n", "\n")
+        .replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\r\n", "\n")
+    )
+    return decoded.strip() if strip_all else decoded.rstrip()
+
+
+_MALFORMED_USING_RE = re.compile(r"^(\s*)#\s*(using\b.*)$", re.MULTILINE)
+_MALFORMED_INCLUDE_RE = re.compile(
+    r"^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b|using\b)"
+    r"([a-zA-Z0-9_./+]+)>?\s*$",
+    re.MULTILINE,
+)
+
+
+def normalize_code_text(code: str, language: str = "") -> str:
+    """Decode literal escaped newlines/tabs and fix malformed C/C++ directives."""
+    cleaned = code.replace("\r\n", "\n")
+    if "\n" not in cleaned and "\\n" in cleaned:
+        cleaned = (
+            cleaned.replace("\\r\\n", "\n")
+            .replace("\\n", "\n")
+            .replace("\\t", "\t")
+            .replace('\\"', '"')
+        )
+    if language in ("C", "CPP"):
+        cleaned = _MALFORMED_USING_RE.sub(r"\1\2", cleaned)
+        cleaned = _MALFORMED_INCLUDE_RE.sub(r"\1#include <\2>", cleaned)
+    return cleaned
+
 
 def add_standard_imports(question: ProgrammingPracticeQuestion) -> ProgrammingPracticeQuestion:
-    """Ensure the starter frame includes common standard-library imports used by the solution."""
-    code = f"{question.starterCode}\n{question.referenceSolution}"
-    starter = question.starterCode
+    """Ensure starterCode and referenceSolution include common standard-library imports."""
+    starter = normalize_code_text(question.starterCode, question.language)
+    reference = normalize_code_text(question.referenceSolution, question.language)
+    code = f"{starter}\n{reference}"
     if question.language == "JAVA":
-        imports = []
-        needed = set(re.findall(r"\b(Scanner|Arrays|Collections|ArrayList|List|Map|Set|HashMap|HashSet|Queue|Deque)\b", code))
-        if needed and "import java.util.*;" not in starter:
-            existing = set(re.findall(r"import\s+java\.util\.(\w+)\s*;", starter))
-            imports.extend(f"import java.util.{name};" for name in sorted(needed - existing))
-        if "BigInteger" in code and "import java.math.BigInteger;" not in starter:
-            imports.append("import java.math.BigInteger;")
-        if imports:
-            starter = "\n".join([*imports, starter.lstrip()])
+        def ensure_java(src: str) -> str:
+            imports = []
+            needed = set(re.findall(r"\b(Scanner|Arrays|Collections|ArrayList|List|Map|Set|HashMap|HashSet|Queue|Deque)\b", code))
+            if needed and "import java.util.*;" not in src:
+                existing = set(re.findall(r"import\s+java\.util\.(\w+)\s*;", src))
+                imports.extend(f"import java.util.{name};" for name in sorted(needed - existing))
+            if "BigInteger" in code and "import java.math.BigInteger;" not in src:
+                imports.append("import java.math.BigInteger;")
+            return "\n".join([*imports, src.lstrip()]) if imports else src
+        starter, reference = ensure_java(starter), ensure_java(reference)
     elif question.language == "C":
-        headers = []
         mapping = ((r"\b(printf|scanf|puts|gets|fgets|FILE|EOF)\b", "stdio.h"),
                    (r"\b(strlen|strcmp|strcpy|strcat|memcpy|memset|strtok)\b", "string.h"),
                    (r"\b(malloc|calloc|realloc|free|abs|atoi|qsort)\b", "stdlib.h"),
                    (r"\b(sqrt|pow|ceil|floor|round)\b", "math.h"))
-        for pattern, header in mapping:
-            directive = f"#include <{header}>"
-            if re.search(pattern, code) and directive not in starter:
-                headers.append(directive)
-        if headers:
-            starter = "\n".join([*headers, starter.lstrip()])
+        def ensure_c(src: str) -> str:
+            headers = [f"#include <{h}>" for pat, h in mapping if re.search(pat, code) and f"#include <{h}>" not in src]
+            return "\n".join([*headers, src.lstrip()]) if headers else src
+        starter, reference = ensure_c(starter), ensure_c(reference)
     elif question.language == "CPP":
-        mapping = ((r"\b(sort|reverse|find|count|lower_bound|upper_bound|min|max)\s*\(", "algorithm"),
+        mapping = ((r"\b(cin|cout|cerr|endl)\b", "iostream"),
+                   (r"\b(fixed|setprecision|setw)\b", "iomanip"),
+                   (r"\b(stringstream|istringstream|ostringstream)\b", "sstream"),
+                   (r"\b(sort|reverse|find|count|lower_bound|upper_bound|min|max)\s*\(", "algorithm"),
                    (r"\b(accumulate)\s*\(", "numeric"),
                    (r"\b(vector)\b", "vector"), (r"\b(string|getline|to_string)\b", "string"),
                    (r"\b(queue|priority_queue)\b", "queue"), (r"\b(stack)\b", "stack"),
                    (r"\b(set)\b", "set"), (r"\b(map)\b", "map"),
-                   (r"\b(sqrt|pow|abs)\s*\(", "cmath"))
-        headers = []
-        for pattern, header in mapping:
-            directive = f"#include <{header}>"
-            if re.search(pattern, code) and directive not in starter:
-                headers.append(directive)
-        if headers:
-            starter = "\n".join([*headers, starter.lstrip()])
-    return question.model_copy(update={"starterCode": starter})
+                   (r"\b(sqrt|pow|abs|ceil|floor|round)\s*\(", "cmath"))
+        def ensure_cpp(src: str) -> str:
+            headers = [f"#include <{h}>" for pat, h in mapping if re.search(pat, code) and f"#include <{h}>" not in src]
+            return "\n".join([*headers, src.lstrip()]) if headers else src
+        starter, reference = ensure_cpp(starter), ensure_cpp(reference)
+    return question.model_copy(update={"starterCode": starter, "referenceSolution": reference})
 
 
 def review_programming_questions(questions: list[ProgrammingPracticeQuestion], source: str,
@@ -100,7 +166,20 @@ def parse_candidates(response: object, evidence: dict[str, str]) -> list[Program
                            [(error["loc"], error["type"]) for error in exc.errors()])
             continue
         quote = evidence.get(question.supportQuote.strip().upper())
-        candidates.append(question.model_copy(update={"supportQuote": quote}) if quote else question)
+        normalized_tests = [
+            test.model_copy(update={
+                "input": normalize_io_text(test.input),
+                "expectedOutput": normalize_io_text(test.expectedOutput, strip_all=True) or test.expectedOutput.strip(),
+            })
+            for test in question.testCases
+        ]
+        updates: dict[str, object] = {
+            "stem": strip_embedded_io_example(question.stem),
+            "testCases": normalized_tests,
+        }
+        if quote:
+            updates["supportQuote"] = quote
+        candidates.append(question.model_copy(update=updates))
     return candidates
 
 
@@ -149,20 +228,36 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
         ])[:4000]
         output_lang_rule = (
             "Write every problem statement (stem) and algorithm explanation in clear, natural English (even if the source text is in another language). "
+            "Format `stem` in clean Markdown with exactly 4 sections:\n"
+            "### Problem Description\n(clear statement of what to solve)\n"
+            "### Input Format\n(exact lines read from stdin)\n"
+            "### Output Format\n(exact stdout format, casing, and decimal precision)\n"
+            "### Constraints\n(plain bounds like `1 <= n <= 1000`, no complex LaTeX)\n"
             if lang == "en" else
             "Viết đề bài (stem) và giải thích thuật toán bằng tiếng Việt có dấu đầy đủ. "
+            "Trình bày `stem` bằng Markdown chuẩn gồm đúng 4 đề mục rõ ràng:\n"
+            "### Mô tả bài toán\n(nêu rõ yêu cầu bài toán cần giải quyết)\n"
+            "### Định dạng đầu vào (Input)\n(mô tả rõ từng dòng dữ liệu đọc từ stdin)\n"
+            "### Định dạng đầu ra (Output)\n(mô tả chính xác định dạng kết quả in ra stdout, chữ hoa/thường, số chữ số thập phân nếu có)\n"
+            "### Ràng buộc\n(ghi giới hạn số học đơn giản như `1 <= n <= 1000`, không dùng LaTeX phức tạp)\n"
         )
         messages = [
             ("system", "Tạo bài luyện viết chương trình dựa trên kiến thức tài liệu và tri thức thuật toán chuẩn. "
              + output_lang_rule +
-             "Mỗi bài phải độc lập, có đầu vào, đầu ra, giới hạn và ví dụ cụ thể; stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang. "
+             "Dùng dấu ngoặc kép thường \", tuyệt đối không escape thành \\\". "
+             "Mỗi bài phải độc lập, stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang; "
+             "TUYỆT ĐỐI KHÔNG chèn mục `### Ví dụ mẫu` hay khối ví dụ Input/Output vào trong `stem` vì giao diện đã tự hiển thị ví dụ từ `testCases[0]`. "
              "Yêu cầu của người học là ràng buộc trọng tâm: mọi bài phải tập trung trực tiếp vào đúng chủ đề/kỹ thuật đó. "
              "Tài liệu cung cấp phạm vi kiến thức; hãy tự do vận dụng tư duy thuật toán để thiết kế các bài toán phong phú, đa dạng xoay quanh chủ đề. "
              "Với yêu cầu ngắn như 'vòng lặp' hay 'mảng', hãy tạo bài mà lời giải thực sự cần dùng cấu trúc đó. "
              "referenceSolution là chương trình hoàn chỉnh đọc stdin và ghi stdout, không đọc tệp hoặc mạng. "
-             "Tạo 2-3 test case có input khác nhau, expectedOutput chính xác với referenceSolution, "
-             "gồm trường hợp biên. starterCode chỉ là khung, không chứa lời giải. "
-             "explanation BẮT BUỘC phải giải thích thuật toán và các bước xử lý cụ thể (nêu rõ các biến cần khai báo, cách đọc dữ liệu đầu vào stdin, cách duyệt vòng lặp/mảng, điều kiện rẽ nhánh và cách in kết quả ra stdout); TUYỆT ĐỐI KHÔNG viết chung chung, KHÔNG được chỉ nhắc lại đề bài (tuyệt đối KHÔNG viết kiểu 'Bài toán yêu cầu sử dụng...'). "
+             "starterCode chỉ là khung, không chứa lời giải. "
+             "explanation BẮT BUỘC nêu ý tưởng giải, các bước xử lý cụ thể (khai báo biến, cách đọc stdin, duyệt vòng lặp/mảng, điều kiện rẽ nhánh, cách in stdout) và độ phức tạp; TUYỆT ĐỐI KHÔNG chỉ nhắc lại đề bài. "
+             "Tạo 2-3 test case có input nằm trong ràng buộc, khác nhau, gồm trường hợp biên; ưu tiên dữ liệu gọn, rõ ràng để tính toán chuẩn xác. "
+             "BẮT BUỘC mọi `input` và `expectedOutput` trong `testCases` CHỈ dùng ký tự ASCII không dấu (tuyệt đối KHÔNG dùng tiếng Việt có dấu trong test case để tránh sai lệch chỉ số byte UTF-8 trong C/C++). "
+             "BẮT BUỘC tự kiểm chứng từng expectedOutput bằng cách chạy tay từng bước theo đúng thuật toán của referenceSolution trên từng input trước khi trả về "
+             "(kiểm tra thật kỹ chỉ số 0-based, phép đếm, tổng, trung bình, làm tròn số thập phân, định dạng stdout và chữ hoa/thường); "
+             "không thêm khoảng trắng thừa và không viết ký tự '\\n' literal ở cuối input/expectedOutput. "
              "supportQuote phải là ID EVIDENCE của đoạn kiến thức hỗ trợ. "
              "Đảm bảo các bài toán không trùng lặp ý tưởng."),
             ("human", f"Tạo đúng {size} bài viết mã khác nhau. Ngôn ngữ lập trình: {request.language}. "
@@ -178,6 +273,15 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
                 response = await structured.ainvoke(messages)
         parsed = parse_candidates(response, evidence)
         reviewed, issues = review_programming_questions(parsed, source, request)
+        if reviewed:
+            with measure_stage("programming.verify", len(reviewed)):
+                verified_indices = await verify_instruction_fulfillment(
+                    model, request.instruction, reviewed, evidence=source_message,
+                )
+            rejected_stems.extend(
+                question.stem for idx, question in enumerate(reviewed) if idx not in verified_indices
+            )
+            reviewed = [question for idx, question in enumerate(reviewed) if idx in verified_indices]
         return [add_standard_imports(question) for question in reviewed[:size]]
 
     for attempt in range(3):

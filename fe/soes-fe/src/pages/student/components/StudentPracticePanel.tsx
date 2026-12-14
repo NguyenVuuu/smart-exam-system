@@ -172,7 +172,16 @@ export default function StudentPracticePanel({ materials, topics, initialTopicId
     {current && !creating && <div className="space-y-4">
       {current.completedAt && <p className="font-semibold text-blue-700">Kết quả: {current.score}/{current.items.length} câu đúng</p>}
       {current.items.slice(page * 5, (page + 1) * 5).map((item) => <fieldset key={item.id} className="space-y-2 rounded-xl border border-slate-200 p-4">
-        <legend className="whitespace-pre-wrap px-1 font-medium text-slate-900">Câu {item.orderIndex}: {item.stem}</legend>
+        {item.kind === 'CHOICE' ? (
+          <legend className="whitespace-pre-wrap px-1 font-medium text-slate-900">Câu {item.orderIndex}: {item.stem}</legend>
+        ) : (
+          <>
+            <legend className="px-1 font-semibold text-slate-900">Câu {item.orderIndex} · Lập trình ({item.language})</legend>
+            <div className="!mt-0 rounded-lg bg-slate-50/70 px-3 pb-3 pt-1.5 text-sm text-slate-800 [&>*:first-child]:mt-0 [&_h2:first-child]:mt-0 [&_h3:first-child]:mt-0">
+              <AgentAnswerMarkdown text={item.stem} />
+            </div>
+          </>
+        )}
         {item.kind === 'CHOICE' ? item.options.map((option, index) => <label key={index} className="flex items-start gap-2 text-sm text-slate-700">
           <input type="radio" name={item.id} checked={(item.result?.selectedIndex ?? choices[item.id]) === index}
             disabled={!!current.completedAt || busy} onChange={() => setChoices((previous) => ({ ...previous, [item.id]: index }))} />
