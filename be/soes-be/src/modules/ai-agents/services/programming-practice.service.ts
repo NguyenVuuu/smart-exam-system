@@ -164,8 +164,8 @@ export async function verifyProgrammingDraft(questions: ProgrammingQuestion[], l
 
 /**
  * Runs each generated question's referenceSolution against all of its testCases on Judge0
- * and replaces LLM-guessed expectedOutput with the actual stdout produced by referenceSolution.
- * Drops questions whose referenceSolution fails to compile/run or produces empty output.
+ * in a single parallel pass (no AI retries) and replaces LLM-guessed expectedOutput
+ * with the actual stdout produced by referenceSolution.
  */
 export async function calibrateProgrammingDraft(questions: ProgrammingQuestion[], language: ProgrammingQuestion['language']) {
   const calibrated: ProgrammingQuestion[] = []
@@ -177,11 +177,14 @@ export async function calibrateProgrammingDraft(questions: ProgrammingQuestion[]
       logger.warn('AI programming practice failed structural verification', { questionIndex })
       return null
     }
+    const results = await Promise.all(
+      question.testCases.map((test) => runCase(question.referenceSolution, language, test)),
+    )
     const updatedCases: ProgrammingQuestion['testCases'] = []
     let correctedCount = 0
     for (let testCaseIndex = 0; testCaseIndex < question.testCases.length; testCaseIndex += 1) {
       const test = question.testCases[testCaseIndex]
-      const result = await runCase(question.referenceSolution, language, test)
+      const result = results[testCaseIndex]
       if (result.isUnavailable) {
         judgeUnavailable = true
         return question
