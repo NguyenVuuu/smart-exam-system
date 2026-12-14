@@ -33,6 +33,17 @@ def strip_embedded_io_example(stem: str) -> str:
     return cleaned if len(cleaned) >= 40 else stem.strip()
 
 
+def normalize_io_text(text: str, *, strip_all: bool = False) -> str:
+    """Decode literal escaped newlines/tabs from LLM JSON output and remove trailing newlines."""
+    decoded = (
+        text.replace("\\r\\n", "\n")
+        .replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\r\n", "\n")
+    )
+    return decoded.strip() if strip_all else decoded.rstrip()
+
+
 def add_standard_imports(question: ProgrammingPracticeQuestion) -> ProgrammingPracticeQuestion:
     """Ensure the starter frame includes common standard-library imports used by the solution."""
     code = f"{question.starterCode}\n{question.referenceSolution}"
@@ -114,7 +125,17 @@ def parse_candidates(response: object, evidence: dict[str, str]) -> list[Program
                            [(error["loc"], error["type"]) for error in exc.errors()])
             continue
         quote = evidence.get(question.supportQuote.strip().upper())
-        updates: dict[str, object] = {"stem": strip_embedded_io_example(question.stem)}
+        normalized_tests = [
+            test.model_copy(update={
+                "input": normalize_io_text(test.input),
+                "expectedOutput": normalize_io_text(test.expectedOutput, strip_all=True) or test.expectedOutput.strip(),
+            })
+            for test in question.testCases
+        ]
+        updates: dict[str, object] = {
+            "stem": strip_embedded_io_example(question.stem),
+            "testCases": normalized_tests,
+        }
         if quote:
             updates["supportQuote"] = quote
         candidates.append(question.model_copy(update=updates))
@@ -179,8 +200,11 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
              "Tài liệu cung cấp phạm vi kiến thức; hãy tự do vận dụng tư duy thuật toán để thiết kế các bài toán phong phú, đa dạng xoay quanh chủ đề. "
              "Với yêu cầu ngắn như 'vòng lặp' hay 'mảng', hãy tạo bài mà lời giải thực sự cần dùng cấu trúc đó. "
              "referenceSolution là chương trình hoàn chỉnh đọc stdin và ghi stdout, không đọc tệp hoặc mạng. "
-             "Tạo 2-3 test case có input khác nhau, expectedOutput chính xác với referenceSolution, "
-             "gồm trường hợp biên. starterCode chỉ là khung, không chứa lời giải. "
+             "Tạo 2-3 test case có input khác nhau, gồm trường hợp biên. "
+             "BẮT BUỘC tự chạy tay từng bước theo đúng thuật toán của referenceSolution trên từng input để tự kiểm chứng expectedOutput chính xác tuyệt đối "
+             "(kiểm tra kỹ phép đếm, tổng, trung bình, làm tròn số thập phân, định dạng stdout và chữ hoa/thường); "
+             "KHÔNG thêm khoảng trắng thừa và KHÔNG viết ký tự '\\n' literal ở cuối input/expectedOutput. "
+             "starterCode chỉ là khung, không chứa lời giải. "
              "explanation BẮT BUỘC phải giải thích thuật toán và các bước xử lý cụ thể (nêu rõ các biến cần khai báo, cách đọc dữ liệu đầu vào stdin, cách duyệt vòng lặp/mảng, điều kiện rẽ nhánh và cách in kết quả ra stdout); TUYỆT ĐỐI KHÔNG viết chung chung, KHÔNG được chỉ nhắc lại đề bài (tuyệt đối KHÔNG viết kiểu 'Bài toán yêu cầu sử dụng...'). "
              "supportQuote phải là ID EVIDENCE của đoạn kiến thức hỗ trợ. "
              "Đảm bảo các bài toán không trùng lặp ý tưởng."),
