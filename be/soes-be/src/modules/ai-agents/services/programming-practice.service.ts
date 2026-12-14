@@ -32,16 +32,19 @@ export function normalizePracticeIoText(text: string): string {
     .trimEnd()
 }
 
+const MALFORMED_INCLUDE_RE =
+  /^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b)([a-zA-Z0-9_./+]+)>?\s*$/gm
+
 export function normalizePracticeCodeText(code: string): string {
-  const cleaned = code.replace(/\r\n/g, '\n')
+  let cleaned = code.replace(/\r\n/g, '\n')
   if (!cleaned.includes('\n') && cleaned.includes('\\n')) {
-    return cleaned
+    cleaned = cleaned
       .replace(/\\r\\n/g, '\n')
       .replace(/\\n/g, '\n')
       .replace(/\\t/g, '\t')
       .replace(/\\"/g, '"')
   }
-  return cleaned
+  return cleaned.replace(MALFORMED_INCLUDE_RE, '$1#include <$2>')
 }
 
 export async function collectVerifiedProgrammingQuestions(desiredCount: number,
