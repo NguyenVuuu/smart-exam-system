@@ -116,10 +116,10 @@ def _build_sub_schema(base_schema: dict[str, Any], count: int, *, programming_on
             items["required"] = [field for field in items["required"] if field != "sourceLocation"]
     else:
         props["type"]["enum"] = [t for t in type_enum if t != "PROGRAMMING"]
-        for field in ("content", "language", "timeLimitMs", "memoryLimitMb", "maxCodeSizeKb", "testCases"):
+        for field in ("content", "language", "timeLimitMs", "memoryLimitMb", "maxCodeSizeKb", "testCases", "referenceSolution"):
             props.pop(field, None)
         if isinstance(items.get("required"), list):
-            omitted = {"content", "language", "timeLimitMs", "memoryLimitMb", "maxCodeSizeKb", "testCases"}
+            omitted = {"content", "language", "timeLimitMs", "memoryLimitMb", "maxCodeSizeKb", "testCases", "referenceSolution"}
             items["required"] = [field for field in items["required"] if field not in omitted]
     return schema
 

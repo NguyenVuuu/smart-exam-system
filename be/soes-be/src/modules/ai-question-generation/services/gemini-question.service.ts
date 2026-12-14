@@ -12,6 +12,7 @@ import { mergeCorrections, reviewError, reviewGeneratedResponse, type Generation
 import type { ReportGenerationProgress } from './generation-progress'
 import { describeValidationError, geminiErrorDiagnostics, toGeminiError } from './gemini-generation.errors'
 import { generationThinkingConfig, generationTokenLimit } from './gemini-generation.config'
+import { calibrateTeacherProgrammingQuestions } from './teacher-programming-calibration'
 
 interface GeminiGenerationRequest extends GenerationRequirements {
   contents: AiInputContent[]
@@ -106,7 +107,7 @@ async function generateReviewedQuestions(request: GeminiGenerationRequest, useAg
         const finalReview = reviewGeneratedResponse(JSON.stringify({ questions }), request)
         if (finalReview.issues.length) throw new ValidationError(reviewError(finalReview))
         logger.info('AI generation validated', { count: questions.length, attempts: attempt + 1, elapsedMs: Date.now() - startedAt })
-        return questions
+        return await calibrateTeacherProgrammingQuestions(questions)
       } catch (error) {
         const reason = describeValidationError(error)
         if (attempt !== 0 || !reason) throw error
