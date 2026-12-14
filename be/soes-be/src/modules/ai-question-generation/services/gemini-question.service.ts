@@ -12,6 +12,7 @@ import { mergeCorrections, reviewError, reviewGeneratedResponse, type Generation
 import type { ReportGenerationProgress } from './generation-progress'
 import { describeValidationError, geminiErrorDiagnostics, toGeminiError } from './gemini-generation.errors'
 import { generationThinkingConfig, generationTokenLimit } from './gemini-generation.config'
+import { calibrateTeacherProgrammingQuestions } from './teacher-programming-calibration'
 
 interface GeminiGenerationRequest extends GenerationRequirements {
   contents: AiInputContent[]
@@ -38,8 +39,9 @@ async function generateReviewedQuestions(request: GeminiGenerationRequest, useAg
   let previousReview: GenerationReview | undefined
   let validationReason = ''
 
+  const MAX_ATTEMPTS = 3
   try {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const remainingMs = deadline - Date.now()
       if (remainingMs <= 0 || signal.aborted) throw new DOMException('AI generation timeout', 'TimeoutError')
       const attemptStartedAt = Date.now()
@@ -91,30 +93,72 @@ async function generateReviewedQuestions(request: GeminiGenerationRequest, useAg
         const review = reviewGeneratedResponse(response.text, currentRequest)
         if (review.issues.length) {
           logger.warn('AI generation requires correction', {
-            model: request.model, elapsedMs: Date.now() - startedAt,
+            model: request.model, attempt: attempt + 1, elapsedMs: Date.now() - startedAt,
             acceptedCount: review.slots.filter(Boolean).length,
             correctionCount: review.slots.filter(item => item === null).length,
             issues: review.issues.slice(0, 20).map(({ path, code }) => ({ path, code })),
           })
-          if (attempt > 0) throw new ValidationError(reviewError(review))
-          previousReview = review
-          currentRequest = { ...request, questionCount: review.slots.filter(item => item === null).length }
-          continue
+          // Merge any newly accepted valid questions into previousReview slots
+          const newlyValid = review.slots.filter((item): item is GeneratedQuestion => item !== null)
+          if (previousReview) {
+            let fillIdx = 0
+            const mergedSlots = previousReview.slots.map(slot => slot ?? newlyValid[fillIdx++] ?? null)
+            previousReview = { slots: mergedSlots, issues: review.issues, rejected: review.rejected }
+          } else {
+            previousReview = review
+          }
+          const missingCount = previousReview.slots.filter(item => item === null).length
+          if (missingCount === 0) {
+            const complete = previousReview.slots.filter((item): item is GeneratedQuestion => item !== null)
+            logger.info('AI generation validated', { count: complete.length, attempts: attempt + 1, elapsedMs: Date.now() - startedAt })
+            return await calibrateTeacherProgrammingQuestions(complete)
+          }
+          if (attempt < MAX_ATTEMPTS - 1) {
+            currentRequest = { ...request, questionCount: missingCount }
+            continue
+          }
+          const partialValid = previousReview.slots.filter((item): item is GeneratedQuestion => item !== null)
+          if (partialValid.length > 0) {
+            logger.warn('AI generation returning partial valid questions after retries', {
+              acceptedCount: partialValid.length, requestedCount: request.questionCount,
+            })
+            return await calibrateTeacherProgrammingQuestions(partialValid)
+          }
+          throw new ValidationError(reviewError(review))
         }
         const replacements = review.slots.filter((item): item is GeneratedQuestion => item !== null)
         const questions = previousReview ? mergeCorrections(previousReview, replacements) : replacements
         const finalReview = reviewGeneratedResponse(JSON.stringify({ questions }), request)
-        if (finalReview.issues.length) throw new ValidationError(reviewError(finalReview))
+        if (finalReview.issues.length) {
+          const validOnly = finalReview.slots.filter((item): item is GeneratedQuestion => item !== null)
+          if (attempt < MAX_ATTEMPTS - 1) {
+            previousReview = finalReview
+            currentRequest = { ...request, questionCount: finalReview.slots.filter(item => item === null).length }
+            continue
+          }
+          if (validOnly.length > 0) {
+            return await calibrateTeacherProgrammingQuestions(validOnly)
+          }
+          throw new ValidationError(reviewError(finalReview))
+        }
         logger.info('AI generation validated', { count: questions.length, attempts: attempt + 1, elapsedMs: Date.now() - startedAt })
-        return questions
+        return await calibrateTeacherProgrammingQuestions(questions)
       } catch (error) {
         const reason = describeValidationError(error)
-        if (attempt !== 0 || !reason) throw error
+        if (attempt >= MAX_ATTEMPTS - 1 || !reason) {
+          const fallbackValid = previousReview?.slots.filter((item): item is GeneratedQuestion => item !== null) ?? []
+          if (fallbackValid.length > 0) {
+            logger.warn('AI generation returning accumulated valid questions after retry error', {
+              acceptedCount: fallbackValid.length, requestedCount: request.questionCount,
+            })
+            return await calibrateTeacherProgrammingQuestions(fallbackValid)
+          }
+          throw error
+        }
         validationReason = reason
-        previousReview = undefined
-        currentRequest = request
+        if (!previousReview) currentRequest = request
         logger.warn('AI generation requires correction', {
-          model: request.model, elapsedMs: Date.now() - startedAt,
+          model: request.model, attempt: attempt + 1, elapsedMs: Date.now() - startedAt,
           errorType: error instanceof SyntaxError ? 'JSON' : 'REQUIREMENTS',
         })
       }

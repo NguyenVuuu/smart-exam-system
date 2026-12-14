@@ -10,7 +10,7 @@ import { choosePracticeDifficulty } from './practice-difficulty'
 import { studentInsights } from '../../learning-analytics/services/learning-analytics.service'
 import { selectWeakPracticeTopic } from './practice-focus'
 import { writeAuditLog } from '../../audit-logs/audit-log.writer'
-import { gradeProgrammingPracticeSet, practiceLanguage, runProgrammingPracticeSample, wantsProgrammingPractice } from './programming-practice.service'
+import { calibrateProgrammingDraft, gradeProgrammingPracticeSet, normalizePracticeCodeText, normalizePracticeIoText, practiceLanguage, runProgrammingPracticeSample, stripEmbeddedIoExample, wantsProgrammingPractice } from './programming-practice.service'
 import { assertPracticeGenerationLease, withPracticeGenerationLease } from './practice-generation.lease'
 
 type PracticeQuestion = z.infer<typeof practiceDraftSchema>['questions'][number]
@@ -21,8 +21,9 @@ function publicItem(item: { id: string; orderIndex: number; snapshot: Prisma.Jso
     const question = programmingPracticeQuestionSchema.parse(item.snapshot)
     return {
       id: item.id, orderIndex: item.orderIndex, kind: 'PROGRAMMING' as const,
-      stem: question.stem, language: question.language, starterCode: question.starterCode,
-      sampleInput: question.testCases[0].input, sampleOutput: question.testCases[0].expectedOutput
+      stem: stripEmbeddedIoExample(question.stem), language: question.language, starterCode: question.starterCode,
+      sampleInput: normalizePracticeIoText(question.testCases[0].input),
+      sampleOutput: normalizePracticeIoText(question.testCases[0].expectedOutput).trim(),
     }
   }
   const question = practiceDraftSchema.shape.questions.element.parse(item.snapshot)
@@ -76,7 +77,18 @@ async function createPractice(studentId: string, userId: string, input: z.infer<
     const draft = await requestProgrammingPracticeDraftAgent({
       ...request, count: input.count, language, excludedStems: [],
     })
-    questions = draft.questions.slice(0, input.count)
+    const normalized = draft.questions.slice(0, input.count).map((question) => ({
+      ...question,
+      stem: stripEmbeddedIoExample(question.stem),
+      starterCode: normalizePracticeCodeText(question.starterCode, language),
+      referenceSolution: normalizePracticeCodeText(question.referenceSolution, language),
+      testCases: question.testCases.map((test) => ({
+        input: normalizePracticeIoText(test.input),
+        expectedOutput: normalizePracticeIoText(test.expectedOutput).trim(),
+      })),
+    }))
+    const calibrated = await calibrateProgrammingDraft(normalized, language)
+    questions = calibrated.length > 0 ? calibrated : normalized
   } else {
     questions = (await requestPracticeDraftAgent(request)).questions
   }
