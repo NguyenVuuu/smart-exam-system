@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ValidationError } from '../../../errors/AppError'
 import { judge0Service } from '../../../lib/judge0'
-import { collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, verifyProgrammingDraft } from './programming-practice.service'
+import { collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, stripEmbeddedIoExample, verifyProgrammingDraft } from './programming-practice.service'
 
 type Candidate = Awaited<ReturnType<Parameters<typeof collectVerifiedProgrammingQuestions>[1]>>[number]
 
@@ -191,4 +191,22 @@ test('skips Judge for unmodified starter code and short-circuits on compile erro
     { passedTestCases: 0, totalTestCases: 3, score: 0 },
   ])
   assert.equal(calls, 3)
+})
+
+test('stripEmbeddedIoExample removes trailing Input/Output example blocks without touching normal descriptions', () => {
+  const withIo = [
+    'Cho một danh sách gồm n điểm số của sinh viên được lưu trữ trong một mảng. In ra điểm trung bình và điểm lớn nhất.',
+    'Input:',
+    '5',
+    '7.5 8.0 6.5 9.0 8.5',
+    'Output:',
+    'Trung binh: 7.90',
+    'Lon nhat: 9.00',
+  ].join('\n')
+  assert.equal(
+    stripEmbeddedIoExample(withIo),
+    'Cho một danh sách gồm n điểm số của sinh viên được lưu trữ trong một mảng. In ra điểm trung bình và điểm lớn nhất.',
+  )
+  const clean = 'Cho một số nguyên dương n. Đầu vào gồm một số n; đầu ra là tổng các số từ 1 đến n.'
+  assert.equal(stripEmbeddedIoExample(clean), clean)
 })

@@ -15,6 +15,14 @@ function normalizedStem(stem: string) {
   return stem.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN')
 }
 
+const EMBEDDED_IO_EXAMPLE_RE =
+  /(?:\r?\n)+\s*(?:\*{0,2}(?:ví\s*dụ(?:\s*minh\s*họa)?|example)\s*:?\*{0,2}\s*(?:\r?\n)+\s*)?\*{0,2}(?:sample\s+input|ví\s*dụ\s*đầu\s*vào|input|đầu\s*vào\s*mẫu)\s*:\*{0,2}[\s\S]*?\*{0,2}(?:sample\s+output|ví\s*dụ\s*đầu\s*ra|output|đầu\s*ra\s*mẫu)\s*:\*{0,2}[\s\S]*$/i
+
+export function stripEmbeddedIoExample(stem: string): string {
+  const cleaned = stem.replace(EMBEDDED_IO_EXAMPLE_RE, '').trimEnd()
+  return cleaned.length >= 40 ? cleaned : stem.trim()
+}
+
 export async function collectVerifiedProgrammingQuestions(desiredCount: number,
   generate: (missing: number, excludedStems: string[]) => Promise<ProgrammingQuestion[]>,
   verify: (questions: ProgrammingQuestion[]) => Promise<ProgrammingQuestion[]>) {

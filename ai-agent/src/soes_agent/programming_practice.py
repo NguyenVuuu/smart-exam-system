@@ -18,6 +18,20 @@ from .web_retrieval import retrieve_programming_web
 
 logger = logging.getLogger(__name__)
 
+_EMBEDDED_IO_EXAMPLE_RE = re.compile(
+    r"(?:\r?\n)+\s*(?:\*{0,2}(?:ví\s*dụ(?:\s*minh\s*họa)?|example)\s*:?\*{0,2}\s*(?:\r?\n)+\s*)?"
+    r"\*{0,2}(?:sample\s+input|ví\s*dụ\s*đầu\s*vào|input|đầu\s*vào\s*mẫu)\s*:\*{0,2}"
+    r"[\s\S]*?"
+    r"\*{0,2}(?:sample\s+output|ví\s*dụ\s*đầu\s*ra|output|đầu\s*ra\s*mẫu)\s*:\*{0,2}[\s\S]*$",
+    re.IGNORECASE,
+)
+
+
+def strip_embedded_io_example(stem: str) -> str:
+    """Remove trailing Input/Output example blocks already displayed separately from testCases[0]."""
+    cleaned = _EMBEDDED_IO_EXAMPLE_RE.sub("", stem).rstrip()
+    return cleaned if len(cleaned) >= 40 else stem.strip()
+
 
 def add_standard_imports(question: ProgrammingPracticeQuestion) -> ProgrammingPracticeQuestion:
     """Ensure the starter frame includes common standard-library imports used by the solution."""
@@ -100,7 +114,10 @@ def parse_candidates(response: object, evidence: dict[str, str]) -> list[Program
                            [(error["loc"], error["type"]) for error in exc.errors()])
             continue
         quote = evidence.get(question.supportQuote.strip().upper())
-        candidates.append(question.model_copy(update={"supportQuote": quote}) if quote else question)
+        updates: dict[str, object] = {"stem": strip_embedded_io_example(question.stem)}
+        if quote:
+            updates["supportQuote"] = quote
+        candidates.append(question.model_copy(update=updates))
     return candidates
 
 
@@ -155,7 +172,9 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
         messages = [
             ("system", "Tạo bài luyện viết chương trình dựa trên kiến thức tài liệu và tri thức thuật toán chuẩn. "
              + output_lang_rule +
-             "Mỗi bài phải độc lập, có đầu vào, đầu ra, giới hạn và ví dụ cụ thể; stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang. "
+             "Mỗi bài phải độc lập, mô tả rõ yêu cầu, định dạng đầu vào, định dạng đầu ra và giới hạn; "
+             "TUYỆT ĐỐI KHÔNG chèn khối ví dụ Input/Output (hoặc Ví dụ đầu vào/Ví dụ đầu ra) vào trong stem vì giao diện đã hiển thị tự động từ testCases[0]; "
+             "stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang. "
              "Yêu cầu của người học là ràng buộc trọng tâm: mọi bài phải tập trung trực tiếp vào đúng chủ đề/kỹ thuật đó. "
              "Tài liệu cung cấp phạm vi kiến thức; hãy tự do vận dụng tư duy thuật toán để thiết kế các bài toán phong phú, đa dạng xoay quanh chủ đề. "
              "Với yêu cầu ngắn như 'vòng lặp' hay 'mảng', hãy tạo bài mà lời giải thực sự cần dùng cấu trúc đó. "

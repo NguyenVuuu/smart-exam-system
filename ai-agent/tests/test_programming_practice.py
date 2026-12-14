@@ -3,7 +3,7 @@ import base64
 import pytest
 
 from soes_agent.contracts import ProgrammingPracticeQuestion, ProgrammingPracticeRequest, StudyMaterial
-from soes_agent.programming_practice import generate_programming_practice, review_programming_questions
+from soes_agent.programming_practice import generate_programming_practice, review_programming_questions, strip_embedded_io_example
 
 
 SOURCE = "Vòng lặp for lặp qua các phần tử của một mảng theo chỉ số."
@@ -212,3 +212,20 @@ async def test_programming_practice_returns_valid_partial_batch_for_caller_reple
     assert len(result.questions) == 1
     assert result.questions[0].stem == question().stem
     assert model.calls == 3
+
+
+def test_strip_embedded_io_example_removes_duplicate_input_output_block():
+    stem_with_io = (
+        "Cho một danh sách gồm n điểm số của sinh viên được lưu trữ trong một mảng. "
+        "In ra điểm trung bình và điểm lớn nhất.\n"
+        "Input:\n5\n7.5 8.0 6.5 9.0 8.5\n"
+        "Output:\nTrung binh: 7.90\nLon nhat: 9.00"
+    )
+    assert strip_embedded_io_example(stem_with_io) == (
+        "Cho một danh sách gồm n điểm số của sinh viên được lưu trữ trong một mảng. "
+        "In ra điểm trung bình và điểm lớn nhất."
+    )
+    clean_stem = (
+        "Cho một số nguyên dương n. Đầu vào gồm một số n; đầu ra là một dòng chứa các số từ 1 đến n."
+    )
+    assert strip_embedded_io_example(clean_stem) == clean_stem
