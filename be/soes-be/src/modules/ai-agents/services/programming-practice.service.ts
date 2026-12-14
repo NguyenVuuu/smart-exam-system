@@ -35,7 +35,7 @@ export function normalizePracticeIoText(text: string): string {
 const MALFORMED_INCLUDE_RE =
   /^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b)([a-zA-Z0-9_./+]+)>?\s*$/gm
 
-export function normalizePracticeCodeText(code: string): string {
+export function normalizePracticeCodeText(code: string, language?: ProgrammingQuestion['language']): string {
   let cleaned = code.replace(/\r\n/g, '\n')
   if (!cleaned.includes('\n') && cleaned.includes('\\n')) {
     cleaned = cleaned
@@ -44,7 +44,10 @@ export function normalizePracticeCodeText(code: string): string {
       .replace(/\\t/g, '\t')
       .replace(/\\"/g, '"')
   }
-  return cleaned.replace(MALFORMED_INCLUDE_RE, '$1#include <$2>')
+  if (language === 'C' || language === 'CPP') {
+    cleaned = cleaned.replace(MALFORMED_INCLUDE_RE, '$1#include <$2>')
+  }
+  return cleaned
 }
 
 export async function collectVerifiedProgrammingQuestions(desiredCount: number,
@@ -106,7 +109,7 @@ export function practiceLanguage(instruction: string | undefined, subjectName: s
 async function runCase(sourceCode: string, language: ProgrammingQuestion['language'],
   test: ProgrammingQuestion['testCases'][number]) {
   try {
-    const normalizedCode = normalizePracticeCodeText(sourceCode)
+    const normalizedCode = normalizePracticeCodeText(sourceCode, language)
     const normalizedInput = normalizePracticeIoText(test.input)
     const normalizedExpected = normalizePracticeIoText(test.expectedOutput).trim()
     const result = await judge0Service.submitAndPoll({

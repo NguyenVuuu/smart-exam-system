@@ -80,8 +80,8 @@ async function createPractice(studentId: string, userId: string, input: z.infer<
     const normalized = draft.questions.slice(0, input.count).map((question) => ({
       ...question,
       stem: stripEmbeddedIoExample(question.stem),
-      starterCode: normalizePracticeCodeText(question.starterCode),
-      referenceSolution: normalizePracticeCodeText(question.referenceSolution),
+      starterCode: normalizePracticeCodeText(question.starterCode, language),
+      referenceSolution: normalizePracticeCodeText(question.referenceSolution, language),
       testCases: question.testCases.map((test) => ({
         input: normalizePracticeIoText(test.input),
         expectedOutput: normalizePracticeIoText(test.expectedOutput).trim(),

@@ -69,7 +69,7 @@ _MALFORMED_INCLUDE_RE = re.compile(
 )
 
 
-def normalize_code_text(code: str) -> str:
+def normalize_code_text(code: str, language: str = "") -> str:
     """Decode literal escaped newlines/tabs and fix malformed C/C++ #header directives."""
     cleaned = code.replace("\r\n", "\n")
     if "\n" not in cleaned and "\\n" in cleaned:
@@ -79,13 +79,15 @@ def normalize_code_text(code: str) -> str:
             .replace("\\t", "\t")
             .replace('\\"', '"')
         )
-    return _MALFORMED_INCLUDE_RE.sub(r"\1#include <\2>", cleaned)
+    if language in ("C", "CPP"):
+        cleaned = _MALFORMED_INCLUDE_RE.sub(r"\1#include <\2>", cleaned)
+    return cleaned
 
 
 def add_standard_imports(question: ProgrammingPracticeQuestion) -> ProgrammingPracticeQuestion:
     """Ensure starterCode and referenceSolution include common standard-library imports."""
-    starter = normalize_code_text(question.starterCode)
-    reference = normalize_code_text(question.referenceSolution)
+    starter = normalize_code_text(question.starterCode, question.language)
+    reference = normalize_code_text(question.referenceSolution, question.language)
     code = f"{starter}\n{reference}"
     if question.language == "JAVA":
         def ensure_java(src: str) -> str:
