@@ -243,6 +243,15 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
                 response = await structured.ainvoke(messages)
         parsed = parse_candidates(response, evidence)
         reviewed, issues = review_programming_questions(parsed, source, request)
+        if reviewed:
+            with measure_stage("programming.verify", len(reviewed)):
+                verified_indices = await verify_instruction_fulfillment(
+                    model, request.instruction, reviewed, evidence=source_message,
+                )
+            rejected_stems.extend(
+                question.stem for idx, question in enumerate(reviewed) if idx not in verified_indices
+            )
+            reviewed = [question for idx, question in enumerate(reviewed) if idx in verified_indices]
         return [add_standard_imports(question) for question in reviewed[:size]]
 
     for attempt in range(3):
