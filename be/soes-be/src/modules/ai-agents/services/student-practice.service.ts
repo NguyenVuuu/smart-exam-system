@@ -10,7 +10,7 @@ import { choosePracticeDifficulty } from './practice-difficulty'
 import { studentInsights } from '../../learning-analytics/services/learning-analytics.service'
 import { selectWeakPracticeTopic } from './practice-focus'
 import { writeAuditLog } from '../../audit-logs/audit-log.writer'
-import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPracticeSet, practiceLanguage, runProgrammingPracticeSample, stripEmbeddedIoExample, wantsProgrammingPractice } from './programming-practice.service'
+import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPracticeSet, normalizePracticeIoText, practiceLanguage, runProgrammingPracticeSample, stripEmbeddedIoExample, wantsProgrammingPractice } from './programming-practice.service'
 import { assertPracticeGenerationLease, withPracticeGenerationLease } from './practice-generation.lease'
 
 type PracticeQuestion = z.infer<typeof practiceDraftSchema>['questions'][number]
@@ -22,7 +22,8 @@ function publicItem(item: { id: string; orderIndex: number; snapshot: Prisma.Jso
     return {
       id: item.id, orderIndex: item.orderIndex, kind: 'PROGRAMMING' as const,
       stem: stripEmbeddedIoExample(question.stem), language: question.language, starterCode: question.starterCode,
-      sampleInput: question.testCases[0].input, sampleOutput: question.testCases[0].expectedOutput
+      sampleInput: normalizePracticeIoText(question.testCases[0].input),
+      sampleOutput: normalizePracticeIoText(question.testCases[0].expectedOutput).trim(),
     }
   }
   const question = practiceDraftSchema.shape.questions.element.parse(item.snapshot)

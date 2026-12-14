@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ValidationError } from '../../../errors/AppError'
 import { judge0Service } from '../../../lib/judge0'
-import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, stripEmbeddedIoExample, verifyProgrammingDraft } from './programming-practice.service'
+import { calibrateProgrammingDraft, collectVerifiedProgrammingQuestions, gradeProgrammingPractice, gradeProgrammingPracticeSet, normalizePracticeIoText, stripEmbeddedIoExample, verifyProgrammingDraft } from './programming-practice.service'
 
 type Candidate = Awaited<ReturnType<Parameters<typeof collectVerifiedProgrammingQuestions>[1]>>[number]
 
@@ -244,6 +244,12 @@ test('calibrateProgrammingDraft replaces LLM-guessed expectedOutput with real Ju
   assert.equal(calibrated.length, 1)
   assert.deepEqual(calibrated[0].testCases, [
     { input: 'Lap trinh C++ co ban', expectedOutput: '5' },
-    { input: '  Xin   chao  ', expectedOutput: '2' },
+    { input: '  Xin   chao', expectedOutput: '2' },
   ])
+})
+
+test('normalizePracticeIoText decodes escaped newlines/tabs and trims trailing newlines', () => {
+  assert.equal(normalizePracticeIoText('7.83\\n'), '7.83')
+  assert.equal(normalizePracticeIoText('3\\n8.5 7.0 8.0\\n'), '3\n8.5 7.0 8.0')
+  assert.equal(normalizePracticeIoText('1\\t2\\r\\n3\\r\\n'), '1\t2\n3')
 })

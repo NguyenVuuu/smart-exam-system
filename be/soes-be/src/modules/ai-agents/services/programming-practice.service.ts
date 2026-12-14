@@ -23,6 +23,15 @@ export function stripEmbeddedIoExample(stem: string): string {
   return cleaned.length >= 40 ? cleaned : stem.trim()
 }
 
+export function normalizePracticeIoText(text: string): string {
+  return text
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\\t/g, '\t')
+    .replace(/\r\n/g, '\n')
+    .trimEnd()
+}
+
 export async function collectVerifiedProgrammingQuestions(desiredCount: number,
   generate: (missing: number, excludedStems: string[]) => Promise<ProgrammingQuestion[]>,
   verify: (questions: ProgrammingQuestion[]) => Promise<ProgrammingQuestion[]>) {
@@ -82,13 +91,15 @@ export function practiceLanguage(instruction: string | undefined, subjectName: s
 async function runCase(sourceCode: string, language: ProgrammingQuestion['language'],
   test: ProgrammingQuestion['testCases'][number]) {
   try {
+    const normalizedInput = normalizePracticeIoText(test.input)
+    const normalizedExpected = normalizePracticeIoText(test.expectedOutput).trim()
     const result = await judge0Service.submitAndPoll({
-      source_code: sourceCode, language_id: language, stdin: test.input,
-      expected_output: test.expectedOutput, cpu_time_limit: 2, memory_limit: 128000,
+      source_code: sourceCode, language_id: language, stdin: normalizedInput,
+      expected_output: normalizedExpected, cpu_time_limit: 2, memory_limit: 128000,
     })
     if (result.status.id === 13) throw new AppError(503, 'Judge tạm thời không khả dụng')
     const actualOutput = (result.stdout ?? '').trim().replace(/\r\n/g, '\n')
-    const expectedOutput = (test.expectedOutput ?? '').trim().replace(/\r\n/g, '\n')
+    const expectedOutput = normalizedExpected
     const executedOk = result.status.id === 3 || result.status.id === 4
     const passed = executedOk && actualOutput === expectedOutput
     const outcome = passed ? 'PASSED' : result.status.id === 6 ? 'COMPILE_ERROR'
@@ -104,13 +115,15 @@ async function runCase(sourceCode: string, language: ProgrammingQuestion['langua
 export async function runProgrammingPracticeSample(sourceCode: string, question: ProgrammingQuestion) {
   const sample = question.testCases[0]
   try {
+    const normalizedInput = normalizePracticeIoText(sample.input)
+    const normalizedExpected = normalizePracticeIoText(sample.expectedOutput).trim()
     const result = await judge0Service.submitAndPoll({
-      source_code: sourceCode, language_id: question.language, stdin: sample.input,
-      expected_output: sample.expectedOutput, cpu_time_limit: 2, memory_limit: 128000,
+      source_code: sourceCode, language_id: question.language, stdin: normalizedInput,
+      expected_output: normalizedExpected, cpu_time_limit: 2, memory_limit: 128000,
     })
     if (result.status.id === 13) throw new AppError(503, 'Judge tạm thời không khả dụng')
     const actualOutput = (result.stdout ?? '').trim().replace(/\r\n/g, '\n')
-    const expectedOutput = (sample.expectedOutput ?? '').trim().replace(/\r\n/g, '\n')
+    const expectedOutput = normalizedExpected
     const passed = (result.status.id === 3 || result.status.id === 4) && actualOutput === expectedOutput
     return { passed,
       output: (result.stdout ?? '').slice(0, 4000),
@@ -179,9 +192,10 @@ export async function calibrateProgrammingDraft(questions: ProgrammingQuestion[]
         })
         return null
       }
-      const originalExpected = test.expectedOutput.trim().replace(/\r\n/g, '\n')
+      const normalizedInput = normalizePracticeIoText(test.input)
+      const originalExpected = normalizePracticeIoText(test.expectedOutput).trim()
       if (result.actualOutput !== originalExpected) correctedCount += 1
-      updatedCases.push({ ...test, expectedOutput: result.actualOutput })
+      updatedCases.push({ ...test, input: normalizedInput, expectedOutput: result.actualOutput })
     }
     if (correctedCount > 0) {
       logger.info('Calibrated AI programming practice expectedOutput from Judge0 referenceSolution', {
