@@ -32,8 +32,9 @@ export function normalizePracticeIoText(text: string): string {
     .trimEnd()
 }
 
+const MALFORMED_USING_RE = /^(\s*)#\s*(using\b.*)$/gm
 const MALFORMED_INCLUDE_RE =
-  /^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b)([a-zA-Z0-9_./+]+)>?\s*$/gm
+  /^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b|using\b)([a-zA-Z0-9_./+]+)>?\s*$/gm
 
 export function normalizePracticeCodeText(code: string, language?: ProgrammingQuestion['language']): string {
   let cleaned = code.replace(/\r\n/g, '\n')
@@ -45,7 +46,9 @@ export function normalizePracticeCodeText(code: string, language?: ProgrammingQu
       .replace(/\\"/g, '"')
   }
   if (language === 'C' || language === 'CPP') {
-    cleaned = cleaned.replace(MALFORMED_INCLUDE_RE, '$1#include <$2>')
+    cleaned = cleaned
+      .replace(MALFORMED_USING_RE, '$1$2')
+      .replace(MALFORMED_INCLUDE_RE, '$1#include <$2>')
   }
   return cleaned
 }

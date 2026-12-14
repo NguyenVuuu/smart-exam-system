@@ -62,15 +62,16 @@ def normalize_io_text(text: str, *, strip_all: bool = False) -> str:
     return decoded.strip() if strip_all else decoded.rstrip()
 
 
+_MALFORMED_USING_RE = re.compile(r"^(\s*)#\s*(using\b.*)$", re.MULTILINE)
 _MALFORMED_INCLUDE_RE = re.compile(
-    r"^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b)"
+    r"^(\s*)#(?!include\b|define\b|ifdef\b|ifndef\b|if\b|elif\b|else\b|endif\b|pragma\b|undef\b|using\b)"
     r"([a-zA-Z0-9_./+]+)>?\s*$",
     re.MULTILINE,
 )
 
 
 def normalize_code_text(code: str, language: str = "") -> str:
-    """Decode literal escaped newlines/tabs and fix malformed C/C++ #header directives."""
+    """Decode literal escaped newlines/tabs and fix malformed C/C++ directives."""
     cleaned = code.replace("\r\n", "\n")
     if "\n" not in cleaned and "\\n" in cleaned:
         cleaned = (
@@ -80,6 +81,7 @@ def normalize_code_text(code: str, language: str = "") -> str:
             .replace('\\"', '"')
         )
     if language in ("C", "CPP"):
+        cleaned = _MALFORMED_USING_RE.sub(r"\1\2", cleaned)
         cleaned = _MALFORMED_INCLUDE_RE.sub(r"\1#include <\2>", cleaned)
     return cleaned
 
