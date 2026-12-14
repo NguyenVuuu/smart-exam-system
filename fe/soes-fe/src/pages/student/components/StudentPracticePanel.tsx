@@ -177,7 +177,7 @@ export default function StudentPracticePanel({ materials, topics, initialTopicId
         ) : (
           <>
             <legend className="px-1 font-semibold text-slate-900">Câu {item.orderIndex} · Lập trình ({item.language})</legend>
-            <div className="rounded-lg bg-slate-50/70 p-3 text-sm text-slate-800">
+            <div className="!mt-0 rounded-lg bg-slate-50/70 px-3 pb-3 pt-1.5 text-sm text-slate-800 [&>*:first-child]:mt-0 [&_h2:first-child]:mt-0 [&_h3:first-child]:mt-0">
               <AgentAnswerMarkdown text={item.stem} />
             </div>
           </>
