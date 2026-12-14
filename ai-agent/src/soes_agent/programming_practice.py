@@ -19,10 +19,10 @@ from .web_retrieval import retrieve_programming_web
 logger = logging.getLogger(__name__)
 
 _EMBEDDED_IO_EXAMPLE_RE = re.compile(
-    r"(?:\r?\n)+\s*(?:\*{0,2}(?:ví\s*dụ(?:\s*minh\s*họa)?|example)\s*:?\*{0,2}\s*(?:\r?\n)+\s*)?"
-    r"\*{0,2}(?:sample\s+input|ví\s*dụ\s*đầu\s*vào|input|đầu\s*vào\s*mẫu)\s*:\*{0,2}"
+    r"(?:\r?\n)+\s*(?:#{1,4}\s*)?(?:\*{0,2}(?:ví\s*dụ(?:\s*(?:mẫu|minh\s*họa))?|sample\s*i/o|example)\s*:?\*{0,2}\s*(?:\r?\n)+\s*)?"
+    r"(?:#{1,4}\s*)?\*{0,2}(?:sample\s+input|ví\s*dụ\s*đầu\s*vào|input|đầu\s*vào\s*mẫu)\s*:\*{0,2}"
     r"[\s\S]*?"
-    r"\*{0,2}(?:sample\s+output|ví\s*dụ\s*đầu\s*ra|output|đầu\s*ra\s*mẫu)\s*:\*{0,2}[\s\S]*$",
+    r"(?:#{1,4}\s*)?\*{0,2}(?:sample\s+output|ví\s*dụ\s*đầu\s*ra|output|đầu\s*ra\s*mẫu)\s*:\*{0,2}[\s\S]*$",
     re.IGNORECASE,
 )
 
@@ -187,25 +187,35 @@ async def generate_programming_practice(model: ChatGoogleGenerativeAI,
         ])[:4000]
         output_lang_rule = (
             "Write every problem statement (stem) and algorithm explanation in clear, natural English (even if the source text is in another language). "
+            "Format `stem` in clean Markdown with exactly 4 sections:\n"
+            "### Problem Description\n(clear statement of what to solve)\n"
+            "### Input Format\n(exact lines read from stdin)\n"
+            "### Output Format\n(exact stdout format, casing, and decimal precision)\n"
+            "### Constraints\n(plain bounds like `1 <= n <= 1000`, no complex LaTeX)\n"
             if lang == "en" else
             "Viết đề bài (stem) và giải thích thuật toán bằng tiếng Việt có dấu đầy đủ. "
+            "Trình bày `stem` bằng Markdown chuẩn gồm đúng 4 đề mục rõ ràng:\n"
+            "### Mô tả bài toán\n(nêu rõ yêu cầu bài toán cần giải quyết)\n"
+            "### Định dạng đầu vào (Input)\n(mô tả rõ từng dòng dữ liệu đọc từ stdin)\n"
+            "### Định dạng đầu ra (Output)\n(mô tả chính xác định dạng kết quả in ra stdout, chữ hoa/thường, số chữ số thập phân nếu có)\n"
+            "### Ràng buộc\n(ghi giới hạn số học đơn giản như `1 <= n <= 1000`, không dùng LaTeX phức tạp)\n"
         )
         messages = [
             ("system", "Tạo bài luyện viết chương trình dựa trên kiến thức tài liệu và tri thức thuật toán chuẩn. "
              + output_lang_rule +
-             "Mỗi bài phải độc lập, mô tả rõ yêu cầu, định dạng đầu vào, định dạng đầu ra và giới hạn; "
-             "TUYỆT ĐỐI KHÔNG chèn khối ví dụ Input/Output (hoặc Ví dụ đầu vào/Ví dụ đầu ra) vào trong stem vì giao diện đã hiển thị tự động từ testCases[0]; "
-             "stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang. "
+             "Dùng dấu ngoặc kép thường \", tuyệt đối không escape thành \\\". "
+             "Mỗi bài phải độc lập, stem dài ít nhất 80 ký tự, không hỏi về tài liệu, chương hoặc trang; "
+             "TUYỆT ĐỐI KHÔNG chèn mục `### Ví dụ mẫu` hay khối ví dụ Input/Output vào trong `stem` vì giao diện đã tự hiển thị ví dụ từ `testCases[0]`. "
              "Yêu cầu của người học là ràng buộc trọng tâm: mọi bài phải tập trung trực tiếp vào đúng chủ đề/kỹ thuật đó. "
              "Tài liệu cung cấp phạm vi kiến thức; hãy tự do vận dụng tư duy thuật toán để thiết kế các bài toán phong phú, đa dạng xoay quanh chủ đề. "
              "Với yêu cầu ngắn như 'vòng lặp' hay 'mảng', hãy tạo bài mà lời giải thực sự cần dùng cấu trúc đó. "
              "referenceSolution là chương trình hoàn chỉnh đọc stdin và ghi stdout, không đọc tệp hoặc mạng. "
-             "Tạo 2-3 test case có input khác nhau, gồm trường hợp biên. "
-             "BẮT BUỘC tự chạy tay từng bước theo đúng thuật toán của referenceSolution trên từng input để tự kiểm chứng expectedOutput chính xác tuyệt đối "
-             "(kiểm tra kỹ phép đếm, tổng, trung bình, làm tròn số thập phân, định dạng stdout và chữ hoa/thường); "
-             "KHÔNG thêm khoảng trắng thừa và KHÔNG viết ký tự '\\n' literal ở cuối input/expectedOutput. "
              "starterCode chỉ là khung, không chứa lời giải. "
-             "explanation BẮT BUỘC phải giải thích thuật toán và các bước xử lý cụ thể (nêu rõ các biến cần khai báo, cách đọc dữ liệu đầu vào stdin, cách duyệt vòng lặp/mảng, điều kiện rẽ nhánh và cách in kết quả ra stdout); TUYỆT ĐỐI KHÔNG viết chung chung, KHÔNG được chỉ nhắc lại đề bài (tuyệt đối KHÔNG viết kiểu 'Bài toán yêu cầu sử dụng...'). "
+             "explanation BẮT BUỘC nêu ý tưởng giải, các bước xử lý cụ thể (khai báo biến, cách đọc stdin, duyệt vòng lặp/mảng, điều kiện rẽ nhánh, cách in stdout) và độ phức tạp; TUYỆT ĐỐI KHÔNG chỉ nhắc lại đề bài. "
+             "Tạo 2-3 test case có input nằm trong ràng buộc, khác nhau, gồm trường hợp biên; ưu tiên dữ liệu gọn, rõ ràng để tính toán chuẩn xác. "
+             "BẮT BUỘC tự kiểm chứng từng expectedOutput bằng cách chạy tay từng bước theo đúng thuật toán của referenceSolution trên từng input trước khi trả về "
+             "(kiểm tra thật kỹ phép đếm, tổng, trung bình, làm tròn số thập phân, định dạng stdout và chữ hoa/thường); "
+             "không thêm khoảng trắng thừa và không viết ký tự '\\n' literal ở cuối input/expectedOutput. "
              "supportQuote phải là ID EVIDENCE của đoạn kiến thức hỗ trợ. "
              "Đảm bảo các bài toán không trùng lặp ý tưởng."),
             ("human", f"Tạo đúng {size} bài viết mã khác nhau. Ngôn ngữ lập trình: {request.language}. "
