@@ -34,13 +34,15 @@ const stubGemini = (responses: unknown[][], onResponse?: () => void) => {
 afterEach(() => mock.restoreAll())
 
 describe('Gemini generation requirements', () => {
-  it('rejects the reported case: 1 HARD and 2 MEDIUM when 3 HARD were requested', async () => {
+  it('retries up to 3 attempts and returns valid HARD questions instead of discarding all on partial mismatch', async () => {
     const calls = stubGemini([
       [question(1), question(2, 'MEDIUM'), question(3, 'MEDIUM')],
       [question(2, 'MEDIUM'), question(3, 'MEDIUM')],
+      [question(2, 'MEDIUM'), question(3, 'MEDIUM')],
     ])
-    await assert.rejects(generateWithGemini(request), /HARD/)
-    assert.equal(calls.length, 2)
+    const result = await generateWithGemini(request)
+    assert.deepEqual(result.map(q => q.title), [question(1).title])
+    assert.equal(calls.length, 3)
   })
 
   it('retries a mismatched difficulty without relabeling questions', async () => {
@@ -75,9 +77,10 @@ describe('Gemini generation requirements', () => {
     assert.deepEqual(schemas[1].properties.questions.items.properties.difficulty.enum, ['EASY', 'MEDIUM', 'HARD'])
   })
 
-  it('rejects incorrect question count and duplicates', async () => {
-    stubGemini([[question(1), question(1), question(2)], [question(1)]])
-    await assert.rejects(generateWithGemini(request), /trùng/)
+  it('allows similar or duplicate drafts so the lecturer can review and filter them', async () => {
+    stubGemini([[question(1), question(1), question(2)]])
+    const result = await generateWithGemini(request)
+    assert.equal(result.length, 3)
   })
 
   it('rejects objective questions when programming was requested', async () => {
@@ -154,9 +157,14 @@ describe('Gemini generation requirements', () => {
     assert.deepEqual((await generateWithGemini(request)).map(q => q.title), [1, 2, 3].map(i => question(i).title))
   })
 
-  it('rejects an incomplete repair rather than returning a partial success', async () => {
-    stubGemini([[question(1), question(2, 'MEDIUM'), question(3, 'MEDIUM')], [question(4)]])
-    await assert.rejects(generateWithGemini(request))
+  it('returns accumulated valid questions when repair remains incomplete after retries', async () => {
+    stubGemini([
+      [question(1), question(2, 'MEDIUM'), question(3, 'MEDIUM')],
+      [question(4)],
+      [question(5, 'MEDIUM')],
+    ])
+    const result = await generateWithGemini(request)
+    assert.deepEqual(result.map(q => q.title), [question(1).title, question(4).title])
   })
 })
 
