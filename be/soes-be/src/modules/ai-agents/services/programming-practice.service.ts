@@ -20,7 +20,10 @@ const EMBEDDED_IO_EXAMPLE_RE =
 
 export function stripEmbeddedIoExample(stem: string): string {
   const cleaned = stem.replace(EMBEDDED_IO_EXAMPLE_RE, '').trimEnd()
-  return cleaned.length >= 40 ? cleaned : stem.trim()
+  const base = cleaned.length >= 40 ? cleaned : stem.trim()
+  return base
+    .replace(/^(#{1,4}\s*)Định\s+dạng[^\r\n]*?(?:\(\s*Input\s*\)|\bInput\b)\s*:?\s*$/gim, '$1Định dạng đầu vào (Input)')
+    .replace(/^(#{1,4}\s*)Định\s+dạng[^\r\n]*?(?:\(\s*Output\s*\)|\bOutput\b)\s*:?\s*$/gim, '$1Định dạng đầu ra (Output)')
 }
 
 export function normalizePracticeIoText(text: string): string {
@@ -126,7 +129,7 @@ async function runCase(sourceCode: string, language: ProgrammingQuestion['langua
     const passed = executedOk && actualOutput === expectedOutput
     const outcome = passed ? 'PASSED' : result.status.id === 6 ? 'COMPILE_ERROR'
       : result.status.id >= 7 && result.status.id <= 12 ? 'RUNTIME_ERROR'
-      : result.status.id === 5 ? 'TIME_LIMIT_EXCEEDED' : 'OUTPUT_MISMATCH'
+        : result.status.id === 5 ? 'TIME_LIMIT_EXCEEDED' : 'OUTPUT_MISMATCH'
     const compileOutput = (result.compile_output ?? result.stderr ?? '').trim().slice(0, 200) || undefined
     return { passed, executedOk, actualOutput, compileOutput, outcome, judgeStatusId: result.status.id, judgeStatus: result.status.description, isUnavailable: false }
   } catch (error) {
@@ -148,10 +151,12 @@ export async function runProgrammingPracticeSample(sourceCode: string, question:
     const actualOutput = (result.stdout ?? '').trim().replace(/\r\n/g, '\n')
     const expectedOutput = normalizedExpected
     const passed = (result.status.id === 3 || result.status.id === 4) && actualOutput === expectedOutput
-    return { passed,
+    return {
+      passed,
       output: (result.stdout ?? '').slice(0, 4000),
       error: (result.compile_output ?? result.stderr ?? '').slice(0, 4000),
-      status: result.status.description }
+      status: result.status.description
+    }
   } catch (error) {
     if (error instanceof AppError) throw error
     throw new AppError(503, 'Không thể chạy thử với Judge')

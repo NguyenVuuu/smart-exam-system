@@ -28,15 +28,15 @@ _EMBEDDED_IO_EXAMPLE_RE = re.compile(
 
 
 def normalize_stem_headings(stem: str) -> str:
-    """Fix minor LLM typos in Markdown section headings."""
+    """Fix minor LLM typos or stray non-Vietnamese tokens in Markdown section headings."""
     stem = re.sub(
-        r"^(#{1,4}\s*)Định\s+dạng\s+đầu\s*(?:vào\s*)?(?:\(\s*Input\s*\)|Input)\s*:?\s*$",
+        r"^(#{1,4}\s*)Định\s+dạng[^\r\n]*?(?:\(\s*Input\s*\)|\bInput\b)\s*:?\s*$",
         r"\1Định dạng đầu vào (Input)",
         stem,
         flags=re.IGNORECASE | re.MULTILINE,
     )
     stem = re.sub(
-        r"^(#{1,4}\s*)Định\s+dạng\s+đầu\s*(?:ra\s*)?(?:\(\s*Output\s*\)|Output)\s*:?\s*$",
+        r"^(#{1,4}\s*)Định\s+dạng[^\r\n]*?(?:\(\s*Output\s*\)|\bOutput\b)\s*:?\s*$",
         r"\1Định dạng đầu ra (Output)",
         stem,
         flags=re.IGNORECASE | re.MULTILINE,
