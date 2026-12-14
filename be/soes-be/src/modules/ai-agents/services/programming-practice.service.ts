@@ -32,6 +32,18 @@ export function normalizePracticeIoText(text: string): string {
     .trimEnd()
 }
 
+export function normalizePracticeCodeText(code: string): string {
+  const cleaned = code.replace(/\r\n/g, '\n')
+  if (!cleaned.includes('\n') && cleaned.includes('\\n')) {
+    return cleaned
+      .replace(/\\r\\n/g, '\n')
+      .replace(/\\n/g, '\n')
+      .replace(/\\t/g, '\t')
+      .replace(/\\"/g, '"')
+  }
+  return cleaned
+}
+
 export async function collectVerifiedProgrammingQuestions(desiredCount: number,
   generate: (missing: number, excludedStems: string[]) => Promise<ProgrammingQuestion[]>,
   verify: (questions: ProgrammingQuestion[]) => Promise<ProgrammingQuestion[]>) {
@@ -91,10 +103,11 @@ export function practiceLanguage(instruction: string | undefined, subjectName: s
 async function runCase(sourceCode: string, language: ProgrammingQuestion['language'],
   test: ProgrammingQuestion['testCases'][number]) {
   try {
+    const normalizedCode = normalizePracticeCodeText(sourceCode)
     const normalizedInput = normalizePracticeIoText(test.input)
     const normalizedExpected = normalizePracticeIoText(test.expectedOutput).trim()
     const result = await judge0Service.submitAndPoll({
-      source_code: sourceCode, language_id: language, stdin: normalizedInput,
+      source_code: normalizedCode, language_id: language, stdin: normalizedInput,
       expected_output: normalizedExpected, cpu_time_limit: 2, memory_limit: 128000,
     })
     if (result.status.id === 13) throw new AppError(503, 'Judge tạm thời không khả dụng')
@@ -105,10 +118,11 @@ async function runCase(sourceCode: string, language: ProgrammingQuestion['langua
     const outcome = passed ? 'PASSED' : result.status.id === 6 ? 'COMPILE_ERROR'
       : result.status.id >= 7 && result.status.id <= 12 ? 'RUNTIME_ERROR'
       : result.status.id === 5 ? 'TIME_LIMIT_EXCEEDED' : 'OUTPUT_MISMATCH'
-    return { passed, executedOk, actualOutput, outcome, judgeStatusId: result.status.id, judgeStatus: result.status.description, isUnavailable: false }
+    const compileOutput = (result.compile_output ?? result.stderr ?? '').trim().slice(0, 200) || undefined
+    return { passed, executedOk, actualOutput, compileOutput, outcome, judgeStatusId: result.status.id, judgeStatus: result.status.description, isUnavailable: false }
   } catch (error) {
     logger.warn('Judge0 submission error during practice verification', { error: error instanceof Error ? error.message : String(error) })
-    return { passed: false, executedOk: false, actualOutput: '', outcome: 'ERROR', judgeStatusId: null, judgeStatus: 'Judge unavailable', isUnavailable: true }
+    return { passed: false, executedOk: false, actualOutput: '', compileOutput: undefined, outcome: 'ERROR', judgeStatusId: null, judgeStatus: 'Judge unavailable', isUnavailable: true }
   }
 }
 
@@ -192,6 +206,7 @@ export async function calibrateProgrammingDraft(questions: ProgrammingQuestion[]
       if (!result.executedOk || !result.actualOutput) {
         logger.warn('AI programming practice referenceSolution failed Judge calibration', {
           questionIndex, testCaseIndex, outcome: result.outcome, judgeStatusId: result.judgeStatusId,
+          ...(result.compileOutput && { compileOutput: result.compileOutput }),
         })
         return null
       }

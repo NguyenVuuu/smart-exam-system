@@ -44,47 +44,59 @@ def normalize_io_text(text: str, *, strip_all: bool = False) -> str:
     return decoded.strip() if strip_all else decoded.rstrip()
 
 
+def normalize_code_text(code: str) -> str:
+    """Decode literal escaped newlines/tabs when LLM double-escapes code in JSON tool calls."""
+    cleaned = code.replace("\r\n", "\n")
+    if "\n" not in cleaned and "\\n" in cleaned:
+        cleaned = (
+            cleaned.replace("\\r\\n", "\n")
+            .replace("\\n", "\n")
+            .replace("\\t", "\t")
+            .replace('\\"', '"')
+        )
+    return cleaned
+
+
 def add_standard_imports(question: ProgrammingPracticeQuestion) -> ProgrammingPracticeQuestion:
-    """Ensure the starter frame includes common standard-library imports used by the solution."""
-    code = f"{question.starterCode}\n{question.referenceSolution}"
-    starter = question.starterCode
+    """Ensure starterCode and referenceSolution include common standard-library imports."""
+    starter = normalize_code_text(question.starterCode)
+    reference = normalize_code_text(question.referenceSolution)
+    code = f"{starter}\n{reference}"
     if question.language == "JAVA":
-        imports = []
-        needed = set(re.findall(r"\b(Scanner|Arrays|Collections|ArrayList|List|Map|Set|HashMap|HashSet|Queue|Deque)\b", code))
-        if needed and "import java.util.*;" not in starter:
-            existing = set(re.findall(r"import\s+java\.util\.(\w+)\s*;", starter))
-            imports.extend(f"import java.util.{name};" for name in sorted(needed - existing))
-        if "BigInteger" in code and "import java.math.BigInteger;" not in starter:
-            imports.append("import java.math.BigInteger;")
-        if imports:
-            starter = "\n".join([*imports, starter.lstrip()])
+        def ensure_java(src: str) -> str:
+            imports = []
+            needed = set(re.findall(r"\b(Scanner|Arrays|Collections|ArrayList|List|Map|Set|HashMap|HashSet|Queue|Deque)\b", code))
+            if needed and "import java.util.*;" not in src:
+                existing = set(re.findall(r"import\s+java\.util\.(\w+)\s*;", src))
+                imports.extend(f"import java.util.{name};" for name in sorted(needed - existing))
+            if "BigInteger" in code and "import java.math.BigInteger;" not in src:
+                imports.append("import java.math.BigInteger;")
+            return "\n".join([*imports, src.lstrip()]) if imports else src
+        starter, reference = ensure_java(starter), ensure_java(reference)
     elif question.language == "C":
-        headers = []
         mapping = ((r"\b(printf|scanf|puts|gets|fgets|FILE|EOF)\b", "stdio.h"),
                    (r"\b(strlen|strcmp|strcpy|strcat|memcpy|memset|strtok)\b", "string.h"),
                    (r"\b(malloc|calloc|realloc|free|abs|atoi|qsort)\b", "stdlib.h"),
                    (r"\b(sqrt|pow|ceil|floor|round)\b", "math.h"))
-        for pattern, header in mapping:
-            directive = f"#include <{header}>"
-            if re.search(pattern, code) and directive not in starter:
-                headers.append(directive)
-        if headers:
-            starter = "\n".join([*headers, starter.lstrip()])
+        def ensure_c(src: str) -> str:
+            headers = [f"#include <{h}>" for pat, h in mapping if re.search(pat, code) and f"#include <{h}>" not in src]
+            return "\n".join([*headers, src.lstrip()]) if headers else src
+        starter, reference = ensure_c(starter), ensure_c(reference)
     elif question.language == "CPP":
-        mapping = ((r"\b(sort|reverse|find|count|lower_bound|upper_bound|min|max)\s*\(", "algorithm"),
+        mapping = ((r"\b(cin|cout|cerr|endl)\b", "iostream"),
+                   (r"\b(fixed|setprecision|setw)\b", "iomanip"),
+                   (r"\b(stringstream|istringstream|ostringstream)\b", "sstream"),
+                   (r"\b(sort|reverse|find|count|lower_bound|upper_bound|min|max)\s*\(", "algorithm"),
                    (r"\b(accumulate)\s*\(", "numeric"),
                    (r"\b(vector)\b", "vector"), (r"\b(string|getline|to_string)\b", "string"),
                    (r"\b(queue|priority_queue)\b", "queue"), (r"\b(stack)\b", "stack"),
                    (r"\b(set)\b", "set"), (r"\b(map)\b", "map"),
-                   (r"\b(sqrt|pow|abs)\s*\(", "cmath"))
-        headers = []
-        for pattern, header in mapping:
-            directive = f"#include <{header}>"
-            if re.search(pattern, code) and directive not in starter:
-                headers.append(directive)
-        if headers:
-            starter = "\n".join([*headers, starter.lstrip()])
-    return question.model_copy(update={"starterCode": starter})
+                   (r"\b(sqrt|pow|abs|ceil|floor|round)\s*\(", "cmath"))
+        def ensure_cpp(src: str) -> str:
+            headers = [f"#include <{h}>" for pat, h in mapping if re.search(pat, code) and f"#include <{h}>" not in src]
+            return "\n".join([*headers, src.lstrip()]) if headers else src
+        starter, reference = ensure_cpp(starter), ensure_cpp(reference)
+    return question.model_copy(update={"starterCode": starter, "referenceSolution": reference})
 
 
 def review_programming_questions(questions: list[ProgrammingPracticeQuestion], source: str,
